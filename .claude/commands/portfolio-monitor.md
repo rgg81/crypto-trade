@@ -82,9 +82,16 @@ naturally does.
   curve) and prints a 24h PnL digest (realized / funding / commission / unrealized, per-name) +
   `DIGEST_DUE: yes|no`. Not an alert source — it's the periodic report (see Daily digest below).
   RUN IT BEFORE the drawdown check so the latest equity snapshot is logged first.
-- `portfolio_drawdown_check.py` → `DD: OK|BREACH` from the equity curve. Reports ACCOUNT DD (vs peak,
-  liquidation-relevant) AND STRATEGY-EQUIV DD (cumPnL/notional, comparable to the backtest −23%).
-  BREACH = account DD >20% or strat-equiv DD worse than backtest×1.5.
+- `portfolio_drawdown_check.py` → `DD: OK|BREACH` from the equity curve. Reports ACCOUNT DD (raw
+  testnet equity vs peak, liquidation-relevant) AND STRATEGY-EQUIV DD (cumPnL/notional, comparable to
+  the backtest −23%). **The strat-equiv number RE-PRICES testnet funding at production rates** —
+  testnet funding is an artifact (ESPORTS pinned at the −3.75%/8h cap on testnet vs ~+0.05% on prod),
+  and the backtest charges production funding, so the live number must too or it isn't comparable.
+  Re-pricing is sourced fresh from the testnet income API + production funding rates via
+  `portfolio_funding_real.py::repriced_funding` (read-only; prod rates on `fapi.binance.com`, separate
+  host from testnet trading). Falls back to raw testnet funding + a `[funding-correction UNAVAILABLE…]`
+  note if creds/network are absent. BREACH = account DD >20% or prod-funding strat-equiv DD worse than
+  backtest×1.5.
 - `portfolio_fill_quality.py` → `FILLQUAL: OK|INFO|n/a` + `MODE=PAPER|TESTNET|LIVE`. Effective fee
   rate (real in every mode; ~5bps expected) + adverse slippage vs the close-proxy reference. On
   TESTNET slippage is flagged NON-REPRESENTATIVE (INFO, never an alert); on PAPER it's n/a (simulated
@@ -161,13 +168,19 @@ eligibility-exit keep turnover low).
 
 ## Response protocol each tick
 1. Run the check.
-2. **STATUS=OK** and `last_rebal` consistent with UTC → stay quiet (no ping), reschedule the next
-   tick ~2700s out via ScheduleWakeup (pass the monitor prompt verbatim so it repeats).
+2. **STATUS=OK** and `last_rebal` consistent with UTC → print a COMPACT STATS summary (the user wants
+   visibility into a healthy loop, not silence), then reschedule the next tick. The compact summary is
+   2–4 lines: the STATUS/positions/gross/net/uPnL/balance/avail line from the health check, a one-line
+   CANDLE+PARITY status, the current account + prod-funding strat-equivalent DD, and the 24h Δ if available. Keep it
+   tight — this is a heartbeat, not the full 8-check dump. Do NOT use PushNotification for a healthy
+   tick (no phone ping); just print the summary as normal output. Reserve the full detail + a ping for
+   the ALERT case.
 3. **STATUS=ALERT** → read the log tail (`tail -30 logs/portfolio_testnet_v3.log`), diagnose, fix if
-   it's safe and within established patterns, then **PushNotification** the user with what happened +
-   what you did. Reschedule.
-4. Don't spam: one ping per *state*, not per tick. If an alert persists across ticks and you've
-   already notified + can't safely auto-fix, wait for the user.
+   it's safe and within established patterns, print the compact summary PLUS the alert detail, then
+   **PushNotification** the user with what happened + what you did. Reschedule.
+4. Don't spam ALERT pings: one ping per *state*, not per tick. If an alert persists across ticks and
+   you've already notified + can't safely auto-fix, wait for the user. (The compact stats summary on
+   healthy ticks is fine to repeat each tick — it's informational, not a notification.)
 
 ## Engine-down recovery (relaunch)
 ```
@@ -190,6 +203,8 @@ task #189 done. Keep the cadence at 2700s unless the user asks for tighter/loose
 
 ## Key files & facts
 - Health check: `scripts/portfolio_healthcheck.py`
+- Drawdown check: `scripts/portfolio_drawdown_check.py` — strat-equiv DD/cumPnL re-prices testnet
+  funding to production via `scripts/portfolio_funding_real.py::repriced_funding` (account DD stays raw).
 - Engine runner: `run_portfolio_testnet.py` (equity $10k, leverage 3x, db `data/portfolio_testnet.db`)
 - Log: `logs/portfolio_testnet_v3.log` · Creds: `~/.binance_testnet_env` (testnet keys only)
 - Data path = **production** klines/funding (`fapi.binance.com`); **orders/positions = testnet**
@@ -218,6 +233,26 @@ ROADMAP #1–#7 COMPLETE. Future ideas: per-name funding-carry attribution, regi
 auto-recovery escalation ladder, a live-vs-backtest tracking-error report.
 
 ## Changelog (tick off as we build)
+- **2026-07-09 v12** — FUNDING-CORRECTED STRAT-EQUIV DD (user: "cumPnL must exclude the funding rates
+  from testnet"). The strat-equiv DD / cumPnL was built from raw testnet equity, which INCLUDES testnet
+  funding — an artifact that dwarfs the signal (testnet −$155 vs production +$7 over 15d; ~⅔ of the
+  reported −$228 cumPnL, sign-flipped, almost all ESPORTS pinned at the testnet funding cap). Fixed:
+  `portfolio_drawdown_check.py` now RE-PRICES testnet funding at production rates for the strat-equiv
+  path only (account DD stays raw testnet equity — that's the real account). Refactored
+  `portfolio_funding_real.py` to expose `repriced_funding(since_ms)` sourcing FUNDING_FEE from the
+  LIVE testnet income API (paginated, fresh — NOT the stale cost ledger that only updates when
+  portfolio_cost_tracker.py runs) and re-pricing each at the production rate. Result: strat-equiv maxDD
+  12.4%→10.4%, cumPnL −$228→−$63 — the strategy is ~3× better on endpoint PnL than the raw number
+  showed. Graceful fallback to raw + `[funding-correction UNAVAILABLE…]` note if creds/network absent.
+  Choice was re-price-to-production (not exclude-entirely) so it stays apples-to-apples vs the backtest.
+- **2026-07-09 v11** — VISIBILITY (user: "I haven't seen any information on the output, show some
+  stats from time to time"). The OK-tick default was "stay quiet (no ping)" → a healthy loop produced
+  no visible output, so the user couldn't tell it was running. Changed the response protocol: every
+  STATUS=OK tick now prints a 2–4-line COMPACT STATS summary (health line + candle/parity status + DD
+  + 24h Δ) as normal output — a heartbeat, not a phone ping. PushNotification is still reserved for
+  the ALERT case only. Loop is now a durable 30-min cron (`7,37 * * * *`) instead of the
+  ScheduleWakeup self-paced loop (the /loop dynamic runtime is off in this session); checks only fire
+  while Claude is open/idle.
 - **2026-06-23 v10** — TESTNET HYBRID (user: 'real trades on testnet, only the ones we can't
   trade should be paper; testnet only mode'). Reverted full-paper; back on testnet ($4k/1x) but
   the engine now holds the FULL strategy book and PAPERS venue-untradable coins instead of
