@@ -52,7 +52,19 @@ Positions, unrealized PnL, balance, margin, liquidation come from `/fapi/v3/posi
 from the engine log) are local — and correctly so, since they describe the *bot*, not the money.
 
 ## How to run a check
-Each tick runs BOTH the fast health check and the deeper parity/drift check:
+Each tick runs all 8 checks via ONE committed wrapper script — invoke it with a single short command:
+```
+bash /home/roberto/crypto-trade/.worktrees/quant-research/scripts/portfolio_monitor_tick.sh
+```
+`scripts/portfolio_monitor_tick.sh` `cd`s into the worktree, sets PATH, sources the testnet creds,
+exports `BINANCE_AUTH_BASE_URL`, then runs healthcheck → candle → parity → digest → drawdown →
+fill-quality → trend → turnover in order (stderr `UserWarning`/`warn` filtered). **Always use this
+one-liner, not the long inline `&&` chain** — the multi-line chain intermittently mis-rendered as a
+malformed tool call (a stray `<invoke>` block leaked to the user AND the checks silently skipped that
+tick). The short single command is robust to that glitch. See Changelog v13 (2026-07-13).
+
+<details><summary>Equivalent expanded form (what the wrapper runs)</summary>
+
 ```
 cd /home/roberto/crypto-trade/.worktrees/quant-research \
   && export PATH="$HOME/.local/bin:$PATH" \
@@ -67,6 +79,7 @@ cd /home/roberto/crypto-trade/.worktrees/quant-research \
   && uv run python scripts/portfolio_trend_alerts.py \
   && uv run python scripts/portfolio_turnover_ledger.py
 ```
+</details>
 All checks are READ-ONLY and DON'T COMPETE with the trade loop: they read CSVs / the log / the
 testnet-signed endpoints, while the engine's heavy 8h refresh hits PRODUCTION klines+funding (a
 different host/rate-limit pool), and nothing here touches the engine's SQLite DB. Avoid running the
@@ -233,6 +246,17 @@ ROADMAP #1–#7 COMPLETE. Future ideas: per-name funding-carry attribution, regi
 auto-recovery escalation ladder, a live-vs-backtest tracking-error report.
 
 ## Changelog (tick off as we build)
+- **2026-07-13 v13** — ONE-SHOT TICK SCRIPT (user: "seeing [a stray `<invoke>`/`court` block] from time
+  to time, please fix it"). The per-tick suite was a long inline multi-`&&` command typed by hand every
+  ~30 min; that long command intermittently mis-rendered as a MALFORMED tool call — a stray
+  `<invoke>`/`court` block leaked to the user AND that tick's checks silently didn't run. Root cause is
+  the fragility of hand-emitting a long repeated command, not any engine/cron fault. Fixed by wrapping
+  the whole 8-check suite into a committed `scripts/portfolio_monitor_tick.sh` so each tick is ONE short
+  command (`bash …/scripts/portfolio_monitor_tick.sh`) — robust to the glitch. Script cd's to the
+  worktree, sets PATH, sources testnet creds, exports auth URL, runs the 8 checks in order with
+  `UserWarning`/`warn` filtered. "How to run a check" now documents the one-liner (expanded form kept in
+  a `<details>`). Behavior identical; only the invocation shape changed. Engine + cron were never
+  affected — a glitched tick just skipped one 30-min read; the next clean tick caught up.
 - **2026-07-09 v12** — FUNDING-CORRECTED STRAT-EQUIV DD (user: "cumPnL must exclude the funding rates
   from testnet"). The strat-equiv DD / cumPnL was built from raw testnet equity, which INCLUDES testnet
   funding — an artifact that dwarfs the signal (testnet −$155 vs production +$7 over 15d; ~⅔ of the
