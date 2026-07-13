@@ -255,6 +255,18 @@ ROADMAP #1–#7 COMPLETE. Future ideas: per-name funding-carry attribution, regi
 auto-recovery escalation ladder, a live-vs-backtest tracking-error report.
 
 ## Changelog (tick off as we build)
+- **2026-07-13 v15** — SLOWED THE CLAUDE AUTO-PROMPT TO 4h (user chose "Slow the auto-prompt to 4h"
+  after v14). The residual garbled `<invoke>` flicker wasn't the checks — it was the every-30-min Claude
+  cron auto-prompting the model to check, forcing a tool-call emission each time (where the model-side
+  glitch lives). Since v14's OS cron now does the real monitoring every 30 min 24/7, the Claude prompt
+  is just the periodic-summary + digest-push layer and doesn't need 30-min cadence. Rescheduled the
+  durable cron `3a8e58a8` from `7,37 * * * *` → `7 */4 * * *` (every 4h at :07 — 00/04/08/12/16/20 UTC,
+  hits near each 8h rebalance and catches the new-UTC-day digest at 00:07). ~8× fewer model emissions →
+  the flicker becomes rare instead of every few hours. Done in BOTH places: in-session (CronDelete
+  `3a8e58a8` + CronCreate session-only `1d8859a0` at 4h) AND durably (rewrote worktree
+  `.claude/scheduled_tasks.json` `3a8e58a8.cron` = `7 */4 * * *` for future launches). OS cron
+  (`5,35 * * * *`) is unchanged and remains the reliable 24/7 executor; on a Claude tick, read the cron
+  log (v14 protocol) rather than re-running.
 - **2026-07-13 v14** — OS-CRON BACKSTOP (user: "again this [malformed `<invoke>`/`court` block] … fix it
   please" — after v13's one-shot script the stray text still flickered). Root cause is a MODEL-side
   tool-call emission glitch (wrong tag namespace), not any file — so no script edit can guarantee it
