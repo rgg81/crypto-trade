@@ -52,7 +52,16 @@ Positions, unrealized PnL, balance, margin, liquidation come from `/fapi/v3/posi
 from the engine log) are local — and correctly so, since they describe the *bot*, not the money.
 
 ## How to run a check
-Each tick runs all 8 checks via ONE committed wrapper script — invoke it with a single short command:
+**Primary path (v14): read the OS-cron log.** A real crontab (`5,35 * * * *`) runs the 8-check tick
+every 30 min 24/7 and appends timestamped blocks to `logs/portfolio_monitor_cron.log`. When prompted,
+just read the latest block and report from it — the checks already ran, so DON'T also re-run the tick
+(that double-logs an equity snapshot):
+```
+tail -n 40 /home/roberto/crypto-trade/.worktrees/quant-research/logs/portfolio_monitor_cron.log
+```
+Run the tick live ONLY if the newest log block is stale (>35 min old — cron may have missed), or when a
+digest-push / engine-relaunch is needed (those still require the model). To run it live, use the ONE
+committed wrapper (a single short command):
 ```
 bash /home/roberto/crypto-trade/.worktrees/quant-research/scripts/portfolio_monitor_tick.sh
 ```
@@ -246,6 +255,21 @@ ROADMAP #1–#7 COMPLETE. Future ideas: per-name funding-carry attribution, regi
 auto-recovery escalation ladder, a live-vs-backtest tracking-error report.
 
 ## Changelog (tick off as we build)
+- **2026-07-13 v14** — OS-CRON BACKSTOP (user: "again this [malformed `<invoke>`/`court` block] … fix it
+  please" — after v13's one-shot script the stray text still flickered). Root cause is a MODEL-side
+  tool-call emission glitch (wrong tag namespace), not any file — so no script edit can guarantee it
+  stops. v13 shrank the blast radius (short command, trivial re-fire, checks never actually broke) but
+  couldn't remove the glitch from the loop. v14 removes the model from the reliability path entirely:
+  a real OS crontab (`5,35 * * * *`, offset from the Claude cron at :07/:37) runs
+  `scripts/portfolio_monitor_cron.sh` → which runs the 8-check tick and appends a timestamped block to
+  `logs/portfolio_monitor_cron.log` (rolling, last ~2000 lines). Now the checks + equity snapshots fire
+  every 30 min 24/7 regardless of whether a session is open or the model glitches. **New response
+  protocol when prompted:** read the latest block of `logs/portfolio_monitor_cron.log` (`tail`) and
+  report from it — do NOT also re-run the full tick (avoids a double equity snapshot). Only run the tick
+  live if the newest log block is stale (>35 min old) or a digest-push / engine-relaunch is needed (those
+  still require the model). cron confirmed RUNNING in WSL (`pgrep -x cron`). The intelligent layer
+  (digest push, engine-down relaunch, diagnosis) stays with the model; only the routine execution moved
+  to OS cron.
 - **2026-07-13 v13** — ONE-SHOT TICK SCRIPT (user: "seeing [a stray `<invoke>`/`court` block] from time
   to time, please fix it"). The per-tick suite was a long inline multi-`&&` command typed by hand every
   ~30 min; that long command intermittently mis-rendered as a MALFORMED tool call — a stray
