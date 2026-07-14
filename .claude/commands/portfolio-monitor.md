@@ -255,6 +255,24 @@ ROADMAP #1–#7 COMPLETE. Future ideas: per-name funding-carry attribution, regi
 auto-recovery escalation ladder, a live-vs-backtest tracking-error report.
 
 ## Changelog (tick off as we build)
+- **2026-07-14 v16** — ENGINE WATCHDOG + "DON'T TRUST AD-HOC ps" LESSON (user: "check everything is
+  running, computer restarted"). The reboot killed the engine (crond + crontab survived; OS-cron
+  monitoring never stopped). Two things came out of the recovery:
+  **(a) `scripts/portfolio_engine_watchdog.sh`** — cron every 5 min; if
+  `pgrep -f "python3 run_portfolio_testnet.py"` finds nothing, it relaunches the engine with **`setsid`**
+  (own session/process group) and `flock` single-flight (never double-launches). Rationale: anything
+  launched from a Claude tool call lives in that call's process group and can be REAPED on cleanup, and a
+  reboot kills it outright — so a hand-launched engine is never durable. The engine now self-heals within
+  5 min of any death, with zero dependence on a Claude session. Engine restart is PRO-test (resumes the
+  run, reconciles to the strategy's own target from the exchange) — NOT interference, so automating it is
+  consistent with the HANDS-OFF mandate.
+  **(b) HARD LESSON — never trust an ad-hoc `ps aux | grep` for engine liveness.** It produced TWO FALSE
+  NEGATIVES this session. The first made me launch a SECOND engine while the first was still alive (two
+  engines briefly trading one testnet account — caught and killed before the 00:00 rebalance, no
+  double-fills). The second had me declare "engine DOWN" when it had been up the whole time. **The
+  authoritative liveness signal is `portfolio_healthcheck.py`'s `engine=up/down`** (as logged every 30 min
+  by the OS-cron tick) — cross-check the cron log's STATUS lines before EVER concluding the engine is down,
+  and never launch a second engine without first confirming via the healthcheck + `pgrep`.
 - **2026-07-13 v15** — SLOWED THE CLAUDE AUTO-PROMPT TO 4h (user chose "Slow the auto-prompt to 4h"
   after v14). The residual garbled `<invoke>` flicker wasn't the checks — it was the every-30-min Claude
   cron auto-prompting the model to check, forcing a tool-call emission each time (where the model-side
