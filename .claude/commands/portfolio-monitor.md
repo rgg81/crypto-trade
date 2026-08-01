@@ -255,6 +255,20 @@ ROADMAP #1–#7 COMPLETE. Future ideas: per-name funding-carry attribution, regi
 auto-recovery escalation ladder, a live-vs-backtest tracking-error report.
 
 ## Changelog (tick off as we build)
+- **2026-08-01 v17** — WATCHDOG NETWORK-READINESS GATE (user: "computer restarted" — recurring). On a
+  machine restart the watchdog cron (`*/5`) can fire BEFORE DNS/network is up. The v16 watchdog then
+  launched the engine straight into a DNS outage (`ConnectError: Temporary failure in name resolution`),
+  which wedged the engine's httpx client in a flaky half-state: it refreshed klines (512 ok) but never
+  completed the boundary rebalance — so it **missed the 16:00 rebalance** while showing engine=up. Manual
+  clean restart (network healthy) caught it up fine, but the gap is real. FIX: `portfolio_engine_watchdog.sh`
+  now runs a **network-readiness gate** before relaunching — `getent hosts` for both fapi + testnet AND a
+  `curl /fapi/v1/ping` (weight 1, NO 418 risk; NOT klines) must succeed, else it logs `NETWORK NOT READY —
+  deferring restart` and waits for a later 5-min cycle to start the engine cleanly. Prevents the
+  wedge-on-restart entirely. Also reinforced the pkill lesson: NEVER `pkill -f run_portfolio_testnet.py`
+  (self-matches your own shell → exit 144, kills the command); kill by PID via `pgrep -f "run_portfolio[_]testnet"`
+  (bracket trick breaks the literal self-match). And the monitor tick can HANG during a network outage
+  (API unreachable) — use a per-script `timeout 40` guard when the network may be flaky, and check the
+  fast healthcheck alone rather than the full 8-check tick (the parity check is the slow one).
 - **2026-07-14 v16** — ENGINE WATCHDOG + "DON'T TRUST AD-HOC ps" LESSON (user: "check everything is
   running, computer restarted"). The reboot killed the engine (crond + crontab survived; OS-cron
   monitoring never stopped). Two things came out of the recovery:
