@@ -117,7 +117,12 @@ def regime_gates(book_equity: pd.Series, basket_equity: pd.Series, windows: list
                 failures.append("crash_drawdown")
             if metrics["worst_day"] < -budget.crash_worst_day:
                 failures.append("crash_worst_day")
-            if metrics["book_return"] < metrics["basket_return"] + budget.crash_basket_margin:
+            # "Beat the basket" only when the basket actually fell over the block. A V-shaped block
+            # (big drawdown, net-positive finish) is judged on preservation, not on riding the recovery.
+            if (
+                metrics["basket_return"] < 0
+                and metrics["book_return"] < metrics["basket_return"] + budget.crash_basket_margin
+            ):
                 failures.append("crash_basket_margin")
         elif window.regime == "rally":
             capture = (

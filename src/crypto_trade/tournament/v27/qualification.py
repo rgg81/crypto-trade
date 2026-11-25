@@ -410,6 +410,23 @@ def evaluate_numerical(
             # scenario, covering the full path, every phase, fold and bridge in that report.
             _attach_market_beta(reports[name], run, store, design)
             reports[name]["cost_multiplier"] = multiplier
+        # V27 all-weather regime gates: judge the cost-1.0 book per regime over the frozen
+        # evaluation scope. Only the measurement spanning the whole scope (catch-up, the continuous
+        # full path) carries the regime verdict; shorter phases cannot see every regime window.
+        regime_result = None
+        if design.get("regimes") and phase != "training" and 1.0 in runs:
+            from .regime_evaluation import evaluate_regimes, _scope_window
+
+            _, scope_end = _scope_window(design)
+            if end >= scope_end:
+                daily = runs[1.0].simulation.daily_returns
+                book_equity = (1.0 + daily).cumprod()
+                net_exposure = float(
+                    reports["cost-1.0"]["full_path"].get("maximum_absolute_net_exposure", 0.0)
+                )
+                regime_result = evaluate_regimes(
+                    store, design, book_equity, net_exposure=net_exposure
+                )
         stresses = {}
         for specification in (evaluation["stresses"] if run_stresses else ()):
             arguments = dict(source=snapshot, store=store, cost_multiplier=2.0, **run_args)
@@ -501,7 +518,7 @@ def evaluate_numerical(
         numerical_passed = all(
             (report["generalization"] or {}).get("status") == "passed"
             for report in reports.values()
-        )
+        ) and (regime_result is None or bool(regime_result["passed"]))
         stress_passed = all(value["status"] == "passed" for value in stresses.values())
         measured_failure = not numerical_passed or any(
             value["status"] == "failed" for value in stresses.values()
@@ -517,6 +534,7 @@ def evaluate_numerical(
             evidence_class=design["data"]["evidence_class"],
             scenarios=reports,
             stresses=stresses,
+            regimes=regime_result,
             artifacts=artifacts,
             numerical_status=(
                 "training_only"
