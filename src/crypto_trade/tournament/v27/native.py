@@ -613,7 +613,7 @@ class RoundService:
         self.ledger = NativeLedger(self)
 
     def mailbox(self, endpoint, team):
-        if endpoint.namespace != "t16":
+        if endpoint.namespace != "t27":
             raise ValueError("V14 research requires its own host mailbox")
         return MailboxServer(endpoint, self, team, dispatcher=Dispatcher)
 

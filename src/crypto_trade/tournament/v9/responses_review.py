@@ -59,7 +59,16 @@ def review(
         "https://api.openai.com/v1/responses",
         "https://chatgpt.com/backend-api/codex/responses",
     }
-    if policy.edition == "top40-v16":
+    if policy.edition == "top40-v27":
+        from crypto_trade.tournament.v27 import models as v27_models
+        from crypto_trade.tournament.v27.deepseek import ENDPOINT as V27_ENDPOINT
+
+        try:
+            v27_models.for_model(policy.agents.model)
+        except ValueError:
+            raise ValueError("V27 reviewer must name one of the edition's model families") from None
+        approved.add(V27_ENDPOINT)
+    elif policy.edition == "top40-v16":
         from crypto_trade.tournament.v16 import models as v16_models
         from crypto_trade.tournament.v16.deepseek import ENDPOINT as V16_ENDPOINT
 

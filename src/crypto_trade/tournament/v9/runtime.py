@@ -212,6 +212,10 @@ def _template(name: str, prompts_dir: Path | None) -> str:
 
 
 def role_prompt(role: str, policy: Policy, *, prompts_dir: Path | None = None) -> str:
+    if policy.edition == "top40-v27":
+        from crypto_trade.tournament.v27.native import role_prompt as v27_prompt
+
+        return v27_prompt(role, policy)
     if policy.edition == "top40-v16":
         from crypto_trade.tournament.v16.native import role_prompt as v16_prompt
 
@@ -1240,7 +1244,7 @@ def codex_argv(req, policy, *, restricted=False, stage_root=None):
     if policy.agents.model != "gpt-6.1-sol" and not (
         policy.edition == "top40-v12" and policy.agents.model == "deepseek-flash"
     ) and not (
-        policy.edition in ("top40-v14", "top40-v16")
+        policy.edition in ("top40-v14", "top40-v16", "top40-v27")
     ):
         raise ValueError("V9 uses the resolved and frozen Sol model")
     return [
@@ -1293,6 +1297,7 @@ def session_env(policy, *, venv=None, secrets_dir=None):
         "top40-v13",
         "top40-v14",
         "top40-v16",
+        "top40-v27",
     ):
         namespace = "t" + policy.edition.rsplit("v", 1)[1]
         for name in list(env):
@@ -1404,6 +1409,7 @@ def launch(
         "top40-v13": "t13",
         "top40-v14": "t14",
         "top40-v16": "t16",
+        "top40-v27": "t27",
     }.get(policy.edition)
     if namespace is None or getattr(spec, "namespace", "t9") != namespace:
         raise SessionLaunchError("session policy and jail namespace belong to different editions")
@@ -1420,6 +1426,10 @@ def launch(
             activation = v14_activation
         elif namespace == "t16":
             from crypto_trade.tournament.v16.native import Activation, RoundService
+
+            activation = v16_activation
+        elif namespace == "t27":
+            from crypto_trade.tournament.v27.native import Activation, RoundService
 
             activation = v16_activation
         elif namespace == "t12":
@@ -1445,7 +1455,7 @@ def launch(
             activation.verify(evaluation_service, spec)
             if namespace == "t13":
                 expected_policy = activation.policy
-            elif namespace in ("t14", "t16"):
+            elif namespace in ("t14", "t16", "t27"):
                 expected_policy = activation.policy
             elif namespace in ("t11", "t12"):
                 expected_policy = activation.release.roster.team_policy(
@@ -1508,7 +1518,7 @@ def launch(
         raise SessionLaunchError("launch from the main thread or a thread that outlives the jail")
     cli, venv = Path(cli), Path(venv)
     v10 = policy.edition in ("top40-v10", "top40-v11", "top40-v12", "top40-v13")
-    v16 = policy.edition == "top40-v16"
+    v16 = policy.edition in ("top40-v16", "top40-v27")
     if v10 or v16:
         expected_toolchain = Path(spec.stage_root) / "toolchain.json"
         toolchain = expected_toolchain if toolchain is None else Path(toolchain)
@@ -1591,7 +1601,16 @@ def launch(
         # Select the adapter by edition and model family, not by one literal string: an edition
         # that re-pins its model id must keep its own wire adapter. Gating on "deepseek-flash"
         # alone silently fell through to another origin and every call returned 404.
-        if policy.edition == "top40-v16":
+        if policy.edition == "top40-v27":
+            from crypto_trade.tournament.v27 import models as v27_models
+            from crypto_trade.tournament.v27.deepseek import ResponsesAdapter as V27Adapter
+            from crypto_trade.tournament.v27.deepseek import credentials as v27_credentials
+
+            provider_options = dict(
+                wire_adapter=V27Adapter(v27_models.for_model(policy.agents.model)),
+                credentials=v27_credentials,
+            )
+        elif policy.edition == "top40-v16":
             # V16 runs three model families in one edition. The adapter travels with the family,
             # because GLM returns its reasoning as `summary` while DeepSeek and Qwen use `content`.
             from crypto_trade.tournament.v16 import models as v16_models
@@ -1640,7 +1659,7 @@ def launch(
                         "request_output_token_bound"
                     ]
                 )
-                if policy.edition in ("top40-v13", "top40-v14") and evaluation_service is not None
+                if policy.edition in ("top40-v13", "top40-v14", "top40-v27") and evaluation_service is not None
                 else dict(request_output_bound=65536)
                 if policy.edition == "top40-v12"
                 else {}
@@ -1655,7 +1674,7 @@ def launch(
                 spec.stage,
                 **(
                     dict(stage_root=spec.stage_root, namespace=spec.namespace)
-                    if spec.namespace in ("t10", "t11", "t12", "t13", "t14", "t16")
+                    if spec.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27")
                     else {}
                 ),
             )
@@ -1667,9 +1686,11 @@ def launch(
                 spec,
                 binds=(*spec.binds, *(b for b in endpoint.binds if b.target not in mounted)),
             )
-            if spec.namespace in ("t10", "t11", "t12", "t13", "t14", "t16"):
+            if spec.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27"):
                 if spec.namespace == "t16":
                     from crypto_trade.tournament.v16.native import RoundService
+                elif spec.namespace == "t27":
+                    from crypto_trade.tournament.v27.native import RoundService
                 elif spec.namespace == "t14":
                     from crypto_trade.tournament.v14.native import RoundService
                 elif spec.namespace == "t13":

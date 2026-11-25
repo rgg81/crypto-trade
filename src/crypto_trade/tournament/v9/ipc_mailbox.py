@@ -55,6 +55,7 @@ class MailboxEndpoint:
             "t13",
             "t14",
             "t16",
+            "t27",
         ):
             raise MailboxError("unsupported mailbox namespace")
 
@@ -237,7 +238,7 @@ class MailboxServer:
             endpoint.stage,
             **(
                 dict(stage_root=endpoint.stage.parent, namespace=endpoint.namespace)
-                if endpoint.namespace in ("t10", "t11", "t12", "t13", "t14", "t16")
+                if endpoint.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27")
                 else {}
             ),
         )
@@ -421,7 +422,7 @@ class MailboxServer:
                     canonical(
                         dict(
                             schema=f"top40-v{self.endpoint.namespace[1:]}-mailbox-response-v1"
-                            if self.endpoint.namespace in ("t10", "t11", "t12", "t13", "t14", "t16")
+                            if self.endpoint.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27")
                             else RESPONSE_SCHEMA,
                             request_id=request_id,
                             request_sha256=hashlib.sha256(data).hexdigest(),

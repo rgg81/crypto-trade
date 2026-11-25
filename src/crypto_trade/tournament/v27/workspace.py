@@ -73,7 +73,7 @@ def prepare_stage(
     stage.mkdir(mode=0o700)
     for name in ("home", "lane", "clock"):
         (stage / name).mkdir(mode=0o700)
-    endpoint = prepare_mailbox(stage, stage_root=root, namespace="t16")
+    endpoint = prepare_mailbox(stage, stage_root=root, namespace="t27")
     jail.ensure_blanks(root)
     runtime.write_cfg(
         stage / "cfg",
@@ -98,7 +98,7 @@ def prepare_stage(
         ),
         workdir=jail.JAIL_LANE,
         stage_root=root,
-        namespace="t16",
+        namespace="t27",
     )
     return spec
 
