@@ -123,3 +123,5 @@ refactor a working tool without an end-to-end proof. New code (A3 paper library,
 this module directly.
 
 Environment: v27 has its own .venv (uv sync, Python 3.13.12); tests run on CPU 18 with one numerical thread.
+
+A2 part 1 (2026-11-25): added acceptance.prefix_hash (name-keyed deterministic prefix fingerprint, admission-safe) and acceptance.declare_extension (proves byte-identical prefix via the history invariant, records parent_id/child_id/prefix_hash/hour counts). 5 new tests green (15 total): pure extension, admission extension, rewritten-prefix rejection, no-new-hours rejection, name-keyed order independence. This is the lineage proof the release will carry; the binding-side decoupling (criterion_identity source-neutral + qualify_release extension acceptance) is part 2, under investigation for blast radius before editing the edition identity semantics.

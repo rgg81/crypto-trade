@@ -17,6 +17,7 @@ each past defect is reconstructed as a hash-valid store and must be rejected her
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Sequence
@@ -318,3 +319,72 @@ def accept_generation(
         check_history_intact(child, parent)
         report["parent"] = CausalStore.open(parent, verify=False, kind="generation").id
     return report
+
+
+def prefix_hash(root: Path, n_hours: int, symbols: Sequence[str] | None = None) -> str:
+    """A fingerprint of the first ``n_hours`` rows, keyed by symbol name, not column position.
+
+    Name-keyed so an admission (which inserts new columns in sorted order) does not change the
+    fingerprint of the original series. This is the deterministic prefix the calibration binds: an
+    extension whose prefix hashes equal the parent's inherits the binding without a recalibration.
+    """
+
+    root = Path(root)
+    present = _symbols(root)
+    position = {symbol: index for index, symbol in enumerate(present)}
+    names = sorted(symbols) if symbols is not None else sorted(present)
+    missing = [s for s in names if s not in position]
+    if missing:
+        raise AcceptanceError("extension", f"prefix symbols absent from the store: {missing[:5]}")
+    digest = hashlib.sha256()
+    digest.update(np.load(root / "hours.npy")[:n_hours].tobytes())
+    for name in BAR_ARRAYS:
+        array = np.load(root / "bars" / f"{name}.npy", mmap_mode="r")
+        for symbol in names:
+            digest.update(symbol.encode())
+            digest.update(np.ascontiguousarray(array[:n_hours, position[symbol]]).tobytes())
+    traded = np.load(root / "traded.npy", mmap_mode="r")
+    for symbol in names:
+        digest.update(symbol.encode())
+        digest.update(np.ascontiguousarray(traded[:n_hours, position[symbol]]).tobytes())
+    for name in ("oi.npy", "oi_value.npy"):
+        path = root / "oi" / name
+        if path.is_file():
+            array = np.load(path, mmap_mode="r")
+            for symbol in names:
+                digest.update(symbol.encode())
+                digest.update(np.ascontiguousarray(array[:n_hours, position[symbol]]).tobytes())
+    return digest.hexdigest()
+
+
+def declare_extension(parent: Path, child: Path) -> dict:
+    """Prove ``child`` is a byte-identical-prefix extension of ``parent`` and record the inheritance.
+
+    The child must add hours and leave every original bar, traded and funding row unchanged (the
+    acceptance history invariant), and its prefix fingerprint over the parent's symbols must equal the
+    parent's. Returns both generation ids, the prefix hash and the hour counts — the record the release
+    carries so a data extension re-derives the release with the calibration binding unchanged.
+    """
+
+    parent, child = Path(parent), Path(child)
+    parent_store = CausalStore.open(parent, verify=True, kind="generation")
+    child_store = CausalStore.open(child, verify=True, kind="generation")
+    n = len(parent_store.hours)
+    if len(child_store.hours) <= n:
+        raise AcceptanceError(
+            "extension", f"the child adds no hours ({len(child_store.hours)} <= {n}); not an extension"
+        )
+    check_history_intact(child, parent)
+    symbols = list(parent_store.symbols)
+    parent_prefix = prefix_hash(parent, n, symbols)
+    child_prefix = prefix_hash(child, n, symbols)
+    if parent_prefix != child_prefix:
+        raise AcceptanceError("extension", "the child's prefix is not byte-identical to the parent")
+    return {
+        "parent_id": parent_store.id,
+        "child_id": child_store.id,
+        "parent_hours": n,
+        "child_hours": len(child_store.hours),
+        "prefix_hash": parent_prefix,
+        "verified": True,
+    }

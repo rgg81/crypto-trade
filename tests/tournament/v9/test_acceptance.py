@@ -235,3 +235,115 @@ def test_reject_universe_drift_from_refetch(good, tmp_path):
     identity = _reseal(parent)
     parent = parent.rename(tmp_path / identity)
     _must_reject(child, "universe_reproduction", parent=parent)
+
+
+_HOUR_US = 3_600_000_000
+
+
+def _extend(gen: Path, dest_root: Path, extra_hours: int = 168, admit: str | None = None) -> Path:
+    """Append empty hours (and optionally admit one empty-history symbol), preserving the prefix.
+
+    The synthetic analogue of the appender's array extension: no fetch, the new rows are NaN/False, so
+    the original prefix stays byte-identical and the lineage proof is what is under test.
+    """
+
+    work = _writable(gen, dest_root / "work")
+    hours = np.load(work / "hours.npy")
+    symbols = json.loads((work / "symbols.json").read_text())
+    new_hours = np.arange(hours[-1] + _HOUR_US, hours[-1] + _HOUR_US * (extra_hours + 1), _HOUR_US, dtype=np.int64)
+    columns = sorted(symbols + ([admit] if admit else []))
+    width = len(columns)
+    position = {s: i for i, s in enumerate(columns)}
+
+    def widen(old, fill):
+        if old.shape[1] == width and symbols == columns:
+            return old
+        out = np.full((old.shape[0], width), fill, dtype=old.dtype)
+        for i, s in enumerate(symbols):
+            out[:, position[s]] = old[:, i]
+        return out
+
+    for name in acc.BAR_ARRAYS:
+        old = widen(np.load(work / "bars" / f"{name}.npy"), np.nan)
+        np.save(work / "bars" / f"{name}.npy", np.concatenate([old, np.full((extra_hours, width), np.nan)]))
+    np.save(work / "hours.npy", np.concatenate([hours, new_hours]))
+    traded = widen(np.load(work / "traded.npy"), False)
+    np.save(work / "traded.npy", np.concatenate([traded, np.zeros((extra_hours, width), dtype=bool)]))
+    for name in ("oi.npy", "oi_value.npy"):
+        path = work / "oi" / name
+        if path.is_file():
+            old = widen(np.load(path), np.nan)
+            np.save(path, np.concatenate([old, np.full((extra_hours, width), np.nan)]))
+    if admit:
+        (work / "symbols.json").write_text(json.dumps(columns, indent=2) + "\n")
+        contracts = pd.read_parquet(work / "contracts.parquet")
+        row = {c: contracts.iloc[0][c] for c in contracts.columns}
+        row.update(symbol=admit, base=admit.replace("USDT", ""), reasons="admitted_prospectively",
+                   eligible=True, archive_only=False)
+        stamp = pd.Timestamp(int(new_hours[0]), unit="us", tz="UTC")
+        for c in ("onboard_time", "first_bar", "last_real_bar"):
+            row[c] = stamp
+        contracts = pd.concat([contracts, pd.DataFrame([row])], ignore_index=True)
+        for c in ("onboard_time", "first_bar", "last_real_bar"):
+            contracts[c] = pd.to_datetime(contracts[c], utc=True).astype("datetime64[us, UTC]")
+        for c in ("symbol", "base", "reasons"):
+            contracts[c] = contracts[c].astype("str")
+        contracts = contracts.sort_values("symbol").reset_index(drop=True)
+        contracts.to_parquet(work / "contracts.parquet", index=False)
+    manifest = json.loads((work / "manifest.json").read_text())
+    manifest["end"] = (pd.Timestamp(int(new_hours[-1]), unit="us", tz="UTC") + pd.Timedelta(hours=1)).isoformat()
+    (work / "manifest.json").write_text(json.dumps(manifest))
+    identity = _reseal(work)
+    final = dest_root / identity
+    work.rename(final)
+    return final
+
+
+def test_declare_extension_pure(good, tmp_path):
+    child = _extend(good, tmp_path, extra_hours=168)
+    record = acc.declare_extension(good, child)
+    assert record["verified"] is True
+    assert record["parent_id"] != record["child_id"]
+    assert record["child_hours"] == record["parent_hours"] + 168
+    assert record["prefix_hash"] == acc.prefix_hash(good, record["parent_hours"])
+
+
+def test_declare_extension_with_admission(good, tmp_path):
+    child = _extend(good, tmp_path, extra_hours=168, admit="ZZZNEWUSDT")
+    record = acc.declare_extension(good, child)
+    assert record["verified"] is True
+    # the admitted column does not change the original symbols' prefix fingerprint
+    assert record["prefix_hash"] == acc.prefix_hash(good, record["parent_hours"])
+
+
+def test_declare_extension_rejects_rewritten_prefix(good, tmp_path):
+    child = _extend(good, tmp_path, extra_hours=168)
+    work = _writable(child, tmp_path / "rewrite")
+    close = np.load(work / "bars/close.npy")
+    close[0, 0] = close[0, 0] + 1.0  # rewrite a parent row
+    np.save(work / "bars/close.npy", close)
+    identity = _reseal(work)
+    child = work.rename(tmp_path / identity)
+    _must_reject(child, "history_intact", parent=good)
+    with pytest.raises(acc.AcceptanceError):
+        acc.declare_extension(good, child)
+
+
+def test_declare_extension_rejects_no_new_hours(good, tmp_path):
+    copy = _writable(good, tmp_path / "same")
+    identity = _reseal(copy)
+    copy = copy.rename(tmp_path / identity)
+    with pytest.raises(acc.AcceptanceError) as exc:
+        acc.declare_extension(good, copy)
+    assert exc.value.invariant == "extension"
+
+
+def test_prefix_hash_is_name_keyed(good):
+    store = CausalStore.open(good, verify=True, kind="generation")
+    symbols = list(store.symbols)
+    n = len(store.hours)
+    forward = acc.prefix_hash(good, n, symbols)
+    reversed_ = acc.prefix_hash(good, n, list(reversed(symbols)))
+    assert forward == reversed_  # column order does not matter
+    subset = acc.prefix_hash(good, n, symbols[:10])
+    assert subset != forward  # a different symbol set is a different prefix
