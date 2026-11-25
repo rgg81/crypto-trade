@@ -80,7 +80,7 @@ def fixture_design(data_identity, symbols=None):
         refit_weeks=1,
     )
     design["evaluation"] = dict(
-        inference=dict(alpha=0.1, bootstrap_samples=200, block_days=3, seed=14),
+        inference=dict(alpha=0.05, bootstrap_samples=200, block_days=3, seed=14),
         thresholds=dict(
             minimum_mean_lower_bound=0.0,
             minimum_sharpe_lower_bound=0.0,
@@ -92,6 +92,12 @@ def fixture_design(data_identity, symbols=None):
             maximum_annual_fill_cost_fraction=1.0,
             maximum_symbol_gross_share=1.0,
             maximum_underwater_hours=100_000.0,
+            # V16 structural gates: the fixture must carry the full THRESHOLDS set or validate_design
+            # refuses it. Loose synthetic values; these never become production criteria.
+            maximum_invalid_decision_share=0.01,
+            minimum_effective_breadth=2.0,
+            maximum_absolute_net_exposure=1.0,
+            maximum_market_beta=1.0,
         ),
         phase_gates=dict(
             development=dict(minimum_net_sharpe=0.0, require_inference=False),
@@ -105,7 +111,7 @@ def fixture_design(data_identity, symbols=None):
             minimum_remainder_net_return=0.0,
         ),
         grouped_mean_inference=dict(
-            alpha=0.1,
+            alpha=0.05,
             method="fixed_chronological_group_mean_t_v1",
             minimum_mean_lower_bound=0.0,
         ),

@@ -388,3 +388,15 @@ def declare_extension(parent: Path, child: Path) -> dict:
         "prefix_hash": parent_prefix,
         "verified": True,
     }
+
+
+def extension_record(parent: Path, child: Path) -> dict:
+    """The declared-extension proof a release carries: ``declare_extension`` plus the parent's path.
+
+    The parent path lets qualification re-verify the byte-identical prefix on the actual generations,
+    so a source-neutral binding cannot admit an arbitrary refetched generation — only a proven extension.
+    """
+
+    record = declare_extension(parent, child)
+    record["parent_path"] = str(Path(parent).resolve())
+    return record

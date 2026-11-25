@@ -32,12 +32,19 @@ SOURCES = ("calibration.py", "generalization.py", "evidence.py", "qualification.
 
 
 def statistical_identity(design):
-    """Only the subsequently imported market generation's identity may change."""
+    """The source-neutral statistical design: the data instance may change, the policy may not.
+
+    Excludes the generation identity and the store's coverage extent so a byte-identical-prefix
+    extension keeps the same statistical design and the frozen experiment stays valid (a re-bind, never
+    a paid re-run). A change of rule, window or cost view still changes this identity.
+    """
+
     value = copy.deepcopy(design)
     value.pop("state")
     value.pop("calibration")
     if value["data"] is not None:
-        value["data"].pop("identity")
+        value["data"].pop("identity", None)
+        value["data"].pop("coverage", None)
     if value["evidence_policy"] is not None:
         value["evidence_policy"].pop("calibration")
     return digest(value)
@@ -643,11 +650,40 @@ def bind_calibration(root, *, design, experiment, synthetic=False):
             schema="top40-v16-calibration-binding-v3",
             criteria=criterion_identity(design),
             statistical_design=statistical_identity(design),
+            calibrated_generation=design["data"]["identity"] if design["data"] is not None else None,
             experiment=experiment,
             producer_sources=_sources(),
         ),
     )
     return _entry(root / "binding.json")
+
+
+def _verify_extension(release, calibrated, release_gen):
+    """A source-neutral binding inherits only to a proven byte-identical-prefix extension.
+
+    Re-runs the acceptance extension proof on the actual generations, so an arbitrary refetched
+    generation (same policy, different history) cannot inherit the calibration — the prefix must match.
+    """
+
+    from crypto_trade.tournament.v9 import acceptance as acc
+
+    extension = getattr(release, "extension", None)
+    if not extension:
+        raise ValueError(
+            "the release generation differs from the calibrated generation; a declared "
+            "byte-identical-prefix extension is required to inherit the calibration binding"
+        )
+    if extension.get("parent_id") != calibrated or extension.get("child_id") != release_gen:
+        raise ValueError(
+            "the declared extension does not link the calibrated generation to the release generation"
+        )
+    parent_path = extension.get("parent_path")
+    gen_entry = release.artifacts.get("generation")
+    if not parent_path or not gen_entry:
+        raise ValueError("the extension proof needs the parent path and the release generation artifact")
+    record = acc.declare_extension(Path(parent_path), Path(gen_entry["path"]).parent)
+    if record["prefix_hash"] != extension.get("prefix_hash"):
+        raise ValueError("the extension prefix hash differs from the declared proof")
 
 
 def qualify_release(release, *, team=None, authorization=None):
@@ -665,6 +701,11 @@ def qualify_release(release, *, team=None, authorization=None):
         raise ValueError(
             "release calibration must bind the exact frozen criteria and current host producer"
         )
+    calibrated = binding.get("calibrated_generation")
+    data = release.design.get("data")
+    release_gen = data.get("identity") if data else None
+    if calibrated is not None and release_gen is not None and release_gen != calibrated:
+        _verify_extension(release, calibrated, release_gen)
     result, plan, summaries = _validated_experiment(
         binding["experiment"], design=release.design, synthetic=release.synthetic
     )

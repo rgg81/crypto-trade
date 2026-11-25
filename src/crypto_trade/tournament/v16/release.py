@@ -79,12 +79,23 @@ def artifact(entry, *, synthetic=False):
 
 
 def criterion_identity(design):
-    """Avoid a circular calibration hash while pinning every consequential criterion."""
+    """Pin every consequential criterion, but not the data instance.
+
+    The generation identity and the store's coverage extent are instance facts, not criteria: a
+    byte-identical-prefix extension changes both yet leaves the policy (market, evidence class, prior
+    exposure, calendar windows, universe rule, costs) untouched, so it inherits the calibration binding.
+    The release proves the inheritance with a declared extension; this identity alone must not admit an
+    arbitrary refetched generation.
+    """
+
     criteria = json.loads(canonical(design))
     criteria.pop("calibration")
     criteria.pop("state")
     if criteria["evidence_policy"] is not None:
         criteria["evidence_policy"].pop("calibration")
+    if criteria["data"] is not None:
+        criteria["data"].pop("identity", None)
+        criteria["data"].pop("coverage", None)
     return digest(criteria)
 
 
@@ -97,6 +108,7 @@ class PreparedRelease:
     artifacts: dict
     identity: str
     synthetic: bool
+    extension: dict | None = None
 
     @property
     def store(self):
@@ -205,7 +217,7 @@ def load_release(path):
     )
 
 
-def prepare_release(*, inventory, kit, generation, exposures, calibration, toolchain, design):
+def prepare_release(*, inventory, kit, generation, exposures, calibration, toolchain, design, extension=None):
     """Build a fresh V14 release from qualified artifacts."""
     design = validate_design(design)
     synthetic = design["data"]["evidence_class"] == "synthetic"
@@ -230,12 +242,18 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
     for name, entry in artifacts.items():
         if entry is not None and "path" not in entry:
             raise ValueError(f"artifact {name} missing path")
+    if extension is not None:
+        if extension.get("child_id") != generation["identity"]:
+            raise ValueError("the declared extension's child must be the release generation")
+        if not extension.get("verified") or not extension.get("prefix_hash"):
+            raise ValueError("a release extension must carry a verified byte-identical-prefix proof")
     release = dict(
         schema="top40-v16-release-v1",
         binding=binding,
         design=design,
         artifacts=artifacts,
-        identity=digest(dict(binding=binding, artifacts=artifacts)),
+        extension=extension,
+        identity=digest(dict(binding=binding, artifacts=artifacts, extension=extension)),
         synthetic=design["data"]["evidence_class"] == "synthetic",
     )
     release_path = root / release["identity"]
@@ -249,6 +267,7 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
         artifacts=artifacts,
         identity=release["identity"],
         synthetic=release["synthetic"],
+        extension=extension,
     )
 
 
