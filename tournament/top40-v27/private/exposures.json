@@ -1,0 +1,21 @@
+{
+  "schema": "top40-v27-exposures-v1",
+  "entries": [
+    {
+      "description": "The whole store was consumed by the V14 organizer: training, development, the 2025-26 holdout and the catch-up window. V27 therefore claims retrospective screening, and its holdout is not unseen to the organizer even though it is unseen to participants.",
+      "evidence": "6a4e5f3bdc883c1a0dcdbc3b6496bd18f3b409e2064cd00bd0d5003f368c8b42",
+      "period": {
+        "end": "2026-10-26T00:00:00Z",
+        "start": "2021-10-04T00:00:00Z"
+      }
+    },
+    {
+      "description": "Extended catch-up: hours after 2026-10-26 appended from the Binance proxy on 2026-11-23; every earlier row is byte-identical to the parent generation.",
+      "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "period": {
+        "end": "2026-11-24T00:00:00Z",
+        "start": "2026-10-26T00:00:00Z"
+      }
+    }
+  ]
+}

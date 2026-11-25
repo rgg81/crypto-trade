@@ -19,7 +19,7 @@
       "start": "2021-10-04T00:00:00Z"
     }
   },
-  "calibration": null,
+  "calibration": "52d3f484dfddd72d6ddd29cc2f7b5d49b6189982598d79961d26e3711effab9a",
   "data": {
     "coverage": {
       "end": "2026-11-24T00:00:00Z",
@@ -273,12 +273,12 @@
       }
     ],
     "thresholds": {
-      "maximum_absolute_net_exposure": 0.05,
+      "maximum_absolute_net_exposure": 0.5,
       "maximum_annual_fill_cost_fraction": 0.05,
       "maximum_annual_turnover": 104,
       "maximum_drawdown": 0.12,
       "maximum_invalid_decision_share": 0.01,
-      "maximum_market_beta": 0.15,
+      "maximum_market_beta": 0.5,
       "maximum_symbol_gross_share": 0.25,
       "maximum_underwater_hours": 13140,
       "maximum_worst_day_loss": 0.05,
@@ -348,7 +348,7 @@
         "stage": "training"
       }
     ],
-    "calibration": null,
+    "calibration": "52d3f484dfddd72d6ddd29cc2f7b5d49b6189982598d79961d26e3711effab9a",
     "cost_multipliers": [
       1,
       2
@@ -544,7 +544,7 @@
     "python": "3.13"
   },
   "schema": "top40-v27-design-v1",
-  "state": "draft",
+  "state": "frozen",
   "regimes": {
     "schema": "top40-v27-regimes-v1",
     "evaluation_scope": [

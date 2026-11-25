@@ -83,6 +83,7 @@ def implementation_inventory():
         {
             *Path(__file__).parent.glob("*.py"),
             *(ROOT / "tests/tournament/v16").glob("*.py"),
+            *(ROOT / "tests/tournament/v27").glob("*.py"),
             *(
                 ROOT / "src/crypto_trade/tournament/v9" / (name + ".py")
                 for name in RETAINED_REVIEW_SOURCES

@@ -42,6 +42,7 @@ PRODUCERS = dict(
 )
 SOFTWARE_TEST_PATHS = (
     "tests/tournament/v16",
+    "tests/tournament/v27",
     "tests/tournament/v9/test_execution.py",
     "tests/tournament/v9/test_host_and_workflow.py",
     "tests/tournament/v9/test_ipc_mailbox.py",
@@ -277,7 +278,7 @@ def qualify_software(release):
     if release.synthetic:
         return dict(status="synthetic", note="software qualification skipped for synthetic release")
     result = subprocess.run(
-        ["uv", "run", "pytest", "-m", "not parity", "--tb=short"],
+        ["uv", "run", "pytest", "-m", "not parity", "--tb=short", *SOFTWARE_TEST_PATHS],
         cwd=ROOT,
         capture_output=True,
         text=True,

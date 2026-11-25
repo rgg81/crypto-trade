@@ -1,0 +1,1092 @@
+{
+  "components": [
+    {
+      "claim": "Trailing cross-sectional momentum predicts positive next-week returns",
+      "control": "comparators.risk_matched",
+      "essential": true,
+      "falsifier": "Momentum-ranked books do not beat risk-matched controls net of costs",
+      "id": "momentum_forecast",
+      "kind": "forecast",
+      "prediction": {
+        "direction": "increase",
+        "metric": "mean_net_return",
+        "minimum_effect": 0.0001,
+        "minimum_information_lag_hours": 0,
+        "outcome_horizon_hours": 24
+      },
+      "tests": [
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 1,
+          "id": "ablation_1_cost1",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2022-10-10T00:00:00Z",
+            "start": "2022-07-11T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 2,
+          "id": "ablation_1_cost2",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2022-10-10T00:00:00Z",
+            "start": "2022-07-11T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 1,
+          "id": "ablation_2_cost1",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-01-09T00:00:00Z",
+            "start": "2022-10-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 2,
+          "id": "ablation_2_cost2",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-01-09T00:00:00Z",
+            "start": "2022-10-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 1,
+          "id": "ablation_3_cost1",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-04-10T00:00:00Z",
+            "start": "2023-01-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 2,
+          "id": "ablation_3_cost2",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-04-10T00:00:00Z",
+            "start": "2023-01-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 1,
+          "id": "ablation_4_cost1",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-07-10T00:00:00Z",
+            "start": "2023-04-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 2,
+          "id": "ablation_4_cost2",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-07-10T00:00:00Z",
+            "start": "2023-04-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 1,
+          "id": "ablation_5_cost1",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-10-09T00:00:00Z",
+            "start": "2023-07-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 2,
+          "id": "ablation_5_cost2",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-10-09T00:00:00Z",
+            "start": "2023-07-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 1,
+          "id": "ablation_6_cost1",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-01-08T00:00:00Z",
+            "start": "2023-10-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 2,
+          "id": "ablation_6_cost2",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-01-08T00:00:00Z",
+            "start": "2023-10-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 1,
+          "id": "ablation_7_cost1",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-04-08T00:00:00Z",
+            "start": "2024-01-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 2,
+          "id": "ablation_7_cost2",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-04-08T00:00:00Z",
+            "start": "2024-01-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 1,
+          "id": "ablation_8_cost1",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-07-08T00:00:00Z",
+            "start": "2024-04-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "93c220010955030d041626ac0ce611bda0c4887cece2a75e3be4e757f0b0bf4f"
+          },
+          "cost_multiplier": 2,
+          "id": "ablation_8_cost2",
+          "kind": "ablation",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-07-08T00:00:00Z",
+            "start": "2024-04-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 1,
+          "id": "simple_1_cost1",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2022-10-10T00:00:00Z",
+            "start": "2022-07-11T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 2,
+          "id": "simple_1_cost2",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2022-10-10T00:00:00Z",
+            "start": "2022-07-11T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 1,
+          "id": "simple_2_cost1",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-01-09T00:00:00Z",
+            "start": "2022-10-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 2,
+          "id": "simple_2_cost2",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-01-09T00:00:00Z",
+            "start": "2022-10-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 1,
+          "id": "simple_3_cost1",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-04-10T00:00:00Z",
+            "start": "2023-01-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 2,
+          "id": "simple_3_cost2",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-04-10T00:00:00Z",
+            "start": "2023-01-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 1,
+          "id": "simple_4_cost1",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-07-10T00:00:00Z",
+            "start": "2023-04-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 2,
+          "id": "simple_4_cost2",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-07-10T00:00:00Z",
+            "start": "2023-04-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 1,
+          "id": "simple_5_cost1",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-10-09T00:00:00Z",
+            "start": "2023-07-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 2,
+          "id": "simple_5_cost2",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-10-09T00:00:00Z",
+            "start": "2023-07-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 1,
+          "id": "simple_6_cost1",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-01-08T00:00:00Z",
+            "start": "2023-10-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 2,
+          "id": "simple_6_cost2",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-01-08T00:00:00Z",
+            "start": "2023-10-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 1,
+          "id": "simple_7_cost1",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-04-08T00:00:00Z",
+            "start": "2024-01-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 2,
+          "id": "simple_7_cost2",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-04-08T00:00:00Z",
+            "start": "2024-01-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 1,
+          "id": "simple_8_cost1",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-07-08T00:00:00Z",
+            "start": "2024-04-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "019ba24dfd05db230998a677360d47f02aca6b62e0cd1a8049459a96f24575a6"
+          },
+          "cost_multiplier": 2,
+          "id": "simple_8_cost2",
+          "kind": "simple",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-07-08T00:00:00Z",
+            "start": "2024-04-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 1,
+          "id": "negative_1_cost1",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2022-10-10T00:00:00Z",
+            "start": "2022-07-11T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 2,
+          "id": "negative_1_cost2",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2022-10-10T00:00:00Z",
+            "start": "2022-07-11T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 1,
+          "id": "negative_2_cost1",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-01-09T00:00:00Z",
+            "start": "2022-10-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 2,
+          "id": "negative_2_cost2",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-01-09T00:00:00Z",
+            "start": "2022-10-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 1,
+          "id": "negative_3_cost1",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-04-10T00:00:00Z",
+            "start": "2023-01-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 2,
+          "id": "negative_3_cost2",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-04-10T00:00:00Z",
+            "start": "2023-01-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 1,
+          "id": "negative_4_cost1",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-07-10T00:00:00Z",
+            "start": "2023-04-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 2,
+          "id": "negative_4_cost2",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-07-10T00:00:00Z",
+            "start": "2023-04-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 1,
+          "id": "negative_5_cost1",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-10-09T00:00:00Z",
+            "start": "2023-07-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 2,
+          "id": "negative_5_cost2",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2023-10-09T00:00:00Z",
+            "start": "2023-07-10T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 1,
+          "id": "negative_6_cost1",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-01-08T00:00:00Z",
+            "start": "2023-10-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 2,
+          "id": "negative_6_cost2",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-01-08T00:00:00Z",
+            "start": "2023-10-09T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 1,
+          "id": "negative_7_cost1",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-04-08T00:00:00Z",
+            "start": "2024-01-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 2,
+          "id": "negative_7_cost2",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-04-08T00:00:00Z",
+            "start": "2024-01-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 1,
+          "id": "negative_8_cost1",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-07-08T00:00:00Z",
+            "start": "2024-04-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        },
+        {
+          "control": {
+            "source": "c03b9a4de8bd8d27725340447cc6d14aac4031df8387fb91610da0bb76d6ddf8"
+          },
+          "cost_multiplier": 2,
+          "id": "negative_8_cost2",
+          "kind": "negative",
+          "maximum_relative_risk_difference": 0.1,
+          "period": {
+            "end": "2024-07-08T00:00:00Z",
+            "start": "2024-04-08T00:00:00Z"
+          },
+          "risk_metric": "return_volatility",
+          "stage": "training",
+          "uncertainty": {
+            "alpha": 0.05,
+            "block_observations": 14,
+            "method": "stationary_paired_mean",
+            "samples": 10000,
+            "seed": 141414
+          }
+        }
+      ]
+    }
+  ],
+  "mechanism": {
+    "compensation": "Cross-sectional momentum compensation for directional trend exposure",
+    "constraint": "Weekly long-only top-ranked perpetuals, equal weights, volatility stops",
+    "costs": "5 bps fee plus 2.5 bps slippage per trade, doubled-cost scenario",
+    "failure_regimes": [
+      "sideways markets",
+      "high volatility whipsaw",
+      "flash crash"
+    ],
+    "observables": [
+      "BTCUSDT",
+      "ETHUSDT"
+    ]
+  },
+  "schema": "top40-v27-mechanism-v1"
+}
