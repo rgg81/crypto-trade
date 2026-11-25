@@ -70,3 +70,56 @@ those discoveries before the first paid run.
 
 Open: V16 work is uncommitted in the worktree; no delisting watcher on the paper desks; a revision
 of a closed hour would shift the forward path on the next replay.
+
+## 2026-11-25 — V27 session resume (design workspace)
+
+Resumed in the clean v27 worktree (e4e8b452). Recon verified, not redone: v16 runtime present
+(design/qualification/generalization/evidence/native), no regimes.py, tools/simple plus
+paper_v16/extend_generation/check_v16_template present, state/ empty, no team data. Loaded
+NEXT-EDITION.md (section 2 spine + section 4 infra), V17-IMPROVEMENTS, and the skill references
+v17-v27-infrastructure-changes and generalization-gates.
+
+Proposed focus (pending user confirmation): synthetic-testable infra first — accessor-level
+acceptance (4.2) -> calibration prefix-extension decoupling (4.3) -> shared paper-continuation
+library (4.4) -> single report generator + measurement semantics (4.7/4.5) -> check-edition
+conformance gate (4.1); scaffold regimes.py + risk-budget gates (2.1) with synthetic basket-path
+tests, deferring the data-dependent frozen calibration to launch prep.
+
+Blockers: awaiting user /status confirmation of ~1M context before heavy work, and focus approval
+before large builds. No rounds, provider spend, or release freeze — launch authority stays with the
+user. The four V16 paper desks and the v16 worktree are untouched.
+
+Standing rule added by the user (2026-11-25): always review the work adversarially, per build, not only at edition close. Recorded in the quant-tournament-infrastructure skill. For A1 the acceptance suite must be proven by rejecting the exact V16 defects, not only by passing a good store.
+
+
+## 2026-11-25 — A1: accessor-level acceptance suite (NEXT-EDITION 4.2), built and adversarially proven
+
+Built src/crypto_trade/tournament/v9/acceptance.py — the single implementation of the data-acceptance
+invariants, edition-agnostic, calling the engine's own accessors (CausalStore.membership/funding) and
+build_membership/membership_diff/UniverseRule rather than reimplementing them. accept_generation runs:
+open with full hash/inventory verify; derived-array shapes (traded/oi on the hours axis); funding order
+(symbol, funding_time) and seam (symbol, hour) uniqueness; accessor serving at sample weeks; the stored
+universe == the edition rule on its own bars; and, with a parent, parent-week reproduction plus
+byte-identical history (bars, traded, and funding rates/marks). Raises AcceptanceError naming the invariant.
+
+Tests tests/tournament/v9/test_acceptance.py: 10 passed. Good fixture accepted (with and without parent);
+eight reconstructed V16 defects rejected by name — time-major funding, seam duplicate, unextended derived
+array, wrong-rule universe, permuted symbol columns, displaced first-bar row, rewritten funding history,
+and refetch universe drift. Each corruption is resealed with a valid manifest first, so rejection is the
+semantic invariant, not a hash mismatch (the exact V16 failure shape).
+
+Adversarial review findings, closed: (1) the universe check needs both directions — stored == correct-rule
+rebuild (catches a wrong-rule stored universe) AND rebuild reproduces the parent weeks (catches refetch
+drift); the first draft only had the second. (2) history_intact originally covered bars+traded only; a
+rewrite of a parent funding rate slipped through, so funding rates/marks are now compared too.
+
+Fixture subtlety recorded: the shared make_fixture_store assigns membership by a synthetic shortcut (full
+universe from week one), not the seasoned UniverseRule, so the acceptance test rebuilds the fixture's
+membership with the real rule and reseals — acceptance is an invariant of real generations.
+
+Follow-up (not blind-refactored): tools/extend_generation.py still carries equivalent inline checks. Migrate
+them to call this module and verify end-to-end in A5's data-append rehearsal against the proxy, rather than
+refactor a working tool without an end-to-end proof. New code (A3 paper library, A5 check-edition) consumes
+this module directly.
+
+Environment: v27 has its own .venv (uv sync, Python 3.13.12); tests run on CPU 18 with one numerical thread.
