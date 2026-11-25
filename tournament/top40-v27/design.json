@@ -544,5 +544,30 @@
     "python": "3.13"
   },
   "schema": "top40-v27-design-v1",
-  "state": "draft"
+  "state": "draft",
+  "regimes": {
+    "schema": "top40-v27-regimes-v1",
+    "evaluation_scope": [
+      "development",
+      "holdout",
+      "catchup"
+    ],
+    "classification": {
+      "block_weeks": 13,
+      "crash_drawdown": 0.25,
+      "rally_gain": 0.25
+    },
+    "risk_budget": {
+      "beta_ceiling": 0.5,
+      "net_ceiling": 0.5,
+      "rally_capture_fraction": 0.5,
+      "crash_max_drawdown": 0.15,
+      "crash_worst_day": 0.05,
+      "crash_basket_margin": 0.0,
+      "chop_min_carry": 0.0
+    },
+    "frozen_at": "2026-11-25T11:06:58Z",
+    "frozen_by": "Roberto",
+    "calibration": "basket path of generation 3766c1c6 (247 weekly points 2021-2026, total -25.1%, max dd 75%); 13-week blocks at 25%/25% give 9 crash / 4 rally / 6 chop; biggest crash 2022-02->05 dd 52.8%, biggest rally 2024-08->11 +103.7%"
+  }
 }

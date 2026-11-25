@@ -94,6 +94,7 @@ def draft_design():
         evaluation=None,
         evidence_policy=None,
         calibration=None,
+        regimes=None,
     )
 
 
@@ -132,6 +133,47 @@ def _number(value, name):
 def _sha(value, name):
     if not isinstance(value, str) or re.fullmatch("[0-9a-f]{64}", value) is None:
         raise ValueError(f"{name} requires a SHA-256 identity")
+
+
+def _validate_regimes(value, *, frozen):
+    """The frozen regime split + risk budget (V27 all-weather evaluation)."""
+
+    if value is None:
+        if frozen:
+            raise ValueError("freeze the regime split and risk budget before feedback or qualification")
+        return
+    _keys(
+        value,
+        {"schema", "evaluation_scope", "classification", "risk_budget", "frozen_at", "frozen_by", "calibration"},
+        "regimes",
+    )
+    if value["schema"] != "top40-v27-regimes-v1":
+        raise ValueError("regimes requires the V27 regime schema")
+    scope = value["evaluation_scope"]
+    if not isinstance(scope, list) or not scope or not set(scope) <= {"training", "development", "holdout", "catchup"}:
+        raise ValueError("regime evaluation_scope must be nonempty calendar phases")
+    classification = value["classification"]
+    _keys(classification, {"block_weeks", "crash_drawdown", "rally_gain"}, "regime classification")
+    _integer(classification["block_weeks"], "regime block_weeks")
+    for name in ("crash_drawdown", "rally_gain"):
+        _number(classification[name], name)
+        if not 0 < classification[name] < 1:
+            raise ValueError(f"regime {name} must be a fraction in (0,1)")
+    budget = value["risk_budget"]
+    _keys(
+        budget,
+        {"beta_ceiling", "net_ceiling", "rally_capture_fraction", "crash_max_drawdown",
+         "crash_worst_day", "crash_basket_margin", "chop_min_carry"},
+        "regime risk_budget",
+    )
+    for name in budget:
+        _number(budget[name], name)
+    for name in ("beta_ceiling", "net_ceiling", "rally_capture_fraction", "crash_max_drawdown", "crash_worst_day"):
+        if budget[name] <= 0:
+            raise ValueError(f"regime risk_budget {name} must be positive")
+    for name in ("frozen_at", "frozen_by", "calibration"):
+        if not isinstance(value[name], str) or not value[name]:
+            raise ValueError(f"regimes {name} must be a nonempty string")
 
 
 def validate_design(value, *, require_frozen=False):
@@ -216,6 +258,7 @@ def validate_design(value, *, require_frozen=False):
         )
         if value["calibration"] != value["evidence_policy"]["calibration"]:
             raise ValueError("economic and numerical rules must bind the same calibration")
+    _validate_regimes(value["regimes"], frozen=frozen)
     calendar = value["calendar"]
     if calendar is not None:
         _keys(
