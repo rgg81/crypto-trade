@@ -133,7 +133,7 @@ def role_prompt(role, policy, number=1):
         "and run it as many times as you want, for free, in seconds to minutes. That is how\n"
         "you should explore: a hundred local runs cost less than one host replay.\n"
         "\n"
-        "THE HOST'S OWN ENGINE is available and optional: `t15 simulate` and `t15 evaluate`\n"
+        "THE HOST'S OWN ENGINE is available and optional: `t14 simulate` and `t14 evaluate`\n"
         "give per-fold results and the control comparisons, but each host replay costs 7-15\n"
         "minutes of the single core this tournament runs on. Use them rarely and\n"
         "deliberately - at most once per round, on the candidate you actually believe in.\n"
@@ -660,7 +660,7 @@ class ResearchCoordinator(Lifecycle):
         self.activation = activation
         self.policy = activation.policy
         self.budget_seconds = service.ledger.limits.round_seconds
-        self.maximum_attempts = 2
+        self.maximum_attempts = 6
 
     def run(self, specs, *, decision):
         """V14 native research round execution."""
@@ -893,7 +893,7 @@ class ResearchCoordinator(Lifecycle):
         self.team = spec.team
         state_path = self.service.root / "sessions" / (spec.team + ".json")
         previous = _read(state_path.parent, state_path.name)[0] if state_path.exists() else {}
-        self.maximum_attempts = 2 + validate_host_grant(
+        self.maximum_attempts = 6 + validate_host_grant(
             self.service.organizer, spec.team, self.service.number, previous
         )
         # The ledger's _row() creates a rounds row with running set to now, which would

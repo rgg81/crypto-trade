@@ -621,6 +621,10 @@ class ResearchCoordinator:
                     )
                 else:
                     state["attempts"] += 1
+                    # Transient provider faults (500/503/429) surface as error_result turns. Back
+                    # off before resuming so a flaky gateway is retried, not charged as a fatal
+                    # attempt against a fresh session.
+                    time.sleep(min(60, 10 * state["attempts"]))
                 state["status"] = "between_segments"
             except Exception as error:
                 import traceback
