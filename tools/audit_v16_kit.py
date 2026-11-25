@@ -1,0 +1,94 @@
+"""Audit a participant kit for organizer leakage before it is handed to a team.
+
+`verify_kit` already proves the file set equals the reviewed manifest. This checks the other
+direction: that the contents of those files carry nothing a blind participant must not see and
+nothing that reveals the host's own tree.
+
+Run it against any kit directory. Exit status is non-zero if anything is found.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+# Tokens that only exist on the organizer side. A participant kit is a standalone project:
+# it must not name the host's package, state roots, teams, editions, or calibration runs.
+FORBIDDEN = {
+    "/home/": "an absolute organizer path",
+    "crypto_trade": "the organizer package name",
+    "state/top40v16": "the organizer state root",
+    "data/top40v16": "the organizer market store",
+    "private/": "the organizer private tree",
+    "team-0": "a team identity",
+    "calibration-": "a calibration run name",
+    "top40v13": "another edition",
+    "top40v12": "another edition",
+    "top40v11": "another edition",
+    "research_ledger": "the organizer ledger",
+}
+EDITION = re.compile(r"\bV1[0-3]\b")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("kit", type=Path)
+    args = parser.parse_args()
+    kit = args.kit.resolve()
+    problems: list[str] = []
+
+    entries = sorted(kit.rglob("*"))
+    for path in entries:
+        relative = path.relative_to(kit)
+        if path.is_symlink():
+            problems.append(f"{relative}: symlink")
+            continue
+        if path.is_dir():
+            if path.name in {"__pycache__", ".git", ".pytest_cache"}:
+                problems.append(f"{relative}: organizer build residue directory")
+            continue
+        if path.suffix in {".pyc", ".pyo"}:
+            problems.append(f"{relative}: compiled bytecode (embeds organizer paths)")
+
+    files = [path for path in entries if path.is_file() and not path.is_symlink()]
+    for path in files:
+        relative = path.relative_to(kit)
+        raw = path.read_bytes()
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            problems.append(f"{relative}: not UTF-8 text (cannot be reviewed)")
+            continue
+        for token, reason in FORBIDDEN.items():
+            if token in text:
+                problems.append(f"{relative}: contains {token!r} - {reason}")
+        for match in EDITION.finditer(text):
+            problems.append(f"{relative}: names another edition {match.group(0)!r}")
+
+    manifest = json.loads((kit / "manifest.json").read_text())
+    declared = set(manifest["files"]) | {"manifest.json"}
+    present = {str(path.relative_to(kit)) for path in files}
+    if present != declared:
+        problems.append(
+            f"file set differs from the manifest: extra {sorted(present - declared)}, "
+            f"missing {sorted(declared - present)}"
+        )
+
+    print(f"kit:      {kit}")
+    print(f"identity: {manifest.get('identity', '?')[:32]}")
+    print(f"files:    {len(files)}")
+    print()
+    if problems:
+        print(f"FAILED: {len(problems)} leakage finding(s)")
+        for problem in sorted(set(problems)):
+            print("  -", problem)
+        return 1
+    print("PASSED: no organizer material, no bytecode, file set matches the manifest")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

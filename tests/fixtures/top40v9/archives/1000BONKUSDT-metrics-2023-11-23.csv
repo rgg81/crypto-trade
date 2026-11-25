@@ -1,0 +1,5 @@
+create_time,symbol,sum_open_interest,sum_open_interest_value,count_toptrader_long_short_ratio,sum_toptrader_long_short_ratio,count_long_short_ratio,sum_taker_long_short_vol_ratio
+2023-11-23 03:45:00,1000BONKUSDT,504361190.00000000,2198434.77303150,2.13888889,0.84545906,2.69711538,1.13752601
+2023-11-23 03:50:00,1000BONKUSDT,0E-8,0E-8,,,,1.39133434
+2023-11-23 03:55:00,1000BONKUSDT,0E-8,0E-8,,,,0.85571894
+2023-11-23 04:00:00,1000BONKUSDT,0E-8,0E-8,,,,0.40480012

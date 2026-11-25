@@ -1,151 +1,37 @@
-# crypto-trade
+# Top 40 V27 — tournament improvement workspace
 
-Binance Futures USD crypto trading bot.
+A clean base for designing the next edition of the blind crypto-portfolio tournament. It carries the
+reusable infrastructure and the lessons learned; it carries **no team data** (no submissions, learned
+state, raw returns, paper desks, market-store generations, or launch authorizations).
 
-## Prerequisites
+## Where to start
 
-- Python 3.13+
-- [uv](https://docs.astral.sh/uv/) package manager
+1. `AGENTS.md` — workspace scope and the rules carried forward.
+2. `tournament/top40-v16/NEXT-EDITION.md` — the improvement plan. Section 2 is the spine:
+   - **2.1** all-weather performance: regime-conditional evaluation and a risk budget in place of the
+     hard neutrality cap (the V16 gates structurally forbade rally participation);
+   - **2.2** spend the clock on research: fast feedback, cached deterministic prefix, decoupled
+     calibration;
+   - **2.3** avoid bugs by construction: one implementation per invariant, accessor-level acceptance,
+     compute-then-judge ordering, no stubs.
+3. `tournament/top40-v16/private/DIARY.md`, `V17-IMPROVEMENTS.md` — provenance and earlier lessons.
+
+## Layout
+
+- `src/crypto_trade/tournament/` — engine (`v9`) and edition logic (`v16`, depends on `v9`/`v10`);
+  older namespaces kept as reference.
+- `tools/` — data append, paper continuation, calibration/release builders, measurement, reporting.
+- `tests/tournament/` — tournament test suite.
+- `tournament/top40-v16/` — current edition design, participant docs, strategy template, lessons.
+- `tournament/top40-v14/`, `top40-v9/` — historical design docs (team artifacts excluded).
+- `state/` — empty; edition artifacts go here at run time.
 
 ## Setup
 
 ```bash
-# Clone the repo
-git clone <repo-url> && cd crypto-trade
-
-# Install dependencies (creates venv automatically)
-uv sync
-
-# Copy and fill in your API keys
-cp .env.example .env
+uv sync            # create the locked Python 3.13 environment
+uv run pytest tests/tournament -q
 ```
 
-## Usage
-
-```bash
-# Show status and help
-uv run crypto-trade
-```
-
-Kline data is saved as CSV files under `data/<SYMBOL>/<interval>.csv`.
-
-### Fetch klines via API
-
-Fetch kline (candlestick) data from the Binance Futures REST API. Supports incremental updates — re-running only appends new klines.
-
-```bash
-# Fetch configured symbols/intervals
-uv run crypto-trade fetch
-
-# Fetch specific symbols and intervals from a start date
-uv run crypto-trade fetch --symbols BTCUSDT,SOLUSDT --intervals 1h,15m --start 2024-01-01
-
-# Fetch all active perpetual symbols from exchange info
-uv run crypto-trade fetch --all
-```
-
-### Bulk download from data.binance.vision
-
-Download historical kline data in bulk from Binance's public data repository. Uses monthly ZIP archives — much faster than the REST API for large-scale downloads. Incremental: re-running skips already-downloaded months.
-
-```bash
-# Download specific symbols
-uv run crypto-trade bulk --symbols BTCUSDT,ETHUSDT --intervals 1m,15m
-
-# Download ALL symbols (including delisted) from data.binance.vision
-uv run crypto-trade bulk --all --intervals 1m,15m
-
-# Bulk download + backfill current incomplete month via API
-uv run crypto-trade bulk --symbols BTCUSDT --intervals 1m --api-backfill
-```
-
-### Discover symbols
-
-List all available Binance Futures perpetual symbols, including delisted ones from the public data archive.
-
-```bash
-# List from both API and data.binance.vision (default)
-uv run crypto-trade symbols
-
-# List only active symbols from the API
-uv run crypto-trade symbols --source api
-
-# List all symbols from data.binance.vision (includes delisted)
-uv run crypto-trade symbols --source vision
-```
-
-### Backtest strategies
-
-Run trading strategies against historical kline data. Includes 8 built-in strategies and 2 composable filters derived from notebook analysis.
-
-```bash
-# List all available strategies
-uv run crypto-trade backtest --list
-
-# Run a strategy on a symbol
-uv run crypto-trade backtest --strategy momentum --symbols BTCUSDT --interval 15m
-
-# With the range_spike volatility filter from notebook findings
-uv run crypto-trade backtest --strategy rsi_bb --symbols BTCUSDT --interval 15m --range-spike-filter
-
-# Multiple symbols, date range, custom SL/TP
-uv run crypto-trade backtest --strategy mean_reversion --symbols BTCUSDT,ETHUSDT \
-    --interval 15m --start 2024-01-01 --end 2024-12-31 \
-    --stop-loss 2.0 --take-profit 3.0
-
-# Custom strategy parameters
-uv run crypto-trade backtest --strategy mean_reversion --symbols BTCUSDT \
-    --interval 15m --params lookback=30,multiplier=3.0
-
-# Stack both filters
-uv run crypto-trade backtest --strategy momentum --symbols BTCUSDT \
-    --interval 15m --range-spike-filter --volume-filter
-```
-
-**Strategies:** `momentum`, `mean_reversion`, `wick_rejection`, `inside_bar`, `gap_fill`, `consecutive_reversal`, `rsi_bb`, `bb_squeeze`
-
-**Filters:** `--range-spike-filter` (notebook-derived volatility trigger), `--volume-filter` (volume spike confirmation)
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--strategy` | Strategy name | required |
-| `--symbols` | Comma-separated symbols | from config |
-| `--interval` | Kline interval | `15m` |
-| `--start` | Start date (YYYY-MM-DD) | all data |
-| `--end` | End date (YYYY-MM-DD) | all data |
-| `--amount` | Max trade amount USD | `1000` |
-| `--stop-loss` | Stop loss % | `2.0` |
-| `--take-profit` | Take profit % | `3.0` |
-| `--timeout` | Timeout in minutes | `120` |
-| `--fee` | Round-trip fee % | `0.1` |
-| `--params` | Strategy params (`key=val,key=val`) | — |
-
-## Configuration
-
-Settings are loaded from environment variables (see `.env.example`):
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `BINANCE_API_KEY` | Binance API key | `""` |
-| `BINANCE_API_SECRET` | Binance API secret | `""` |
-| `BINANCE_BASE_URL` | Futures API base URL | `https://fapi.binance.com` |
-| `DATA_DIR` | Directory for CSV storage | `data` |
-| `SYMBOLS` | Comma-separated trading pairs | `BTCUSDT,ETHUSDT` |
-| `INTERVALS` | Comma-separated kline intervals | `1h` |
-| `KLINE_LIMIT` | Max klines per API request | `1500` |
-| `RATE_LIMIT_PAUSE` | Seconds between paginated API requests | `0.25` |
-| `DATA_VISION_BASE` | Base URL for bulk data downloads | `https://data.binance.vision` |
-| `BULK_RATE_PAUSE` | Seconds between bulk archive downloads | `0.1` |
-
-## Development
-
-```bash
-# Run tests
-uv run pytest
-
-# Lint
-uv run ruff check .
-
-# Format
-uv run ruff format .
-```
+Use one numerical-library thread and the assigned CPU only. This is a design workspace, not a launched
+tournament; nothing here is launch authority. See `AGENTS.md` before any future run.

@@ -1,0 +1,193 @@
+{
+  "schema": "top40-v9-policy-proposal-v1",
+  "status": "implemented_pending_execution_qualification",
+  "activation_authorized": false,
+  "purpose": "Short research, chronological generalization evidence, binding drawdown and expense budgets, qualification before ranking.",
+  "calibration_status": "Proposed resource and risk mandates; no claim of performance calibration or improvement.",
+  "research": {
+    "teams": 8,
+    "concurrency": 2,
+    "cpu_ids": [
+      18,
+      19
+    ],
+    "rounds": 1,
+    "shared_active_minutes_per_team": 60,
+    "max_evaluated_configurations_per_team": 12,
+    "max_aggregate_input_output_tokens_per_team": 1000000,
+    "allocation": {
+      "baseline": 1,
+      "main_versions": 5,
+      "robustness_variants": 4,
+      "ablations": 2
+    },
+    "chosen_main_frozen_before_robustness_feedback": true,
+    "max_finalists": 4,
+    "max_paper_candidates": 2,
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "max",
+    "exact_cli_runtime_pin_required": true,
+    "token_request_reservation": "Conservative input bound including cached input plus maximum permitted output; limit or refuse above remaining ceiling",
+    "retries_share_token_and_active_time_ledgers": true,
+    "failed_process_cannot_reset_counters": true,
+    "final_validation_optimization_forbidden": true,
+    "reserved_checks_timing": "Four robustness and two ablations run automatically after the chosen main is frozen, outside the shared 60-minute research clock; no further optimization"
+  },
+  "data": {
+    "alignment": "Monday UTC; half-open intervals",
+    "feature_warmup_max_weeks": 52,
+    "initial_training_weeks": 104,
+    "development_weeks": 52,
+    "development_folds": 4,
+    "development_fold_weeks": 13,
+    "research_total_weeks": 156,
+    "holdout_weeks": 52,
+    "catchup_weeks": 8,
+    "prospective_paper_min_weeks": 8,
+    "gap_min_days": 7,
+    "gap_rule": "max(7 days, maximum outcome horizon), plus outcome-interval purging",
+    "training_window": "expanding; causal matured outcomes only",
+    "holdout_observations_exposed_to_teams_before_release": false,
+    "catchup_reserved_before_research": true,
+    "freshness_receipt_required": true,
+    "historical_replay_cannot_confer_fresh_holdout_qualification": true,
+    "prospective_economic_qualification_weeks": 52,
+    "historical_screening_is_default": true,
+    "development_raw_data_access": "Host-only causal broker; participants receive fixed bounded aggregate feedback"
+  },
+  "generalization": {
+    "split_manifest_required": true,
+    "full_period_prefit_forbidden": true,
+    "random_date_splits_forbidden": true,
+    "point_in_time_membership_required": true,
+    "robustness_variants_preregistered": 4,
+    "each_variant_must_pass_development_economic_risk_trade_gates": true,
+    "minimum_variant_to_main_score_ratio": 0.75,
+    "ablation_selection_forbidden": true,
+    "online_refit_rule_frozen_before_sealed_evaluation": true,
+    "robustness_rules_organizer_approved_before_first_performance_feedback": true,
+    "robustness_default_relative_perturbation": 0.2,
+    "robustness_perturbation_rule": "Material plus/minus changes to active continuous horizons or permitted training spans where available; alternatives for discrete or parameter-free rules frozen and approved in advance",
+    "unused_unchanged_or_duplicate_robustness_variants_forbidden": true
+  },
+  "costs": {
+    "multipliers": [
+      1.0,
+      2.0
+    ],
+    "fee_bps": 5.0,
+    "slippage_bps": 2.5,
+    "extra_stop_bps": 5.0,
+    "extra_delisting_bps": 25.0,
+    "funding_in_net_returns": true,
+    "scenario_account_state": "Each scenario uses own causal account; full-policy results; fixed-target sensitivity labeled separately"
+  },
+  "trading": {
+    "annual_one_way_turnover_max": 12.0,
+    "annual_fill_cost_drag_max_1x": 0.03,
+    "annual_fill_cost_drag_max_2x": 0.06,
+    "definition": "Half of filled absolute notional / hourly start equity reference, annualized by elapsed days; first hour uses closing mark",
+    "all_exit_reasons_count": true,
+    "protective_exits_may_not_be_blocked": true,
+    "raw_fill_count_is_diagnostic": true,
+    "catchup_annualized_trade_budget_gate": false,
+    "qualification_gate_windows": [
+      "complete_development",
+      "complete_holdout"
+    ],
+    "catchup_combined_window_annualized_trade_budget_gate": false,
+    "catchup_cost_and_funding_accounting_continues": true
+  },
+  "risk": {
+    "target_gross_min": 0.0,
+    "target_gross_max": 1.0,
+    "cash_is_valid": true,
+    "max_drawdown_exclusive": 0.15,
+    "drawdown_frequency": "hourly",
+    "starting_equity_included": true,
+    "governor_trigger_drawdown": 0.15,
+    "governor_action": "Request liquidation, retry pending reductions and prohibit increases for rest of evaluation; overshoot possible",
+    "halted_candidate_qualifies": false,
+    "high_water_mark_and_state_continue_through_catchup": true,
+    "remaining_concentration_and_position_stop_limits_must_be_pinned": true,
+    "max_positions": 20,
+    "min_positions": 0,
+    "max_abs_target_weight": 0.3,
+    "min_abs_target_weight": 0.0,
+    "position_stop_min": 0.02,
+    "position_stop_max": 0.3
+  },
+  "qualification": {
+    "positive_compound_growth_required_at_both_costs": true,
+    "drawdown_turnover_and_expense_gates_binding": true,
+    "development_and_holdout_pass_separately": true,
+    "holdout_positive_lower_bound_required": "Mean net daily return at 2x costs",
+    "confidence": {
+      "method": "stationary block bootstrap",
+      "samples": 5000,
+      "mean_block_days": 14,
+      "seed": 20261026,
+      "one_sided_field_error": 0.05,
+      "per_candidate_error": "0.05 / count of frozen finalists, including later failures and withdrawals",
+      "assumption_note": "Approximate block-bootstrap inference; assumptions and sensitivity must be reported",
+      "resampling_rule": "Original series length; uniform starting index; continue with probability 13/14 with cyclic wrap, otherwise restart uniformly",
+      "lower_bound": "Lower alpha percentile of resampled mean returns, linear quantile interpolation; alpha is per-candidate error",
+      "sensitivity_is_diagnostic_only": true,
+      "rng": "numpy Generator(PCG64(seed))",
+      "required_daily_observations": 364
+    },
+    "zero_qualifiers_allowed": true
+  },
+  "ranking": {
+    "eligible_only": true,
+    "formula": "min(CAGR_1x,CAGR_2x) / max(max(hourly_MDD_1x,hourly_MDD_2x),0.05)",
+    "denominator_floor": 0.05,
+    "score_round_decimals": 6,
+    "ordering": [
+      "score descending",
+      "worst_scenario_drawdown ascending",
+      "worst_fixed_quarter_2x_net_return descending",
+      "sharpe_2x descending",
+      "frozen_source_sha256 ascending"
+    ],
+    "fold_sign_count_creates_tiers": false,
+    "training_performance_ranked": false
+  },
+  "catchup": {
+    "same_frozen_source_required": true,
+    "reranking_forbidden": true,
+    "replacement_promotion_forbidden": true,
+    "parameter_changes_forbidden": true,
+    "risk_integrity_execution_failure_can_remove": true,
+    "incremental_loss": "Report and pause promotion for independent review; no refit or replacement",
+    "short_window_does_not_establish_alpha": true
+  },
+  "implementation_status": {
+    "evaluation_ticket_enforcement": true,
+    "data_split_access_enforcement": true,
+    "ranking_implementation": true,
+    "portfolio_governor": true,
+    "new_participant_export": true,
+    "fresh_data_lineage": false,
+    "real_runtime_qualification": false,
+    "readiness": false
+  },
+  "iteration_targets_seconds": {
+    "synthetic_interface_p95": 5,
+    "exact_cached_result_p95": 2,
+    "standard_52_week_dual_cost_development_p95": 60,
+    "measurement_envelope": "two simultaneous one-CPU slots, cold and warm caches; actual measurements required"
+  },
+  "facilities": [
+    "Git-free allowlisted SDK and CLI",
+    "clipped training-data reader",
+    "causal training labels and design matrices",
+    "features and sklearn-compatible learned pipelines",
+    "portfolio constraints, cash, retention and partial rebalancing",
+    "covariance shrinkage, factor neutralization and volatility scaling",
+    "scenario-specific account snapshots and continuous hourly risk governor",
+    "deterministic immutable evaluation caches",
+    "private automatic reports and bounded participant aggregates",
+    "durable shared clocks, tickets, token reservations and role handoffs"
+  ]
+}

@@ -1,0 +1,308 @@
+# Top 40 V17 assessment: what V16 cost and what to change
+
+Written at the close of V16, after the field, the extended catch-up and the paper promotion. Every
+item is tied to something that happened in this edition. The private working note
+`private/V17-IMPROVEMENTS.md` is the earlier draft; this file supersedes it and keeps its items that
+still stand.
+
+## 1. What V16 produced
+
+- A twelve-team field across three model families (4 DeepSeek `deepseek-v4.1-flash-1017`, 4 Qwen
+  `qwen4-max`, 4 GLM `glm-5.3`), 36 rounds, all closed and measured.
+- Four books that clear every book gate: team-01, team-05, team-06 and team-08.
+- An extended catch-up to `2026-11-24` that separates them: team-05 +9.9% at 3.06 Sharpe,
+  team-06 +2.6% at 1.30, team-08 +0.9% at 0.99, team-01 −0.3% at −0.23.
+- Four simulated paper desks continuing those exact books, with seam parity proved on the
+  checkpoint, the hourly equity, all 229 weekly books and every fill.
+
+The research machinery is sound. The cost was everything around it.
+
+## 2. V17 priorities: spend the clock on research, and make books work in every regime
+
+Three asks, in order of importance: books that perform in **any market condition**, time spent
+**mainly on research**, and a **fast process with few bugs**. V16's record answers all three, and the
+first answer is a design contradiction, not a bug.
+
+### 2.1 The current gates forbid all-weather performance
+
+V16 requires `|market beta| <= 0.15` and `|net exposure| <= 0.05`. A book that satisfies both is
+structurally market-neutral: it **cannot capture a rally, by construction**. The record shows exactly
+what that costs (holdout figures from the edition record; catch-up re-verified from the release):
+
+| window | basket | best book | what neutrality did |
+|---|---|---|---|
+| V14 holdout (crash) | -70.4% | -1.2% | preserved capital, beat the basket by ~69 pts, yet failed the absolute Sharpe gate |
+| V16 holdout (down) | -22.7% | +6.3% | every book positive, yet every book failed the 0.75 holdout gate |
+| V16 catch-up (rally) | +55.8% | +9.9% | neutral books captured ~1/6 of the rally; team-01 went negative when the last month reversed -11% |
+
+Two failures, one cause:
+
+- **In a crash** the absolute-Sharpe gate rejects books that did the right thing (preserve capital).
+  In V14 the development-Sharpe vs holdout-return correlation was **-0.58**: the ranking inverted.
+- **In a rally** the neutrality cap limits upside to carry + alpha, so a +77% quarter yields +0.9% to
+  +9.9%. The book is not broken; the constraint forbids it from participating.
+
+A single absolute net-Sharpe on one fixed calendar cannot express "perform in any condition", because
+the regime dominates the number and the neutrality constraint removes the rally leg entirely.
+
+**Change - evaluate by regime, and let the design express direction within a risk budget.**
+
+1. Split the evaluation calendar into labelled regimes (crash / rally / chop) derived from the
+   basket's own path, frozen before the field. Qualify on a regime-conditional bar, not one blended
+   Sharpe:
+   - crash: capital preservation - drawdown and worst-day within budget, and beat the basket by a
+     declared margin;
+   - rally: participation - capture a declared fraction of the basket's upside (this requires
+     permitting controlled beta);
+   - chop: positive net carry/alpha after costs.
+2. Replace the hard neutrality cap with a **risk budget**: allow `|beta|` up to a declared ceiling
+   (a starting point, not a frozen value: 0.5) and net exposure up to a declared ceiling, gated by
+   crash-regime drawdown and worst-day rather than by neutrality. Neutrality becomes one admissible
+   strategy, not the only one.
+3. Keep the worst-cost view and the activity floor; print the regime table in every report so a
+   reader sees crash / rally / chop side by side, never a single blended Sharpe.
+
+**Acceptance.** A book can qualify by preserving capital in the crash regime AND participating in the
+rally regime; the default template still passes; no published ranking is a single absolute Sharpe
+across regimes.
+
+**Risk, stated plainly.** Permitting beta reintroduces the drawdown risk the neutral design removed.
+The crash-regime drawdown and worst-day gates are what keep it honest, and they must be calibrated on
+the actual crash windows, not on the blended path. This is a deliberate trade: all-weather
+performance is not achievable under a hard neutrality cap, and V16 proved it.
+
+### 2.2 Spend the clock on research, not on measurement and rebuilds
+
+Where a team's wall time actually went in V16:
+
+- research clock: 5,400 s x 3 rounds = 4.5 h of thinking per team;
+- full measurement: 50-70 min per evaluation, run repeatedly during research;
+- organizer rebuilds: ~25 min per calibrate -> kit -> release, four times in one evening for data
+  fixes that touched no criterion;
+- bug-fixing and restarts: six rounds (~8 h) discarded on the fold-beta fix; the whole field
+  restarted once on the tolerance change.
+
+The research clock is the scarce, valuable resource; measurement and rebuilds are overhead that
+should be minutes, not hours.
+
+**Changes (speed):**
+
+1. **Fast research feedback, full measurement only at qualification.** During research, measure on a
+   declared short window (or a cached prefix + tail) so a team gets a verdict in minutes and iterates
+   many times per clock. Reserve the full multi-year, both-cost-view, stress measurement for the
+   qualification submission. This turns the 50-70 min loop into a minutes loop and multiplies research
+   iterations per team.
+2. **Cache the deterministic prefix.** The replay from origin to a frozen cutoff is deterministic;
+   commit its checkpoints and frames once, verify the seam, and replay only the increment for research
+   feedback and paper cycles. This respects the engine's rule: it is measurement caching with a seam
+   check, not learned-state continuation.
+3. **Decouple calibration from data identity** (section 4.3) so a data extension re-derives the
+   release in minutes, not 25.
+4. **Freeze infrastructure before the field** (section 4.1 conformance gate). A bug found during a
+   live field costs a restart; a bug found on a synthetic root costs minutes.
+
+**Acceptance.** A research iteration (edit -> measure -> feedback) completes in single-digit minutes;
+a data extension re-derives the release in minutes; no field round is discarded to an infrastructure
+defect after the conformance gate is green.
+
+### 2.3 Avoid bugs by construction, not by detection
+
+V16's bugs were not random; they were the same class repeated: a derived quantity computed after the
+thing that reads it (beta after the gates), a table in the wrong order that passes every hash check
+(funding), a rule reimplemented instead of reused (universe), a stub shipped as finished (paper).
+
+**Changes:**
+
+1. **One implementation per invariant, reused everywhere**: the universe rule, the funding order, the
+   derived arrays, the report labels. A second implementation is a future bug.
+2. **Accessor-level acceptance, not manifest-level**: every data product is accepted by calling the
+   engine's own accessors on it (section 4.2), because shape and hash checks pass on mis-ordered data.
+3. **Compute-then-judge ordering enforced**: any derived quantity (beta, breadth, net) is attached
+   before any gate reads it, in every window, with a test asserting no gate ever sees a null derived
+   value.
+4. **No stubs**: a module whose docstring promises a capability must have a test that exercises it on
+   synthetic data before it ships.
+
+These restate sections 4.1-4.4 as the bug-avoidance principle: the way to spend time on research is to
+make the surrounding system boring, tested, and reused.
+
+## 3. Where the time went
+
+Infrastructure, not research, dominated the edition. Approximate but counted from the record:
+
+| Area | What it cost | Recurrence |
+|---|---|---|
+| Data extension to "now" | 5 distinct defects before one correct generation: manifest `parent` field, `traded`/`oi` arrays not extended, funding duplicated at the seam hour, funding sorted time-major (every lookup returned nothing), universe rebuilt by an ad-hoc volume rule instead of the edition's seasoned rule | every edition that extends data |
+| Rebuild chain after any data change | calibration binds the exact data identity, so each data fix forced calibrate → kit → release, ~25 min each, four times in one evening | every data fix |
+| Paper continuation | the inherited `paper.py` was a stub (`"simplified tick"`, `"placeholder"`); a working desk had to be written from nothing, then 6 failed cycles before the first pass | every edition that promotes to paper |
+| Gates and beta lifecycle | beta attached after the gates were judged, so every fold failed on a null beta; six rounds (~8 h) discarded and the field restarted | once, but at full cost |
+| Roster/plumbing | eleven distinct coupling failures at launch (namespaces, toolchain pin, service class, whitelists, missing prompt dirs, stale socket, open clock segment, stale session, duplicate supervisors) | every new edition |
+| Fixture change mid-field | the 1% invalid-decision tolerance was declared after the field opened, so the field restarted | once |
+| Extending the catch-up | the first two extended measurements were wrong (funding order, then universe rule) and had to be redone and re-published | twice |
+
+The pattern is not "we were unlucky". It is that the edition's *surrounding system* — data lineage,
+paper continuation, publication, roster plumbing — is rebuilt per edition and carries no tests,
+while the engine underneath is mature and stable. Each new edition therefore rediscovers its own
+plumbing defects on paid runs.
+
+The single most expensive structural fact: **a defect found at the end invalidated numbers produced
+at the start.** The universe rule was discovered after the catch-up had been measured, published and
+reported. Any invariant that can invalidate past measurements must be tested before the first
+measurement, not after.
+
+## 4. Changes for V17
+
+### 4.1 A conformance gate before any paid work
+
+**What happened.** V16 discovered its couplings one at a time, at launch, with a live field.
+
+**Change.** One command, `check-edition`, run on synthetic roots, that must pass before a field
+opens or a paper desk activates:
+
+1. one synthetic round end to end (lane, jail, stage map, measurement, feedback into round 2);
+2. one paper cycle on a synthetic generation, including a seam-parity assertion;
+3. one data append rehearsal: append a week, prove the parent is byte-identical and the accessors
+   serve the new rows;
+4. roster checks: every team has a scope, a configuration and an authorization for the exact release;
+5. a report generator run over the release, so label bugs surface before publication.
+
+**Acceptance.** The gate is green on the release being launched, and the same command is the first
+thing V17 runs after any `src/` change.
+
+### 4.2 Data appends must be accepted by the accessors, not by the manifest
+
+**What happened.** A funding table in the wrong row order passed every hash and shape check and
+served nothing; a universe built by a different rule passed every check and changed who was
+tradable. Both were found late.
+
+**Change.** An append is published only after it proves, on the sealed child:
+
+- every pre-existing week of `membership` reproduces exactly under the edition's own
+  `build_membership` rule and `UniverseRule` (V16's guard does this; make it universal);
+- `membership(t0)` and `funding(t0, days, members)` return non-empty at three sample dates;
+- every derived, time-indexed array is extended (`traded`, `oi`, `oi_value`) — derive them from one
+  function instead of copying them;
+- funding is ordered `(symbol, funding_time)`, deduplicated on `(symbol, hour)` at the seam;
+- the parent generation verifies by hash after the child is written.
+
+**Acceptance.** A one-week append to a synthetic store passes all five, and the same suite runs
+against the real generation before every cycle.
+
+### 4.3 Decouple the calibration binding from the data identity
+
+**What happened.** Changing a single data generation forced a full recalibration, kit rebuild and
+release rebuild — four times in one evening, ~100 minutes of compute for changes that did not touch
+a single criterion.
+
+**Change.** The calibration binds the *criteria and the data policy* (universe rule, windows,
+maturity gap, cost views), not the generation id. A generation may be declared an **extension** of
+the calibrated one when its prefix is byte-identical; only a change of rule or window forces a
+recalibration. The release records both ids and the prefix hash that proves the inheritance.
+
+**Acceptance.** Extending a generation by one week re-derives the release in minutes, with the
+calibration binding unchanged and the prefix hash recorded.
+
+### 4.4 Paper continuation belongs to the library, not to the edition
+
+**What happened.** V16 shipped a `paper.py` whose two central functions said "simplified" and
+"placeholder". A stub with a promising API is worse than no module: it looks finished.
+
+**Change.**
+
+- The continuation lives in one shared module across editions, with a test that runs a real cycle
+  on a synthetic generation.
+- The platform's own rule is the design: `run_coupled` refuses checkpoint continuation, so a cycle
+  replays from the original freeze. That makes parity structural instead of hoped for.
+- Every cycle publishes only after proving the seam: account checkpoint, hourly equity, weekly
+  books and fills identical to the qualified report. A mismatch withholds the forward numbers.
+- Forward evidence is labelled separately from historical evidence in every artifact and report.
+
+**Acceptance.** A new edition gets a desk by naming a release and a team; no new continuation code.
+
+### 4.5 Measurement semantics that stop meaningless rankings
+
+**What happened.** A book showed Sharpe 2.68 on +0.2% return because its annualised volatility was
+0.21% — an almost-cash book. The number was arithmetically right and analytically worthless.
+
+**Change.** Every report prints annualised volatility and mean gross beside Sharpe, and a book
+counts as *measured* only above a declared activity floor. Keep worst-day and drawdown gates: they
+caught real risk (team-06's −5.65% day) that Sharpe alone hid.
+
+**Acceptance.** No published table can show a Sharpe without the risk that produced it.
+
+### 4.6 Use the model families as an experiment, not just as a roster
+
+**What happened.** Twelve teams across three families produced four passing books, but nothing in
+the edition ever compared the families. We cannot say whether DeepSeek, Qwen or GLM was better, or
+whether the differences are distinguishable from noise.
+
+**Change.** Record every team's family, rounds used, best gate-passing book and catch-up result in
+one table; report the per-family distribution with the sample size. With four teams per family the
+answer will often be "indistinguishable" — say so, but produce the table.
+
+**Acceptance.** The V17 review contains a per-family table and an explicit statement of what the
+sample can and cannot support.
+
+### 4.7 One report generator, not one script per question
+
+**What happened.** Phase labels were hardcoded to "holdout" and printed catch-up columns under the
+wrong heading; a verdict table read a missing key and printed zeros; a stale summary reported three
+false failures to a team.
+
+**Change.** A single generator reads a release and emits every table the edition publishes, with
+phase labels derived from the calendar rather than typed. Any ad-hoc analysis script must import it,
+not re-implement it.
+
+**Acceptance.** One code path produces the IS/holdout/catch-up table, the verdict table and the
+paper status; changing a label is one edit.
+
+## 5. What to keep
+
+- Twelve teams, three rounds, 5,400 s of research clock; the "use the budget, do not merely spend
+  some of it" rule ended early stopping.
+- Blind lanes, fresh source, no leakage; round-end measurement feeding the next round.
+- The 1% `maximum_invalid_decision_share` tolerance, declared and enforced everywhere: the absolute
+  rule rejected a Sharpe 1.20 book on one 15.3% sizing slip in 155 weeks.
+- A default template that proves the gates feasible before launch. In V16 it was market-neutral;
+  under the section 2.1 risk budget it stays a valid feasibility proof, but neutrality is one
+  admissible strategy, not the only one.
+- Gates that fail loudly with named reasons, and the worst cost view as the deciding one.
+- The end-of-edition adversarial review. In V16 it found the universe-rule defect that seam parity
+  could not see — a paper desk that reproduced history perfectly while populating its forward weeks
+  with the wrong universe.
+
+## 6. Open items
+
+- `holdout.require_inference` is true but no team runs the hosted mechanism test, so every holdout
+  report carries reliability failures that say nothing about the edge. Either run it organizer-side
+  for the finalists or set it false and state what is then unmeasured.
+- Team-08-class books: certification rested on a control at the shipped default sizing because the
+  team's own configuration drives the ablation template to hold nothing. Decide whether such a book
+  is certifiable, and with which control.
+- Delistings and listings are now handled for the four desks (contracts refresh, termination records,
+  prospective admission with empty history), but `exits` stays empty because there is no announcement
+  feed: every delisting uses the conservative no-notice path, not a known settlement price. A real
+  notice feed is the V17 upgrade. Funding 503s are retried then recorded as gaps; watch that rate.
+- The section 2.1 regime split and risk budget are the key new design risk: the crash-regime drawdown
+  and worst-day gates must be calibrated on the actual crash windows, and the rally-capture fraction
+  and beta ceiling must be frozen before the field, not tuned to make a favourite book pass.
+- Closed hours can be revised upstream. Because a cycle replays from origin, a revision shifts the
+  whole forward path; each cycle records its store id so the shift is traceable but not prevented.
+- The V16 work is uncommitted in its worktree. V17 must not start from a dirty tree.
+
+## 7. Launch checklist for V17
+
+```
+[ ] regime split (crash / rally / chop) frozen from the basket path before the field
+[ ] risk budget (beta ceiling, net ceiling, rally-capture fraction) frozen; crash gates calibrated on crash windows
+[ ] fast research feedback path measured in single-digit minutes; full measurement reserved for qualification
+[ ] deterministic prefix cached with a seam check; research and paper replay only the increment
+[ ] check-edition green on the release being launched
+[ ] data append rehearsal passed on a synthetic store and on the real generation
+[ ] calibration binding records the data policy, not the generation id
+[ ] paper module tested on a synthetic generation, seam parity asserted
+[ ] report generator produces every published table from the release alone, regime table included
+[ ] roster: scope, configuration and authorization for every team
+[ ] family table defined before the field opens
+[ ] no src/ change after the field opens; if one is unavoidable, the field restarts and says so
+```

@@ -1,0 +1,68 @@
+{
+  "_about": "Hand-written expected parses of seven public Binance CMS announcements (detail envelopes). Written by reading each article, not by running the parser. release_ms is the releaseDate the article's CMS listing showed (crawl of 2026-10-04); announced_at is the later of that and the article's publishDate (ruling R-ANNOUNCED-AT); settlement_at is the Futures settlement time the article states for that USDT perpetual. CUP-50 copies are byte-identical to the files their manifest-v1.json receipts hash; the crawl copies are the V8 archive's canonical JSON of the CMS detail fetched 2026-10-04.",
+  "77d088eda9b040dc9f73bb7e57ae8e26": {
+    "case": "single-symbol delist (inline: 'on USDⓈ-M NEIROETHUSDT perpetual contract at 2025-09-26 09:00 (UTC)'); the 08:30 open-position cutoff is not a settlement",
+    "source": "CUP-50 data/cup50v5/final-source-v2/lifecycle (catalog 161)",
+    "release_ms": 1758526202610,
+    "notices": [
+      {"symbol": "NEIROETHUSDT", "kind": "delist", "announced_at": "2025-09-22T07:30:02.610000+00:00", "settlement_at": "2025-09-26T09:00:00+00:00"}
+    ]
+  },
+  "1d2b6970facd470dbba6a674e1595bd4": {
+    "case": "multi-symbol delist on two dates (list layout '<time> (UTC) : USDⓈ-M A, B and C Perpetual Contracts'); the repeated list of 08:30 non-reduce-only cutoffs is not a settlement",
+    "source": "CUP-50 data/cup50v5/final-source-v2/lifecycle (catalog 161)",
+    "release_ms": 1776956437768,
+    "notices": [
+      {"symbol": "B3USDT", "kind": "delist", "announced_at": "2026-04-23T15:00:37.768000+00:00", "settlement_at": "2026-04-28T09:00:00+00:00"},
+      {"symbol": "BOBUSDT", "kind": "delist", "announced_at": "2026-04-23T15:00:37.768000+00:00", "settlement_at": "2026-04-28T09:00:00+00:00"},
+      {"symbol": "DAMUSDT", "kind": "delist", "announced_at": "2026-04-23T15:00:37.768000+00:00", "settlement_at": "2026-04-29T09:00:00+00:00"},
+      {"symbol": "DEGENUSDT", "kind": "delist", "announced_at": "2026-04-23T15:00:37.768000+00:00", "settlement_at": "2026-04-28T09:00:00+00:00"},
+      {"symbol": "IRUSDT", "kind": "delist", "announced_at": "2026-04-23T15:00:37.768000+00:00", "settlement_at": "2026-04-29T09:00:00+00:00"},
+      {"symbol": "ZKJUSDT", "kind": "delist", "announced_at": "2026-04-23T15:00:37.768000+00:00", "settlement_at": "2026-04-29T09:00:00+00:00"}
+    ]
+  },
+  "6a6de383727f4659a3050f7982e1620f": {
+    "case": "token swap MATIC -> POL announced in catalog 49 (not the Delisting catalog); MATICUSDC (USDC-margined) and MATICUSD (COIN-M, 09:30) are not USDT perpetuals; the arbitrage-bot and margin settlements are not Futures settlements",
+    "source": "CUP-50 data/cup50v5/final-source-v2/lifecycle (catalog 49)",
+    "release_ms": 1724835607402,
+    "notices": [
+      {"symbol": "MATICUSDT", "kind": "swap", "announced_at": "2024-08-28T09:00:07.402000+00:00", "settlement_at": "2024-09-04T09:00:00+00:00"}
+    ]
+  },
+  "eedac7aff5b849d58efda6c4b3cec01b": {
+    "case": "revised settlement time: postpones the OMGUSDT delisting (originally 2024-12-16) to 2024-12-30 09:00. The article was later edited in place ('Note: ... has been revised to 2025-01-31 09:00 (UTC)', 'updated on 2024-12-20'); that revision was published by a separate 2024-12-20 article and must not be read back to 2024-12-14. MAVIAUSDT and BONDUSDT appear only in a 'For More Information' link title.",
+    "source": "V8 crawl 2026-10-04, CMS catalog 161 (not in the CUP-50 sets)",
+    "release_ms": 1734184414273,
+    "notices": [
+      {"symbol": "OMGUSDT", "kind": "delist", "announced_at": "2024-12-14T13:53:34.273000+00:00", "settlement_at": "2024-12-30T09:00:00+00:00"}
+    ]
+  },
+  "0274f9d47da1437990bc13eb17b0ec99": {
+    "case": "spot delisting title with a Futures section that names no contract ('the contracts of the aforementioned tokens at 2025-04-30 09:00'): the tokens come from the title 'Delist ALPACA, PDA, VIB, WING on ...'; the spot delisting time (2025-05-02 03:00) is not the Futures settlement",
+    "source": "CUP-50 data/cup50v5/final-source-v2/lifecycle (catalog 161)",
+    "release_ms": 1745467205257,
+    "notices": [
+      {"symbol": "ALPACAUSDT", "kind": "delist", "announced_at": "2025-04-24T04:00:05.257000+00:00", "settlement_at": "2025-04-30T09:00:00+00:00"},
+      {"symbol": "PDAUSDT", "kind": "delist", "announced_at": "2025-04-24T04:00:05.257000+00:00", "settlement_at": "2025-04-30T09:00:00+00:00"},
+      {"symbol": "VIBUSDT", "kind": "delist", "announced_at": "2025-04-24T04:00:05.257000+00:00", "settlement_at": "2025-04-30T09:00:00+00:00"},
+      {"symbol": "WINGUSDT", "kind": "delist", "announced_at": "2025-04-24T04:00:05.257000+00:00", "settlement_at": "2025-04-30T09:00:00+00:00"}
+    ]
+  },
+  "4baf8d70485c46e38637bd063c58c4d8": {
+    "case": "2022 wording: bare tokens ('the 1000BTTC and YFII USDT-Margined Contracts'), 12-hour clock ('09:00 AM (UTC)') and 'at <t1> and <t2> respectively'",
+    "source": "V8 crawl 2026-10-04, CMS catalog 161 (not in the CUP-50 sets)",
+    "release_ms": 1649049710096,
+    "notices": [
+      {"symbol": "1000BTTCUSDT", "kind": "delist", "announced_at": "2022-04-04T05:21:50.096000+00:00", "settlement_at": "2022-04-11T09:00:00+00:00"},
+      {"symbol": "YFIIUSDT", "kind": "delist", "announced_at": "2022-04-04T05:21:50.096000+00:00", "settlement_at": "2022-04-12T09:00:00+00:00"}
+    ]
+  },
+  "f65faeeefe07417a8b6dd2900ba8da7e": {
+    "case": "the listing's releaseDate (03:00:20.294) is 9.5 s after the article's publishDate (03:00:10.753): announced_at is the later one. The spot title lists OMG, WAVES, WNXM and XEM, but the Futures section settles only 'the USDⓈ-M WAVESUSDT Perpetual Contract at 2024-06-11 09:00 (UTC)' and says 'users may continue trading USDⓈ-M OMGUSDT and XEMUSDT Perpetual Contracts'; the 10:30 leverage update is not a settlement",
+    "source": "V8 crawl 2026-10-04, CMS catalog 161 (fix round 1, ruling R-ANNOUNCED-AT)",
+    "release_ms": 1717383620294,
+    "notices": [
+      {"symbol": "WAVESUSDT", "kind": "delist", "announced_at": "2024-06-03T03:00:20.294000+00:00", "settlement_at": "2024-06-11T09:00:00+00:00"}
+    ]
+  }
+}

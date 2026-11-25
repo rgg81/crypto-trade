@@ -1,0 +1,12 @@
+{
+  "schema": "top40-v9-organizer-v1",
+  "synthetic": false,
+  "root": "../../state/top40v9",
+  "data": "../../data/top40v9/generations/REPLACE_WITH_VERIFIED_GENERATION",
+  "windows": "private/windows.json",
+  "kit": "/home/roberto/.top40v9-stage/kits/REPLACE_WITH_VERIFIED_KIT",
+  "python": "/home/roberto/.top40v9-stage/venv/bin/python",
+  "toolchain": "private/toolchain.json",
+  "provenance": "private/provenance/build-chain.json",
+  "evidence_root": "private/evidence"
+}

@@ -1,0 +1,95 @@
+"""Bind existing user authorization to one qualified release and its isolated team stages."""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+
+from crypto_trade.tournament.v9.artifacts import atomic_json, digest
+
+from .paths import private_root
+from .policy import ENGINE_POLICY
+from .readiness import binding, require_ready
+from .release import artifact
+from .service import file_entry
+from .workspace import verify_stage
+
+
+@dataclasses.dataclass(frozen=True)
+class Activation:
+    release: object
+    evidence_root: object
+    receipt: dict
+
+    def verify(self, service, spec):
+        release = self.release
+        require_ready(release, self.evidence_root)
+        if release.synthetic or service.organizer.release.identity != release.identity:
+            raise PermissionError(
+                "participant activation requires the qualified production release"
+            )
+        body = json.loads(artifact(self.receipt, synthetic=False).read_text())
+        if (
+            body.get("schema") != "top40-v10-activation-v1"
+            or body.get("binding") != binding(release)
+            or body.get("round") != service.number
+            or body.get("action") != "start_v10_research"
+            or set(body["stages"]) != set(ENGINE_POLICY.teams)
+        ):
+            raise PermissionError("activation identity changed")
+        request = json.loads(artifact(body["request"], synthetic=False).read_text())
+        if request.get("user_launch_authorized") is not True or not request.get("user_words"):
+            raise PermissionError("recorded user launch authorization is required")
+        artifact(
+            dict(
+                path=str(spec.stage_root / "toolchain.json"),
+                sha256=release.artifacts["toolchain"]["sha256"],
+            ),
+            synthetic=False,
+        )
+        verify_stage(release, spec, service.number, body["stages"][spec.team])
+        return body
+
+
+def authorize(release, evidence_root, request_path, specs, number):
+    require_ready(release, evidence_root)
+    if release.synthetic or type(number) is not int or not 1 <= number <= release.limits.rounds:
+        raise PermissionError("a qualified production research round is required")
+    if set(specs) != set(ENGINE_POLICY.teams):
+        raise ValueError("the complete frozen eight-team field is required")
+    request_path = private_root(request_path)
+    request_entry = file_entry(request_path)
+    request = json.loads(artifact(request_entry, synthetic=False).read_text())
+    if request.get("user_launch_authorized") is not True or not request.get("user_words"):
+        raise PermissionError("recorded user launch authorization is required")
+    stages = {}
+    for team, spec in specs.items():
+        if team != spec.team:
+            raise ValueError("stage map crosses participant identities")
+        stages[team] = verify_stage(release, spec, number)
+    root = private_root(release.root / "activations")
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    snapshot = private_root(root / ("request-" + request_entry["sha256"] + ".json"))
+    if snapshot.exists():
+        artifact(dict(path=str(snapshot), sha256=request_entry["sha256"]), synthetic=False)
+    else:
+        # Preserve the exact authorization bytes while ordinary launch status keeps changing.
+        snapshot.write_bytes(request_path.read_bytes())
+        snapshot.chmod(0o400)
+        artifact(dict(path=str(snapshot), sha256=request_entry["sha256"]), synthetic=False)
+    body = dict(
+        schema="top40-v10-activation-v1",
+        action="start_v10_research",
+        binding=binding(release),
+        round=number,
+        request=file_entry(snapshot),
+        stages=stages,
+    )
+    path = private_root(root / (digest(body) + ".json"))
+    if path.exists():
+        if json.loads(path.read_text()) != body:
+            raise ValueError("immutable activation changed")
+    else:
+        atomic_json(path, body)
+        path.chmod(0o400)
+    return Activation(release, evidence_root, file_entry(path))

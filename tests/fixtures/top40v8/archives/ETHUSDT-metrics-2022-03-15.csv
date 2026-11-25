@@ -1,0 +1,4 @@
+create_time,symbol,sum_open_interest,sum_open_interest_value,count_toptrader_long_short_ratio,sum_toptrader_long_short_ratio,count_long_short_ratio,sum_taker_long_short_vol_ratio
+2022-03-15 00:00:00,ETHUSDT,503285.33400000,1303141264.13427780,"","",2.0308283711464536,""
+2022-03-15 00:05:00,ETHUSDT,504398.25100000,1307470882.34714000,"","",2.0382117504908623,""
+2022-03-15 00:10:00,ETHUSDT,505061.81900000,1308448502.62873000,"","",2.0469199334039656,""

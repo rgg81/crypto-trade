@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "top40-v9-thesis-v1",
+  "title": "Top-40 V9 thesis",
+  "description": "Validated by crypto_trade.tournament.v9.thesis.validate_thesis, which also requires the primary family to be absent from the secondary families. It validates canonical_thesis: NFKC text with whitespace collapsed, and secondary_families, data_used, each signal's inputs and the signals sorted (a repeated input or signal counts once; a repeated source or family is refused). After NFKC every string must be printable ASCII (space to ~). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "primary_family",
+    "secondary_families",
+    "direction",
+    "mechanism",
+    "signals",
+    "data_used",
+    "selection_rule",
+    "stop_logic",
+    "regime_expectations",
+    "falsifier"
+  ],
+  "properties": {
+    "primary_family": {
+      "enum": [
+        "F01",
+        "F02",
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08",
+        "F09",
+        "F10",
+        "F11",
+        "F12",
+        "F13",
+        "F14"
+      ],
+      "description": "A taxonomy family id (F01: cross-sectional momentum; F02: trend / breakout; F03: reversal; F04: funding / carry; F05: basis / premium; F06: open interest; F07: taker flow; F08: volatility / risk; F09: liquidity / volume; F10: residual / stat-arb; F11: calendar (intraday / weekday patterns); F12: regime-conditional; F13: ML multi-signal; F14: other)."
+    },
+    "secondary_families": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10",
+          "F11",
+          "F12",
+          "F13",
+          "F14"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "Further family ids; never the primary family."
+    },
+    "direction": {
+      "enum": [
+        "long",
+        "short",
+        "long-short",
+        "market-neutral"
+      ]
+    },
+    "mechanism": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "pattern": "\\S",
+      "description": "At most 600 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+    },
+    "signals": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "inputs",
+          "horizon",
+          "transform"
+        ],
+        "properties": {
+          "inputs": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "\\S",
+              "description": "At most 80 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+            }
+          },
+          "horizon": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "\\S",
+            "description": "At most 80 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+          },
+          "transform": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "\\S",
+            "description": "At most 80 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+          }
+        }
+      }
+    },
+    "data_used": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "bars",
+          "funding",
+          "open_interest",
+          "benchmark",
+          "membership_history",
+          "notices",
+          "universe"
+        ]
+      }
+    },
+    "selection_rule": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S",
+      "description": "At most 1000 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+    },
+    "stop_logic": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S",
+      "description": "At most 1000 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+    },
+    "regime_expectations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bull",
+        "bear",
+        "chop",
+        "stress"
+      ],
+      "properties": {
+        "bull": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S",
+          "description": "At most 1000 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+        },
+        "bear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S",
+          "description": "At most 1000 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+        },
+        "chop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S",
+          "description": "At most 1000 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+        },
+        "stress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S",
+          "description": "At most 1000 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+        }
+      }
+    },
+    "falsifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S",
+      "description": "At most 1000 characters once canonical (NFKC, whitespace collapsed). Every limit applies to the canonical form: each maxLength here counts raw characters and only approximates it, and t9 thesis check (thesis.check) is authoritative."
+    }
+  }
+}

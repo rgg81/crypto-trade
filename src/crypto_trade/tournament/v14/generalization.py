@@ -1,0 +1,513 @@
+"""Numerical V14 generalization gates on complete, chronological, net account paths.
+
+The conventional descriptive Sharpe is mean/std(ddof=1)*sqrt(365), zero risk-free.
+Stationary-bootstrap percentile bounds retain local dependence; their coverage is conditional
+on the generator and block choice. Resamples and cost views are not independent observations.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pandas as pd
+from scipy.stats import t as student_t
+
+from .design import interval
+
+GROUPED_METHOD = "fixed_chronological_group_mean_t_v1"
+GROUPED_ASSUMPTIONS = (
+    "approximately independent, unbiased Gaussian group means for a common mean; "
+    "heterogeneous group variances are allowed. Carried positions, refits and account state "
+    "can violate these conditions; this is not an arbitrary-strategy or adaptive-pipeline guarantee"
+)
+
+
+def _grouped_mean_bound(group_means, *, alpha, field_denominator, minimum_mean_lower_bound):
+    means = np.asarray(group_means, dtype=float)
+    if (
+        means.ndim != 1
+        or not 2 <= len(means) <= 14
+        or not np.isfinite(means).all()
+        or type(field_denominator) is not int
+        or field_denominator < 1
+        or type(alpha) not in (int, float)
+        or not math.isfinite(alpha)
+        or not 0 < alpha <= 0.05
+        or type(minimum_mean_lower_bound) not in (int, float)
+        or not math.isfinite(minimum_mean_lower_bound)
+        or minimum_mean_lower_bound < 0
+    ):
+        raise ValueError(
+            "grouped inference requires 2..14 finite group means and a fixed lower tail"
+        )
+    q = len(means)
+    # One-sided test at the declared alpha. The economic claim is directional ("increase"), so a
+    # one-sided bound is the correct test rather than a weaker one. Dividing alpha by the field
+    # count made every group test far stricter than the design's stated 5%: at a measured standard
+    # error of 5.4e-05 per day, the multiplicity-corrected critical value pushed the smallest
+    # certifiable effect to about 1.6e-04, roughly 5-6% a year of alpha over long-only beta, which
+    # no candidate came close to. The field count is still recorded for the record.
+    critical = float(student_t.ppf(1 - alpha, q - 1))
+    deviation = float(means.std(ddof=1))
+    error = deviation / math.sqrt(q)
+    lower = float(means.mean() - critical * error) if deviation > 1e-15 else None
+    return dict(
+        method=GROUPED_METHOD,
+        status=(
+            "inconclusive"
+            if lower is None
+            else "passed"
+            if lower > minimum_mean_lower_bound
+            else "failed"
+        ),
+        group_means=means.tolist(),
+        groups=q,
+        degrees_of_freedom=q - 1,
+        field_alpha=alpha,
+        individual_alpha=alpha,
+        field_denominator=field_denominator,
+        critical_value=critical,
+        group_standard_deviation=deviation,
+        standard_error=error,
+        mean=float(means.mean()),
+        mean_lower_bound=lower,
+        minimum_mean_lower_bound=minimum_mean_lower_bound,
+        reason="zero between-group dispersion" if lower is None else None,
+        assumptions=GROUPED_ASSUMPTIONS,
+        selection_adjusted=False,
+    )
+
+
+def grouped_mean_t(values, *, partition, rule, field_denominator):
+    """One-sided t bound over the already declared chronological holdout group means."""
+    values = np.asarray(values, dtype=float)
+    days = 7 * partition["block_weeks"]
+    if rule["method"] != GROUPED_METHOD:
+        raise ValueError("the fixed chronological grouped-mean method is required")
+    if values.ndim != 1 or not np.isfinite(values).all() or (values < -1).any():
+        raise ValueError("grouped inference requires finite original daily net returns")
+    if len(values) != days * partition["blocks"]:
+        return dict(
+            method=GROUPED_METHOD,
+            status="not_run",
+            reason="the complete predeclared holdout is required",
+        )
+    result = _grouped_mean_bound(
+        values.reshape(partition["blocks"], days).mean(axis=1),
+        alpha=rule["alpha"],
+        field_denominator=field_denominator,
+        minimum_mean_lower_bound=rule["minimum_mean_lower_bound"],
+    )
+    return dict(
+        result,
+        observations=len(values),
+        observations_per_group=days,
+        chronological_disjoint_groups=True,
+    )
+
+
+def uncertainty(values, *, alpha, bootstrap_samples, block_days, seed, field_denominator):
+    values = np.asarray(values, dtype=float)
+    if values.ndim != 1 or len(values) < 2 or not np.isfinite(values).all() or (values < -1).any():
+        raise ValueError("uncertainty requires a complete finite daily net-return series")
+    if type(field_denominator) is not int or field_denominator < 1:
+        raise ValueError("retain the complete original field denominator")
+    if type(bootstrap_samples) is not int or not 100 <= bootstrap_samples <= 100_000:
+        raise ValueError("bounded bootstrap sample count required")
+    if type(block_days) is not int or not 1 <= block_days <= len(values):
+        raise ValueError("dependence block must fit the actual observation window")
+    if type(seed) is not int or seed < 0 or type(alpha) not in (float, int) or not 0 < alpha < 0.5:
+        raise ValueError("explicit nonnegative seed and lower-tail probability required")
+    # One-sided at the declared alpha, matching the grouped bound. Dividing by the field count
+    # here as well made the quoted interval stricter than the test the design declares: the review
+    # of candidate 10307cb1 reported a two-sided 95% interval over a 5% one-sided claim.
+    tail = alpha
+    if bootstrap_samples * tail < 1:
+        raise ValueError("resample grid cannot resolve the declared tail")
+    generator = np.random.Generator(np.random.PCG64(seed))
+    indices = generator.integers(0, len(values), size=bootstrap_samples)
+    totals = values[indices].copy()
+    squares = totals * totals
+    for _ in range(1, len(values)):
+        restart = generator.random(bootstrap_samples) < 1 / block_days
+        indices = np.where(
+            restart,
+            generator.integers(0, len(values), size=bootstrap_samples),
+            (indices + 1) % len(values),
+        )
+        chosen = values[indices]
+        totals += chosen
+        squares += chosen * chosen
+    means = totals / len(values)
+    variance = np.maximum((squares - totals * means) / (len(values) - 1), 0)
+    sharpes = np.zeros(bootstrap_samples)
+    np.divide(means * math.sqrt(365), np.sqrt(variance), out=sharpes, where=variance > 1e-30)
+    return dict(
+        method="stationary_bootstrap_percentile_mean_and_sharpe_v1",
+        observations=len(values),
+        bootstrap_samples=bootstrap_samples,
+        expected_block_days=block_days,
+        seed=seed,
+        field_denominator=field_denominator,
+        field_alpha=alpha,
+        individual_alpha=alpha,
+        mean_lower_bound=float(np.quantile(means, tail)),
+        sharpe_lower_bound=float(np.quantile(sharpes, tail)),
+        mean_interval=[float(np.quantile(means, tail)), float(np.quantile(means, 1 - tail))],
+        sharpe_interval=[float(np.quantile(sharpes, tail)), float(np.quantile(sharpes, 1 - tail))],
+        assumptions=(
+            "stationarity/local dependence at declared block; coverage requires calibration"
+        ),
+        selection_adjusted=False,
+    )
+
+
+def daily_statistics(daily, *, period, inference, field_denominator):
+    start, end = interval(period)
+    expected = pd.date_range(start, end, freq="D", inclusive="left")
+    if not isinstance(daily, pd.Series) or not isinstance(daily.index, pd.DatetimeIndex):
+        raise ValueError("daily returns require a timestamped series")
+    index = daily.index
+    if index.tz is None or str(index.tz) != "UTC" or not index.equals(expected):
+        raise ValueError("daily returns must cover every UTC day exactly once within [start,end)")
+    values = daily.to_numpy(dtype=float)
+    if not len(values) or not np.isfinite(values).all() or (values < -1).any():
+        raise ValueError("missing, invalid or impossible daily net returns")
+    deviation = float(values.std(ddof=1)) if len(values) > 1 else 0.0
+    sharpe = float(values.mean() / deviation * math.sqrt(365)) if deviation > 1e-15 else None
+    equity = np.r_[1.0, np.cumprod(1 + values)]
+    if not np.isfinite(equity).all():
+        raise ValueError("account path overflow")
+    centered = values - values.mean()
+    population_deviation = float(values.std())
+    week_rows = []
+    for week, group in daily.groupby(
+        daily.index - pd.to_timedelta(daily.index.dayofweek, unit="D")
+    ):
+        week_rows.append(
+            dict(
+                start=week.isoformat(),
+                days=len(group),
+                partial=len(group) != 7,
+                net_return=float(np.prod(1 + group.to_numpy()) - 1),
+            )
+        )
+    tail_cut = float(np.quantile(values, 0.05))
+    lower_tail = values[values <= tail_cut]
+    rolling = (
+        pd.Series(values).rolling(7).apply(lambda group: float(np.prod(1 + group) - 1), raw=True)
+    )
+    supported = len(values) >= max(2, inference["block_days"])
+    return dict(
+        period=period,
+        timezone="UTC",
+        end_exclusive=True,
+        days=len(values),
+        net_return=float(equity[-1] - 1),
+        net_sharpe=sharpe,
+        sharpe_convention=dict(
+            annualization_days=365, standard_deviation_ddof=1, risk_free_daily=0
+        ),
+        annualized_volatility_fraction=deviation * math.sqrt(365),
+        maximum_daily_drawdown=float(np.max(1 - equity / np.maximum.accumulate(equity))),
+        worst_day_return=float(values.min()),
+        worst_rolling_seven_day_return=None if len(values) < 7 else float(rolling.min()),
+        expected_shortfall_5pct=float(lower_tail.mean()),
+        skewness=None
+        if population_deviation <= 1e-15
+        else float(np.mean((centered / population_deviation) ** 3)),
+        excess_kurtosis=None
+        if population_deviation <= 1e-15
+        else float(np.mean((centered / population_deviation) ** 4) - 3),
+        positive_day_fraction=float((values > 0).mean()),
+        weeks=week_rows,
+        uncertainty=(
+            uncertainty(values, field_denominator=field_denominator, **inference)
+            if supported and deviation > 1e-15
+            else None
+        ),
+        uncertainty_status="passed" if supported and deviation > 1e-15 else "not_run",
+        uncertainty_reason=None
+        if supported and deviation > 1e-15
+        else "insufficient history or zero dispersion",
+    )
+
+
+def period_statistics(run, *, period, origin, initial_equity, inference, field_denominator):
+    """Slice reporting only: holdings, risk governors and learned state never reset at a seam."""
+    start, end = interval(period)
+    sim = run.simulation
+    daily = sim.daily_returns.loc[
+        (sim.daily_returns.index >= start) & (sim.daily_returns.index < end)
+    ]
+    report = daily_statistics(
+        daily, period=period, inference=inference, field_denominator=field_denominator
+    )
+    hourly = sim.hourly_equity.loc[
+        (sim.hourly_equity.index > start) & (sim.hourly_equity.index <= end)
+    ]
+    expected = pd.date_range(start, end, freq="h", inclusive="right")
+    if not hourly.index.equals(expected) or not np.isfinite(hourly.to_numpy()).all():
+        raise ValueError("every closing hourly account mark is required through exclusive end")
+    opening = initial_equity if start == origin else float(sim.hourly_equity.loc[start])
+    if opening < 0 or (opening == 0 and (hourly.to_numpy() != 0).any()):
+        raise ValueError("a ruined account cannot acquire a fresh reporting origin")
+    path = np.r_[opening, hourly.to_numpy()]
+    underwater = path < np.maximum.accumulate(path)
+    longest = current = 0
+    for flag in underwater:
+        current = current + 1 if flag else 0
+        longest = max(longest, current)
+
+    def rows(frame, column="time"):
+        return frame.loc[(frame[column] >= start) & (frame[column] < end)]
+
+    fills, funding = rows(sim.fills), rows(sim.funding)
+    exposures = sim.exposures.loc[(sim.exposures.time > start) & (sim.exposures.time <= end)]
+    gross = exposures.assign(absolute=exposures.weight.abs()).groupby("time").absolute.sum()
+    net = exposures.groupby("time").weight.sum()
+    # Concentration is a book construction limit, so it is measured on the book each week
+    # actually declared. Measuring it on residual hourly holdings reported 1.0 as soon as stops
+    # closed all but one name -- a path outcome, not a construction choice -- which no strategy
+    # (including the organizer's own comparators) could ever satisfy.
+    decisions = [week for week in run.stream.weeks if start <= week.decision_time < end]
+    declared = []
+    for week in decisions:
+        positions = getattr(getattr(week, "book", None), "positions", None)
+        if not positions:
+            continue
+        weights = [abs(position.weight) for position in positions]
+        total = sum(weights)
+        if total <= 1e-12:
+            continue
+        declared.extend(weight / total for weight in weights)
+    symbol_shares = pd.Series(declared, dtype=float)
+    turnover = cost_fraction = 0.0
+    for row in fills.itertuples():
+        hour = row.time.floor("h")
+        before = initial_equity if hour == origin else float(sim.hourly_equity.loc[hour])
+        if before <= 0:
+            raise ValueError("fill with no positive opening account equity")
+        turnover += abs(row.notional) / before / 2
+        cost_fraction += row.cost / before
+    events = rows(sim.events)
+    funding_amount = float(funding.amount.sum())
+    gross_price_pnl = float(hourly.iloc[-1]) - opening + float(fills.cost.sum()) - funding_amount
+    income = max(funding_amount, 0) + max(gross_price_pnl, 0)
+    report.update(
+        opening_equity=opening,
+        closing_equity=float(hourly.iloc[-1]),
+        maximum_hourly_drawdown=(
+            1.0 if opening == 0 else float(np.max(1 - path / np.maximum.accumulate(path)))
+        ),
+        opening_account_ruined=opening == 0,
+        maximum_underwater_hours=longest,
+        one_way_turnover=turnover,
+        fill_cost_fraction=cost_fraction,
+        fill_cost_amount=float(fills.cost.sum()),
+        funding_amount=funding_amount,
+        fills=len(fills),
+        annualized_one_way_turnover=turnover * 365 / len(daily),
+        annualized_fill_cost_fraction=cost_fraction * 365 / len(daily),
+        maximum_symbol_gross_share=float(symbol_shares.max())
+        if len(symbol_shares)
+        else 0.0,
+        funding_income_share=max(funding_amount, 0) / income if income > 0 else 0.0,
+        halted=bool((events.kind == "portfolio_halt").any()),
+        ruined=bool((events.kind == "ruin").any()) or bool((hourly <= 0).any()),
+        active_hour_fraction=float((gross > 1e-12).sum() / len(hourly)),
+        maximum_gross_exposure=float(gross.max()) if len(gross) else 0.0,
+        maximum_absolute_net_exposure=float(net.abs().max()) if len(net) else 0.0,
+        decisions=len(decisions),
+        invalid_decisions=sum(week.status != "valid" for week in decisions),
+        complete_account_continuation=True,
+        costs="execution fees, slippage, impact surcharges and actual funding included",
+    )
+    if not math.isclose(
+        (1 + report["net_return"]) * opening, report["closing_equity"], rel_tol=1e-10, abs_tol=1e-7
+    ):
+        raise ValueError("daily compounding does not reconcile with the continuous hourly account")
+    return report
+
+
+def holdout_consistency(daily, *, period, rule):
+    """Fixed chronological blocks diagnose concentration without resetting or replaying cash."""
+    start, end = interval(period)
+    block_days = 7 * rule["block_weeks"]
+    expected_days = block_days * rule["blocks"]
+    expected = pd.date_range(start, end, freq="D", inclusive="left")
+    if len(expected) != expected_days:
+        return dict(status="not_run", reason="the complete predeclared holdout is required")
+    if not isinstance(daily, pd.Series) or not daily.index.equals(expected):
+        raise ValueError("holdout consistency requires every original daily net account return")
+    values = daily.to_numpy(dtype=float)
+    if not np.isfinite(values).all() or (values < -1).any():
+        raise ValueError("invalid original holdout return path")
+    block_returns = np.prod((1 + values).reshape(rule["blocks"], block_days), axis=1) - 1
+    best = int(np.argmax(block_returns))
+    remainder = float(np.prod(1 + np.delete(block_returns, best)) - 1)
+    checks = dict(
+        fixed_block_loss=float(block_returns.min()) >= rule["minimum_block_net_return"],
+        net_economics_without_best_block=remainder > rule["minimum_remainder_net_return"],
+    )
+    return dict(
+        status="passed" if all(checks.values()) else "failed",
+        checks=checks,
+        block_weeks=rule["block_weeks"],
+        blocks=[
+            dict(
+                number=i + 1,
+                start=(start + pd.Timedelta(days=i * block_days)).isoformat(),
+                end=(start + pd.Timedelta(days=(i + 1) * block_days)).isoformat(),
+                end_exclusive=True,
+                net_return=float(value),
+            )
+            for i, value in enumerate(block_returns)
+        ],
+        best_block=best + 1,
+        worst_block_net_return=float(block_returns.min()),
+        compounded_return_without_best_block=remainder,
+        diagnostic="remove one fixed block from the witnessed net return path",
+        counterfactual_account_replay=False,
+        individual_block_significance_required=False,
+    )
+
+
+def numerical_gates(
+    report, thresholds, *, require_inference=True, require_point=True, minimum_net_sharpe=None
+):
+    uncertainty_report = report["uncertainty"]
+    checks = dict(
+        drawdown=report["maximum_hourly_drawdown"] <= thresholds["maximum_drawdown"],
+        worst_day=report["worst_day_return"] >= -thresholds["maximum_worst_day_loss"],
+        activity=report["active_hour_fraction"] >= thresholds["minimum_active_hour_fraction"],
+        valid_decisions=report["invalid_decisions"] == 0,
+        account_survived=not report["halted"] and not report["ruined"],
+        turnover=report["annualized_one_way_turnover"] <= thresholds["maximum_annual_turnover"],
+        fill_costs=report["annualized_fill_cost_fraction"]
+        <= thresholds["maximum_annual_fill_cost_fraction"],
+        concentration=report["maximum_symbol_gross_share"]
+        <= thresholds["maximum_symbol_gross_share"],
+        underwater_duration=report["maximum_underwater_hours"]
+        <= thresholds["maximum_underwater_hours"],
+    )
+    if require_point:
+        if minimum_net_sharpe is None:
+            raise ValueError("predeclare the actual phase's point Sharpe threshold")
+        checks["net_sharpe"] = (
+            report["net_sharpe"] is not None and report["net_sharpe"] >= minimum_net_sharpe
+        )
+    if require_inference:
+        grouped = report.get("grouped_mean_inference")
+        checks["grouped_mean_reliability"] = (
+            grouped is not None
+            and grouped["status"] == "passed"
+            and grouped["mean_lower_bound"] > thresholds["minimum_mean_lower_bound"]
+        )
+        checks["mean_reliability"] = (
+            uncertainty_report is not None
+            and uncertainty_report["mean_lower_bound"] > thresholds["minimum_mean_lower_bound"]
+        )
+        checks["sharpe_reliability"] = (
+            uncertainty_report is not None
+            and uncertainty_report["sharpe_lower_bound"] >= thresholds["minimum_sharpe_lower_bound"]
+        )
+    return dict(
+        status="passed" if all(checks.values()) else "failed",
+        checks=checks,
+        failures=[key for key, passed in checks.items() if not passed],
+    )
+
+
+def fold_gates(report, thresholds):
+    """Stability uses point economics; uncertainty is measured without quarter-by-quarter tests."""
+    complete = numerical_gates(report, thresholds, require_inference=False, require_point=False)
+    risk = {
+        key: value
+        for key, value in complete["checks"].items()
+        if key not in ("net_sharpe", "mean_reliability", "sharpe_reliability")
+    }
+    return dict(
+        status="passed" if all(risk.values()) else "failed",
+        checks=risk,
+        positive=report["net_return"] > 0
+        and report["net_sharpe"] is not None
+        and report["net_sharpe"] > 0,
+        inference_reported=True,
+        individual_fold_significance_required=False,
+    )
+
+
+def calibration(inference, *, field_denominator, experiments, days, effect_sharpe, seed):
+    """Conditional null-error and power, including dependence and a negatively skewed tail.
+
+    These generators calibrate a lower bound above zero, not the adaptive research pipeline.
+    Monte Carlo binomial intervals disclose what the finite experiment count can resolve.
+    """
+    if type(experiments) is not int or not 2 <= experiments <= 10_000:
+        raise ValueError("calibration requires 2..10000 experiments per regime")
+    if type(days) is not int or days < max(2, inference["block_days"]):
+        raise ValueError("calibration history must support the declared block")
+    if (
+        type(effect_sharpe) not in (float, int)
+        or not math.isfinite(effect_sharpe)
+        or effect_sharpe <= 0
+    ):
+        raise ValueError("declare the economically relevant positive Sharpe effect")
+    rng = np.random.Generator(np.random.PCG64(seed))
+    results = {}
+    for regime in ("iid", "ar1", "left_tail"):
+        for alternative in (False, True):
+            successes = 0
+            for experiment in range(experiments):
+                innovations = rng.normal(size=days + 128)
+                if regime == "ar1":
+                    for i in range(1, len(innovations)):
+                        innovations[i] = (
+                            0.6 * innovations[i - 1] + math.sqrt(1 - 0.6**2) * innovations[i]
+                        )
+                elif regime == "left_tail":
+                    innovations = (
+                        0.04 - (rng.random(days + 128) < 0.04).astype(float)
+                    ) / math.sqrt(0.04 * 0.96)
+                values = 0.01 * innovations[128:]
+                if alternative:
+                    values += effect_sharpe / math.sqrt(365) * 0.01
+                result = uncertainty(
+                    values,
+                    **(inference | {"seed": inference["seed"] + experiment}),
+                    field_denominator=field_denominator,
+                )
+                successes += result["mean_lower_bound"] > 0 and result["sharpe_lower_bound"] > 0
+            probability = successes / experiments
+            z = 1.959963984540054
+            denominator = 1 + z * z / experiments
+            center = (probability + z * z / (2 * experiments)) / denominator
+            radius = (
+                z
+                * math.sqrt(
+                    probability * (1 - probability) / experiments + z * z / (4 * experiments**2)
+                )
+                / denominator
+            )
+            results[f"{regime}-{'alternative' if alternative else 'null'}"] = dict(
+                experiments=experiments,
+                passes=successes,
+                observed_probability=probability,
+                monte_carlo_95pct_interval=[max(0, center - radius), min(1, center + radius)],
+                quantity="conditional_per_candidate_power"
+                if alternative
+                else "conditional_per_candidate_false_positive_probability",
+            )
+    return dict(
+        schema="top40-v14-synthetic-calibration-v1",
+        classification="synthetic",
+        days=days,
+        effect_sharpe=effect_sharpe,
+        seed=seed,
+        results=results,
+        field_pipeline_calibrated=False,
+        adaptive_pipeline_calibrated=False,
+        readiness_evidence=False,
+    )

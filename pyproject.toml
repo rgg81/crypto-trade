@@ -1,7 +1,7 @@
 [project]
 name = "crypto-trade"
 version = "0.1.0"
-description = "Binance Futures USD crypto trading bot"
+description = "Top-40 V9 blind crypto research tournament"
 requires-python = ">=3.13"
 dependencies = [
     "httpx>=0.28",
@@ -19,7 +19,12 @@ dependencies = [
 ]
 
 [project.scripts]
-crypto-trade = "crypto_trade.main:main"
+crypto-trade = "crypto_trade.tournament.v9.cli:main"
+t9 = "crypto_trade.tournament.v9.participant:main"
+t12 = "crypto_trade.tournament.v12.participant:main"
+top40-v12 = "crypto_trade.tournament.v12.__main__:main"
+top40-v13 = "crypto_trade.tournament.v13.__main__:main"
+top40-v14 = "crypto_trade.tournament.v14.__main__:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -50,6 +55,7 @@ notebook = [
 testpaths = ["tests"]
 markers = [
     "parity: slow end-to-end backtest-vs-live parity tests; takes hours, gated behind -m parity.",
+    "slow: minutes rather than seconds, but still run by default -- the synthetic rehearsal drives the tournament lifecycle end to end, and a rehearsal nobody runs is not a rehearsal.",
 ]
 # Skip parity tests by default. To run them: `uv run pytest -m parity`.
 addopts = "-m 'not parity'"

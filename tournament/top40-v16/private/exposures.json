@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "description": "The whole store was consumed by the V14 organizer: training, development, the 2025-26 holdout and the catch-up window. V16 therefore claims retrospective screening, and its holdout is not unseen to the organizer even though it is unseen to participants.",
+      "evidence": "6a4e5f3bdc883c1a0dcdbc3b6496bd18f3b409e2064cd00bd0d5003f368c8b42",
+      "period": {
+        "end": "2026-10-26T00:00:00Z",
+        "start": "2021-10-04T00:00:00Z"
+      }
+    }
+  ],
+  "schema": "top40-v16-exposures-v1"
+}
