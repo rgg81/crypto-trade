@@ -342,186 +342,36 @@ def extend(store_dir: Path, end: pd.Timestamp, admit: int = 0) -> Path:
     raise SystemExit(f"append produced no generation identity:\n{result.stdout[-2000:]}")
 
 
-def _book_signals(frame):
-    """Every weekly book as (status, has_book, sorted (symbol, weight) pairs).
+# The continuation core lives in the shared library; these aliases keep the desk's names while
+# calling the single implementation (a second copy would drift).
+from crypto_trade.tournament.v9 import continuation as _cont
 
-    The comparison is over the signal itself, not over how a CSV happened to render an absent
-    value: an empty string and NaN both mean "no field", and a parity check that failed on that
-    would cry wolf every cycle.
-    """
-
-    frame = frame.copy()
-    frame["week"] = pd.to_datetime(frame["week"], utc=True)
-    signals = {}
-    for week, group in frame.groupby("week", sort=True):
-        rows = group[group["symbol"].notna() & group["weight"].notna()]
-        pairs = tuple(
-            sorted((str(symbol), float(weight)) for symbol, weight in zip(rows["symbol"], rows["weight"]))
-        )
-        signals[week] = (
-            str(group["status"].iloc[0]),
-            bool(group["has_book"].iloc[0]),
-            pairs,
-        )
-    return signals
-
-
-def _fill_rows(frame):
-    """Fills in order, exact: a fill that moved must never survive a parity check."""
-
-    frame = frame.copy()
-    frame["time"] = pd.to_datetime(frame["time"], utc=True)
-    frame = frame.sort_values(["time", "symbol"], kind="stable")
-    return [
-        (
-            row.time.isoformat(),
-            str(row.symbol),
-            float(row.quantity),
-            float(row.price),
-            float(row.notional),
-            float(row.cost),
-            str(row.reason),
-        )
-        for row in frame.itertuples()
-    ]
-
-
-def _clean(frame):
-    """Drop a persisted index column so two representations compare on their fields alone."""
-
-    return frame[[column for column in frame.columns if not column.startswith("Unnamed")]]
-
-
-def _frame(value, name):
-    """Normalise a run frame (Series or DataFrame) to the persisted ``time`` + column shape."""
-
-    if isinstance(value, pd.Series):
-        index = pd.to_datetime(value.index, utc=True)
-        return pd.DataFrame({"time": index, name or value.name or "value": value.to_numpy()})
-    frame = value.copy()
-    if "time" not in frame.columns:
-        first = frame.columns[0]
-        frame["time"] = pd.to_datetime(frame[first], utc=True)
-    return frame
+_book_signals = _cont.book_signals
+_fill_rows = _cont.fill_rows
+_clean = _cont.clean_frame
+_frame = _cont.normalize_frame
 
 
 def parity(run, published: Path, seam: pd.Timestamp):
-    """Prove the paper path is the qualified path up to the seam, signal by signal."""
-
+    """Prove the paper path is the qualified path up to the seam, signal by signal (shared proof)."""
     from crypto_trade.tournament.v16.qualification import read_frame
 
-    seam_iso = seam.isoformat()
-    report = {}
-    expected = read_json(published / "checkpoints.json")
-    got = run.checkpoints.get(seam_iso)
-    report["checkpoint_expected"] = seam_iso in expected
-    report["checkpoint_identical"] = got is not None and got == expected.get(seam_iso)
-    if not report["checkpoint_identical"]:
-        report["checkpoint_detail"] = "the seam account differs from the qualified report"
-
-    mine = _frame(run.simulation.hourly_equity, "equity")
-    theirs = _clean(read_frame(published, "hourly_equity"))
-    mine_seam = mine[pd.to_datetime(mine["time"], utc=True) == seam]
-    theirs_seam = theirs[pd.to_datetime(theirs["time"], utc=True) == seam]
-    report["equity_row_present"] = bool(len(mine_seam) == 1 and len(theirs_seam) == 1)
-    report["equity_identical"] = bool(
-        report["equity_row_present"]
-        and float(mine_seam["equity"].iloc[0]) == float(theirs_seam["equity"].iloc[0])
+    return _cont.seam_parity(
+        run,
+        seam=seam,
+        expected_checkpoints=read_json(published / "checkpoints.json"),
+        equity_frame=read_frame(published, "hourly_equity"),
+        books_frame=read_frame(published, "books"),
+        fills_frame=read_frame(published, "fills"),
     )
-    if not report["equity_identical"] and report["equity_row_present"]:
-        report["equity_detail"] = (
-            f"paper {float(mine_seam['equity'].iloc[0])!r} "
-            f"vs qualified {float(theirs_seam['equity'].iloc[0])!r}"
-        )
-
-    mine_books = _book_signals(run.stream.to_frame())
-    theirs_books = _book_signals(read_frame(published, "books"))
-    mine_books = {week: value for week, value in mine_books.items() if week < seam}
-    theirs_books = {week: value for week, value in theirs_books.items() if week < seam}
-    report["weeks"] = [len(mine_books), len(theirs_books)]
-    report["books_identical"] = mine_books == theirs_books
-    if not report["books_identical"]:
-        week = next(
-            (
-                week
-                for week in sorted(set(mine_books) | set(theirs_books))
-                if mine_books.get(week) != theirs_books.get(week)
-            ),
-            None,
-        )
-        left, right = mine_books.get(week), theirs_books.get(week)
-        report["books_detail"] = (
-            f"first differing week {week}: paper {left!r} qualified {right!r}"
-            if week is not None
-            else "week sets differ"
-        )
-
-    mine_fills = [
-        row
-        for row in _fill_rows(run.simulation.fills)
-        if pd.Timestamp(row[0]) < seam
-    ]
-    theirs_fills = [
-        row
-        for row in _fill_rows(read_frame(published, "fills"))
-        if pd.Timestamp(row[0]) < seam
-    ]
-    report["fills_rows"] = [len(mine_fills), len(theirs_fills)]
-    report["fills_identical"] = mine_fills == theirs_fills
-    if not report["fills_identical"]:
-        difference = next(
-            (
-                index
-                for index in range(min(len(mine_fills), len(theirs_fills)))
-                if mine_fills[index] != theirs_fills[index]
-            ),
-            None,
-        )
-        report["fills_detail"] = (
-            f"first differing fill {difference}: "
-            f"paper {mine_fills[difference]!r} qualified {theirs_fills[difference]!r}"
-            if difference is not None
-            else f"lengths {len(mine_fills)} vs {len(theirs_fills)}"
-        )
-
-    report["passed"] = bool(
-        report["checkpoint_identical"]
-        and report["equity_identical"]
-        and report["books_identical"]
-        and report["fills_identical"]
-    )
-    return report
 
 
 def forward_summary(run, seam: pd.Timestamp, decisions: int):
-    equity = _frame(run.simulation.hourly_equity, "equity")
-    stamp = "time"
-    times = pd.to_datetime(equity[stamp], utc=True)
-    value = "equity"
-    tail = equity[times > seam]
-    hours = int(len(tail))
-    if hours == 0:
-        return dict(hours=0, decisions=0, fills=0, note="no observed hour after the seam yet")
-    start_value = float(equity[times <= seam][value].iloc[-1])
-    end_value = float(tail[value].iloc[-1])
-    fills = _frame(run.simulation.fills, None)
-    fill_times = pd.to_datetime(fills["time"], utc=True) if len(fills) else None
-    tail_fills = int((fill_times > seam).sum()) if fill_times is not None else 0
-    return dict(
-        hours=hours,
-        start=seam.isoformat(),
-        end=tail[stamp].iloc[-1].isoformat() if hasattr(tail[stamp].iloc[-1], "isoformat") else str(tail[stamp].iloc[-1]),
-        equity_start=start_value,
-        equity_end=end_value,
-        net_return=end_value / start_value - 1.0,
-        decisions=decisions,
-        fills=tail_fills,
-    )
+    return _cont.forward_summary(run, seam, decisions)
 
 
 def cycle(args):
     from crypto_trade.tournament.v16.qualification import _persist_run
-    from crypto_trade.tournament.v9.coupled import run_coupled
     from crypto_trade.tournament.v9.engine import EngineConfig
     from crypto_trade.tournament.v9.store import CausalStore
 
@@ -572,17 +422,17 @@ def cycle(args):
             checkpoints = sorted({seam} | {
                 value for value in window.values() if isinstance(value, pd.Timestamp)
             })
-            run = run_coupled(
+            run = _cont.replay(
                 source,
                 store,
-                cost_multiplier=float(desk["cost_multiplier"]),
-                start=window["origin"],
-                end=store.end,
                 worker=worker,
+                origin=window["origin"],
+                end=store.end,
                 training_start=window["fit_start"],
                 warmup_start=window["warmup_start"],
                 horizon_days=window["horizon_days"],
                 refit_weeks=window["refit_weeks"],
+                cost_multiplier=float(desk["cost_multiplier"]),
                 config=config,
                 checkpoint_times=checkpoints,
                 failure_root=directory / "failures",
