@@ -21,6 +21,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from measure_v16 import summarise  # noqa: E402
+from crypto_trade.tournament.v16.reporting import measurement_semantics  # noqa: E402
 
 GATES = dict(
     development_sharpe=0.50,
@@ -32,6 +33,8 @@ GATES = dict(
 
 def rows(release):
     release = Path(release).resolve()
+    meta = json.loads((release / "release.json").read_text())
+    activity_floor = meta["design"]["evaluation"]["thresholds"]["minimum_active_hour_fraction"]
     found = []
     for report_path in sorted((release / "simple").glob("team-*r*/report.json")):
         group = report_path.parent.name  # team-01-r2
@@ -42,6 +45,10 @@ def rows(release):
             found.append(dict(team=team, round=int(round_number), error=str(error)[:120]))
             continue
         summary.update(team=team, round=int(round_number))
+        summary["semantics"] = measurement_semantics(
+            summary["full_path"], activity_floor=activity_floor,
+            halted=summary.get("halted"), ruined=summary.get("ruined"),
+        )
         found.append(summary)
     return found
 
@@ -109,7 +116,7 @@ def main(argv):
     if not measured:
         print("no simple measurements yet")
         return 0
-    print(f"{'team':8} {'rnd':>3}  {'sharpe':>7} {'dev':>6} {'dd':>6} {'under':>7} {'folds':>6}  verdict")
+    print(f"{'team':8} {'rnd':>3}  {'sharpe':>7} {'vol':>6} {'gross':>6} {'meas':>5} {'dev':>6} {'dd':>6} {'folds':>6}  verdict")
     for row in measured:
         if "error" in row:
             print(f"{row['team']:8} {row['round']:>3}  unreadable report: {row['error']}")
@@ -117,10 +124,12 @@ def main(argv):
         full, development, folds = row["full_path"], row["development"], row["folds"]
         def show(value, scale=1.0, digits=2):
             return "  n/a " if value is None else f"{value * scale:>{digits + 4}.{digits}f}"
+        sem = row["semantics"]
         print(
             f"{row['team']:8} {row['round']:>3}  {show(full.get('net_sharpe'))} "
+            f"{show(sem['annualized_volatility'], 100.0)} {show(sem['mean_gross'])} "
+            f"{str(sem['measured']):>5} "
             f"{show(development.get('net_sharpe'))} {show(full.get('account_drawdown'), 100.0)} "
-            f"{show(full.get('maximum_underwater_hours'), 1.0, 0)} "
             f"{folds.get('positive', 0)}/{folds.get('count', 0):<4} {row['verdict']}"
         )
 

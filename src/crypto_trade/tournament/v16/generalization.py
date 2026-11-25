@@ -332,6 +332,7 @@ def period_statistics(run, *, period, origin, initial_equity, inference, field_d
         ruined=bool((events.kind == "ruin").any()) or bool((hourly <= 0).any()),
         active_hour_fraction=float((gross > 1e-12).sum() / len(hourly)),
         maximum_gross_exposure=float(gross.max()) if len(gross) else 0.0,
+        mean_gross_exposure=float(gross.mean()) if len(gross) else 0.0,
         maximum_absolute_net_exposure=float(net.abs().max()) if len(net) else 0.0,
         decisions=len(decisions),
         invalid_decisions=sum(week.status != "valid" for week in decisions),
