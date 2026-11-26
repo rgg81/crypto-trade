@@ -1,1 +1,1 @@
-{"attempts":1,"message":"","resumed":["researcher"],"role":"researcher","sessions":{"researcher":"01a214a7-3c32-7e62-9e24-31aa0e121106"},"status":"running","team":"team-01"}
+{"attempts":1,"message":"Continue within your remaining shared research hour. A completed turn does not freeze your chosen main.","resumed":["researcher"],"role":"researcher","sessions":{"researcher":"01a214a7-3c32-7e62-9e24-31aa0e121106"},"status":"no_completed_main","stopping_reason":"deadline_without_completed_qualified_candidate","team":"team-01"}

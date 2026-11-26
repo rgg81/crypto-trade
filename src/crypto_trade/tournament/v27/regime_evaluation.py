@@ -9,6 +9,7 @@ classification and gates (one implementation).
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -76,4 +77,5 @@ def evaluate_regimes(store, design, book_daily_equity: pd.Series, *, net_exposur
     result = regimes.qualify_regimes(book, basket, windows, budget, net_exposure=net_exposure)
     result["scope"] = dict(start=start.isoformat(), end=end.isoformat())
     result["block_weeks"] = classification["block_weeks"]
-    return result
+    # Window boundaries are pandas Timestamps; the report is canonical JSON, so normalise once.
+    return json.loads(json.dumps(result, allow_nan=False, default=str))

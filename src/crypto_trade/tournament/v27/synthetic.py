@@ -179,6 +179,23 @@ def fixture_design(data_identity, symbols=None):
         aggregate_token_ceiling=None,
         dollar_cap=None,
     )
+    design["regimes"] = dict(
+        schema="top40-v27-regimes-v1",
+        evaluation_scope=["development", "holdout", "catchup"],
+        classification=dict(block_weeks=13, crash_drawdown=0.25, rally_gain=0.25),
+        risk_budget=dict(
+            beta_ceiling=0.5,
+            net_ceiling=0.5,
+            rally_capture_fraction=0.5,
+            crash_max_drawdown=0.15,
+            crash_worst_day=0.05,
+            crash_basket_margin=0.0,
+            chop_min_carry=0.0,
+        ),
+        frozen_at="2000-01-01T00:00:00Z",
+        frozen_by="synthetic",
+        calibration="synthetic fixture regime split",
+    )
     return design
 
 

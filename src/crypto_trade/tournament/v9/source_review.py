@@ -2392,7 +2392,7 @@ def review(source: str, *, asset_names: frozenset[str], sdk_package="t9sdk") -> 
     """
 
     tree = parse(source)
-    if sdk_package not in ("t9sdk", "t10sdk", "t11sdk", "t12sdk", "t13sdk", "t14sdk"):
+    if sdk_package not in ("t9sdk", "t10sdk", "t11sdk", "t12sdk", "t13sdk", "t14sdk", "t16sdk", "t27sdk"):
         raise ValueError("unsupported strategy SDK")
     if sdk_package != "t9sdk":
         for node in ast.walk(tree):

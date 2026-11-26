@@ -369,7 +369,7 @@ class OrganizerService:
             )
         )
 
-    def simulate(self, team, number, source, configuration):
+    def simulate(self, team, number, source, configuration, *, mandatory=False):
         """Replay these exact bytes on the training window only and record what the engine saw.
 
         This is the participant's honest measurement path: the coupled engine, the accounting,
@@ -394,20 +394,20 @@ class OrganizerService:
             record, _ = _read(self.root, f"simulations/{team}/{existing.name}")
             if record.get("round") == number:
                 used += 1
-        if used >= SIMULATIONS_PER_ROUND:
+        if used >= SIMULATIONS_PER_ROUND and not mandatory:
             raise ValueError(
                 f"this round has already spent {used} of {SIMULATIONS_PER_ROUND} training "
                 "replays. Re-running an identity you have already simulated returns its stored "
                 "receipt and is free; further distinct candidates need the next round."
             )
         remaining = self.ledger.remaining_round_seconds(team, number)
-        if remaining < MINIMUM_SIMULATION_SECONDS:
+        if remaining < MINIMUM_SIMULATION_SECONDS and not mandatory:
             raise ValueError(
                 f"only {int(remaining)} s of this round's clock remain and a training replay "
                 f"needs about {MINIMUM_SIMULATION_SECONDS} s; it could not finish before the "
                 "deadline. Spend the remaining time on evidence you already hold."
             )
-        check = self._cancellation(team, number)
+        check = self._cancellation(team, number, host_work=mandatory)
         check(force=True)
         with cancellation(check):
             report = evaluate_numerical(

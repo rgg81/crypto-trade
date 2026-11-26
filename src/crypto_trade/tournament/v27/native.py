@@ -911,6 +911,15 @@ class ResearchCoordinator(Lifecycle):
                 (spec.team, self.service.number),
             )
         state = super().run_team(spec)
+        # Mandatory round-end measurement: if the researcher left no measured main, the host
+        # measures the lane entry so every round produces a measured book. The prompt promises
+        # "the host measures whatever is in the lane when the round ends"; this makes it true
+        # regardless of researcher behavior or provider flakiness. The outer evaluation re-scores
+        # the measured book for eligibility.
+        if state["status"] == "no_completed_main":
+            measured = self._measure_lane_entry(spec)
+            if measured is not None:
+                state = measured
         # Close the round on every terminal path. Closing only on "no_completed_main" left a round
         # that ended as stopped_no_submission open forever, and every later round was then refused
         # with "earlier rounds must remain present and closed": round 2 of release 8ce01b74 had no
@@ -969,6 +978,85 @@ class ResearchCoordinator(Lifecycle):
         # replay still blocks close_round, and refusing to terminate it strands the edition.
         ledger.terminate_round_at_deadline(team, self.service.number, force=True)
         ledger.close_round(team, self.service.number)
+
+    def _measure_lane_entry(self, spec):
+        """Measure the lane entry at round end when the researcher left no measured main.
+
+        Records a training-window host replay of the exact lane bytes as the round's measured
+        book and writes the feedback the prompt promises into the lane. Returns a finished state,
+        or None when the lane holds no measurable entry (or the replay fails), leaving the
+        original no_completed_main outcome intact.
+        """
+        team = spec.team
+        lane = Path(spec.stage) / "lane"
+        strategy = lane / "strategy.py"
+        config_path = lane / "configuration.json"
+        if not strategy.is_file() or not config_path.is_file():
+            return None
+        organizer = self.service.organizer
+        try:
+            configuration = json.loads(config_path.read_text())
+            bundle = organizer._snapshot(strategy, configuration)
+            result = organizer.simulate(
+                team,
+                self.service.number,
+                bundle["source"],
+                bundle["configuration"],
+                mandatory=True,
+            )
+        except Exception as error:
+            atomic_json(
+                self.service.root / "incidents" / (team + "-lane-measure.json"),
+                dict(
+                    team=team,
+                    round=self.service.number,
+                    error_type=type(error).__name__,
+                    code_message=str(error)[:1000],
+                ),
+            )
+            return None
+        sim_key = organizer._simulation_key(bundle)
+        with organizer.ledger.transaction() as db:
+            db.execute(
+                "UPDATE rounds SET main=? WHERE team=? AND number=?",
+                (sim_key, team, self.service.number),
+            )
+        training = result.get("training", {})
+        feedback = dict(
+            schema="top40-v27-round-end-measurement-v1",
+            team=team,
+            round=self.service.number,
+            identity=sim_key,
+            evidence_scope="training_only",
+            measurement=result,
+        )
+        (lane / "feedback.json").write_text(
+            json.dumps(feedback, indent=2, allow_nan=False) + "\n"
+        )
+        (lane / "feedback.md").write_text(
+            "# Round-end host measurement (training window)\n\n"
+            f"- net_sharpe: {training.get('net_sharpe')}\n"
+            f"- net_return: {training.get('net_return')}\n"
+            f"- maximum_hourly_drawdown: {training.get('maximum_hourly_drawdown')}\n\n"
+            "The host measured the lane entry at round end. This is a training-window replay; "
+            "the outer evaluation re-scores it for eligibility.\n"
+        )
+        return dict(
+            team=team,
+            role="researcher",
+            sessions={},
+            resumed=[],
+            attempts=0,
+            status="finished",
+            main=sim_key,
+            stopping_reason="host_round_end_measurement",
+            checks=dict(
+                eligible_for_outer=False,
+                statistical_eligibility=False,
+                launch_authority=False,
+            ),
+            measurement=result,
+        )
 
     def _frozen_checks(self, team, held, state, state_path):
         if held["main"] is None:
