@@ -306,3 +306,98 @@ paper status; changing a label is one edit.
 [ ] family table defined before the field opens
 [ ] no src/ change after the field opens; if one is unavoidable, the field restarts and says so
 ```
+## 3. V27 reflection: no winners, and how to make teams build generic models
+
+Written at the close of V27 (release f69ab519). V27 fixed V16's design contradiction — the hard
+neutrality caps were replaced by a regime split + a 0.5 risk budget, and a mandatory round-end
+measurement guaranteed a scored book every round. The machinery worked: 30 rounds measured across 10
+teams, 7 books cleared the development gates. **Yet no book generalized.** This section is the
+evidence and the design answer, because the next edition must produce models that work in any regime,
+not models that fit one window.
+
+### 3.1 What the evidence shows
+
+The forward decay is the whole story. Best gate-passing book per team, development -> holdout -> catch-up:
+
+| team | dev Sharpe | holdout Sharpe / return | catch-up Sharpe / return |
+|---|---|---|---|
+| team-06 | 3.90 | +0.45 / +2.4% | -0.45 / -1.15% |
+| team-07 | 3.34 | -0.49 / -3.6% | (not held out) |
+| team-08 | 1.45 | +0.33 / +2.1% | +0.04 / +0.02% |
+| team-01 | 1.35 | -0.21 / -1.7% | — |
+| team-02 | 1.63 | -0.26 / -1.4% | — |
+| team-03 | 1.50 | -0.41 / -2.9% | — |
+| team-05 | 0.81 | -1.60 / -5.0% | — |
+
+Five of seven went negative on the unseen holdout. The two that stayed positive (06, 08) failed the
+holdout reliability gates: their +2% return came from two good quarters and two bad quarters, and the
+field-adjusted t-test lower bound was negative (-0.030%/day, -0.032%/day) — statistically
+indistinguishable from zero. By the catch-up, 06 had reversed to a loss and 08 was flat. **The
+development edge decayed monotonically as it moved forward in time.** That is overfitting, not edge.
+
+### 3.2 Root causes (each tied to the record)
+
+1. **The field converged on one strategy family.** The shipped template is neutral cross-sectional
+   momentum, and every team iterated on it: team-06 = 35-day trend minus a funding tilt, team-07 =
+   longer-horizon trend plus slow funding reversal, team-01 = momentum overlays on a benchmark core.
+   Seven "different" books were seven parameterizations of the same momentum+carry mechanism. When the
+   holdout crashed, they all failed together. There was no diversity to be robust.
+
+2. **Research optimized the visible window.** Teams were scored on development Sharpe, so they tuned
+   lookback/tilt/vol-target to fit the development rally. team-07's round-3 note says it changed
+   vol_target 0.07 -> 0.06 at round close specifically to clear a cost gate — that is curve-fitting to
+   the gate, not economics. The holdout was an after-the-fact test, so nothing during research pushed
+   back against overfitting.
+
+3. **The crash was never experienced during research.** The regime split exists, but the research
+   clock ran on development (a rally window). The teams never saw their book fail in a crash while they
+   could still fix it. The regime gates judged them at the end, after the parameters were frozen.
+
+4. **No certification.** Zero teams spent the optional engine run on the signal test, and the
+   organizer pooled signal test was never run. So we cannot say whether any book had real alpha versus
+   beta or luck. "Passing the account gates" was the only bar, and it is a survival bar, not an edge bar.
+
+5. **The edge is too small to be reliable.** Even the best holdout book earned ~2% over a year with
+   quarterly sign flips. A genuine all-weather edge must be larger and more consistent than that, or it
+   is noise the gates correctly reject.
+
+### 3.3 What to change to get generic models (V28 priorities)
+
+In order of leverage:
+
+1. **Make research walk-forward across regimes, not fit one window.** Split the research clock into
+   chronological folds that each span crash/rally/chop, and give the team its book's per-regime feedback
+   *during* research, while it can still change the book. A team must see its crash failure and repair
+   it before the round closes. This converts the regime gate from a final judge into a training signal.
+
+2. **Score generalization, reward it explicitly.** Rank books by their worst-regime and out-of-sample
+   performance, not development Sharpe. Add a development->holdout decay penalty. The book that is
+   mediocre everywhere but robust beats the book that is brilliant in one window and dead in the next.
+
+3. **Force strategy-family diversity.** Ship several economically distinct templates (carry,
+   mean-reversion, trend, volatility-risk-premium, neutral) and/or assign families to teams, so the
+   field explores different mechanisms instead of seven momentum variants. Diversity is the only free
+   lunch in a crash.
+
+4. **Make the signal test mandatory for a winner.** A book cannot win unless the organizer's pooled
+   signal test confirms an effect versus the benchmark that survives the field adjustment. Survival
+   gates are necessary, not sufficient. This is the difference between "a book" and "a strategy."
+
+5. **Constrain overfitting structurally.** Cap the tunable parameter count, require a registered
+   economic prior and a confirming ablation before a parameter change is accepted, and penalize
+   complexity. The ablation must show the mechanism pays, not just that the number went up.
+
+6. **Score alpha versus the basket, per regime.** Report net-of-beta excess return in each regime, so a
+   book is judged on what it adds over holding the market, not on absolute Sharpe that a rally inflates.
+
+7. **Spend the clock on robustness, not tuning.** Rebalance the research budget: less time re-fitting
+   development, more time on out-of-sample folds, doubled-cost runs, and the falsifier. The current
+   hour is mostly spent tuning the visible window; that is exactly the behavior that produced decay.
+
+### 3.4 The one-sentence lesson
+
+V27 proved the machinery can measure generalization honestly; it also proved that **if you reward
+development fit, teams will overfit development.** To get generic models, the next edition must reward
+and *train* generalization during research — walk-forward regime feedback, diversity, a mandatory
+signal test, and a worst-regime score — so the teams are pushed toward robustness while they can still
+change, not judged on it after they have frozen.
