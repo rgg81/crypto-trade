@@ -21,15 +21,31 @@ def _windows(basket):
 
 # --- improvement 6: per-regime alpha ---
 
-def test_per_regime_alpha_is_excess_over_basket():
-    basket = _equity([0.001] * 90)
-    book = _equity([0.002] * 90)
+def test_per_regime_alpha_is_beta_adjusted():
+    rng = np.random.default_rng(2)
+    basket_daily = rng.normal(0.001, 0.01, 90)
+    basket = _equity(basket_daily)
+    book = _equity(0.5 * basket_daily)  # pure 0.5 beta, zero skill
     windows = _windows(basket)
     metrics = generalization.per_regime_metrics(book, basket, windows)
     assert metrics
     for row in metrics:
-        assert row["alpha"] == pytest.approx(row["book_return"] - row["basket_return"])
-        assert row["alpha"] > 0  # book outperforms basket every window
+        assert row["alpha"] == pytest.approx(row["book_return"] - row["beta"] * row["basket_return"])
+        assert abs(row["alpha"]) < 0.02  # pure beta -> ~zero skill alpha
+        if row["basket_return"] > 0:  # in a rally, raw excess wrongly penalizes the beta
+            assert row["raw_alpha"] < 0
+
+
+def test_leverage_is_not_credited_as_alpha():
+    rng = np.random.default_rng(4)
+    basket_daily = rng.normal(0.002, 0.01, 90)  # rally
+    basket = _equity(basket_daily)
+    book = _equity(2.0 * basket_daily)  # 2x leverage, no skill
+    windows = _windows(basket)
+    metrics = generalization.per_regime_metrics(book, basket, windows)
+    for row in metrics:
+        assert row["raw_alpha"] > 0  # leverage looks like raw excess...
+        assert abs(row["alpha"]) < 0.05  # ...but beta-adjusted alpha is ~zero (not skill)
 
 
 def test_regime_alpha_summary_worst_window_visible():

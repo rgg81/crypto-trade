@@ -44,6 +44,18 @@ def per_regime_metrics(book_equity: pd.Series, basket_equity: pd.Series, windows
             continue
         book_return = float(book.iloc[-1] / book.iloc[0] - 1.0)
         basket_return = float(basket.iloc[-1] / basket.iloc[0] - 1.0)
+        # Beta-adjusted alpha: subtract the book's market exposure times the basket move, so a book
+        # is credited for skill, not for leverage. Raw excess (book - basket) penalizes the beta the
+        # rally gate rewards and rewards leverage as if it were alpha (adversarial follow-up).
+        book_daily = book.pct_change().dropna()
+        basket_daily = basket.pct_change().dropna()
+        aligned = pd.concat([book_daily, basket_daily], axis=1).dropna()
+        variance = float(aligned.iloc[:, 1].var(ddof=1)) if len(aligned) > 1 else 0.0
+        beta = (
+            float(aligned.iloc[:, 0].cov(aligned.iloc[:, 1]) / variance)
+            if variance > 1e-18
+            else 0.0
+        )
         rows.append(
             dict(
                 start=window.start,
@@ -51,7 +63,9 @@ def per_regime_metrics(book_equity: pd.Series, basket_equity: pd.Series, windows
                 regime=window.regime,
                 book_return=book_return,
                 basket_return=basket_return,
-                alpha=book_return - basket_return,
+                beta=beta,
+                raw_alpha=book_return - basket_return,
+                alpha=book_return - beta * basket_return,
                 book_sharpe=_sharpe(book.pct_change()),
                 book_drawdown=_regimes._drawdown(book),
             )

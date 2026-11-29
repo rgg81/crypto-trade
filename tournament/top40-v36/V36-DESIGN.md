@@ -100,5 +100,8 @@ training signal and the certification bar on top.
 - Calibrate the crash drawdown/worst-day budget and rally-capture fraction on the actual basket windows;
   freeze the risk budget, decay_weight, overfit budget, and clock split before the field.
 - Wire walk-forward feedback into the research loop and the robustness-minimum into round closure.
+  The wiring MUST pass the design's development end as `visible_end` — the filter trusts the caller's
+  boundary, so passing the catch-up end would re-open the holdout leak (adversarial follow-up). Add a
+  test/assertion at the wiring site that `visible_end == calendar.development.end`.
 - Build the five family templates as participant strategy files; run the organizer signal test on the
   best books; qualify V36's own identities/routes. None of this is launch authority yet.
