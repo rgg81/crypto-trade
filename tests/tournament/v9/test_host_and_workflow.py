@@ -216,7 +216,7 @@ def test_coordinator_observes_stalls_and_parks_no_completed_main(
     now = SimpleNamespace(value=time.time())
     host.ledger.now = lambda: now.value
     monkeypatch.setattr(
-        coordinator, "time", SimpleNamespace(time=lambda: now.value, monotonic=lambda: now.value)
+        coordinator, "time", SimpleNamespace(time=lambda: now.value, monotonic=lambda: now.value, sleep=lambda s: None)
     )
     stage = tmp_path / "stage"
     clock = stage / "public-clock"
@@ -335,6 +335,7 @@ def test_coordinator_retains_hour_threads_and_budgets_across_finished_turns(
         SimpleNamespace(
             time=lambda: now.value,
             monotonic=lambda: now.monotonic if mode == "delayed-consumption" else now.value,
+            sleep=lambda s: None,
         ),
     )
     with host.ledger.transaction() as db:
@@ -588,7 +589,7 @@ def test_exit_after_budget_snapshot_cannot_add_idle_stall_or_suspension(monkeypa
 
     began = time.time()
     now = SimpleNamespace(wall=began, monotonic=100.0)
-    clock = SimpleNamespace(time=lambda: now.wall, monotonic=lambda: now.monotonic)
+    clock = SimpleNamespace(time=lambda: now.wall, monotonic=lambda: now.monotonic, sleep=lambda s: None)
     monkeypatch.setattr(coordinator, "time", clock)
     meter = coordinator.SuspendMeter(clock.time, clock.monotonic)
     now.wall += 10
@@ -725,7 +726,7 @@ def test_time_warnings_steer_only_information_and_preserve_the_existing_wait_tas
     with host.ledger.transaction() as db:
         db.execute("UPDATE teams SET seconds=0,credit=0 WHERE team='team-01'")
     monkeypatch.setattr(
-        coordinator, "time", SimpleNamespace(time=lambda: now.value, monotonic=lambda: now.value)
+        coordinator, "time", SimpleNamespace(time=lambda: now.value, monotonic=lambda: now.value, sleep=lambda s: None)
     )
     stage = tmp_path / "stage"
     public = stage / "clock"
