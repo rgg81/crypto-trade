@@ -117,7 +117,7 @@
         "stage": "training"
       }
     ],
-    "calibration": "e968bb755387b2485da90b2537be4b8cfe1bd834424c70841206c31dd617ef87",
+    "calibration": "db6171c06f036f11023f45b937d09f3d05c50a5c5eae87b78dca1c45b1752aaf",
     "cost_multipliers": [
       1,
       2
@@ -126,7 +126,7 @@
     "minimum_effects": {
       "mean_concentration": 0.01,
       "mean_downside_squared_return": 5e-07,
-      "mean_net_return": 2e-05
+      "mean_net_return": 5.479452054794521e-05
     },
     "required_comparisons": [
       "ablation",

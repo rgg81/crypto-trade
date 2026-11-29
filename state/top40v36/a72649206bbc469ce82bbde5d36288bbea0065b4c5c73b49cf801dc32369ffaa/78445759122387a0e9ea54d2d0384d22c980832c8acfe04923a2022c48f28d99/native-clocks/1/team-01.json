@@ -1,0 +1,10 @@
+{
+  "budget_seconds": 5400.0,
+  "credits": [],
+  "open": null,
+  "revision": 1,
+  "round": "research",
+  "schema": "top40-v9-clock-v4",
+  "segments": [],
+  "team": "team-01"
+}

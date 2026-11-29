@@ -701,7 +701,7 @@ class ResearchCoordinator(Lifecycle):
     def _prompt(self, role, held, resumed):
         from . import templates
 
-        teams = [a["team"] for a in self.service.design["roster"]["assignments"]]
+        teams = [a["team"] for a in self.service.organizer.design["roster"]["assignments"]]
         family = templates.assign_families(teams).get(self.team, "")
         return (
             role_prompt(role, self.policy, self.service.number)
@@ -964,7 +964,7 @@ class ResearchCoordinator(Lifecycle):
         ) if (self.service.root / "simulations" / team).exists() else 0
         total = robustness_replays + development_replays
         fraction = (robustness_replays / total) if total else 0.0
-        minimum = self.service.design["generalization"]["clock_split"]["robustness_min_fraction"]
+        minimum = self.service.organizer.design["generalization"]["clock_split"]["robustness_min_fraction"]
         return dict(
             robustness_replays=robustness_replays,
             development_replays=development_replays,
