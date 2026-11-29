@@ -95,7 +95,20 @@ round produces a scored book), the shared-data repository (read by generation id
 the blind-start isolation, and the freeze-before-feedback discipline. V36 adds the generalization
 training signal and the certification bar on top.
 
-## Launch-prep still required (not done here)
+## Known statistical limitation (carried, not tuned away)
+
+The calibration's book-gate field-level false-positive is 6.45% under iid nulls but 11.9% under the
+heavy-tailed common-shock (left-tail) generator, against a 7.5% bound. Root cause: the grouped-t and
+bootstrap per-candidate bounds are not robust to heavy tails, and with 12 correlated candidates the
+field-level "any passes" inflates. This is identical in the V27 frozen calibration (61/512) — it is a
+property of the inference, not a V36 regression. A Bonferroni correction (alpha/12) on the book gates
+would control it but raises the smallest certifiable effect to ~5-6%/yr, rejecting every real book, so
+it is NOT applied. The mitigation is that winner selection does not rest on the book gates: the
+organizer deep-dive signal test certifies a winner only with a statistically significant, economically
+material (>=2%/yr) excess over a risk-matched control with the signal removed, across a positive-fold
+fraction. That certification is the robust gate; the book-gate left-tail limitation is disclosed here.
+
+## Launch-prep still required (not launch authority)
 
 - Calibrate the crash drawdown/worst-day budget and rally-capture fraction on the actual basket windows;
   freeze the risk budget, decay_weight, overfit budget, and clock split before the field.

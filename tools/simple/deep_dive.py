@@ -29,7 +29,7 @@ if str(ROOT / "src") not in sys.path:
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from measure import measure, summarise  # noqa: E402
+from measure_v36 import measure, summarise  # noqa: E402
 
 
 def sha256(path):
@@ -98,7 +98,7 @@ def evaluate_candidate(release, team, number, *, stage_root, kit, design):
             error="the control produced no variation, so there was nothing to compare against",
         )
 
-    from crypto_trade.tournament.v14.evidence import _signed_interval
+    from crypto_trade.tournament.v36.evidence import _signed_interval
 
     policy = design["evidence_policy"]
     uncertainty = policy["uncertainty"]
