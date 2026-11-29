@@ -19,7 +19,7 @@
       "start": "2021-10-04T00:00:00Z"
     }
   },
-  "calibration": "96610bb00147f367d86f1d3f9cf2a2498d9dea7fa9406fa7e4f9063248880635",
+  "calibration": "db6171c06f036f11023f45b937d09f3d05c50a5c5eae87b78dca1c45b1752aaf",
   "data": {
     "coverage": {
       "end": "2026-11-24T00:00:00Z",
@@ -348,7 +348,7 @@
         "stage": "training"
       }
     ],
-    "calibration": "96610bb00147f367d86f1d3f9cf2a2498d9dea7fa9406fa7e4f9063248880635",
+    "calibration": "db6171c06f036f11023f45b937d09f3d05c50a5c5eae87b78dca1c45b1752aaf",
     "cost_multipliers": [
       1,
       2
@@ -447,7 +447,7 @@
       "vol_premium",
       "neutral_relative_value"
     ],
-    "frozen_at": "2026-11-29T18:05:40Z",
+    "frozen_at": "2026-11-29T22:26:57Z",
     "frozen_by": "Roberto (V36 design approval; launch-prep authority 2026-11-29)",
     "overfit_budget": {
       "max_tunable_params": 8,

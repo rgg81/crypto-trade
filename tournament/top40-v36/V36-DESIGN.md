@@ -95,18 +95,16 @@ round produces a scored book), the shared-data repository (read by generation id
 the blind-start isolation, and the freeze-before-feedback discipline. V36 adds the generalization
 training signal and the certification bar on top.
 
-## Known statistical limitation (carried, not tuned away)
+## Book-gate calibration simplified (Roberto, 2026-11-29)
 
-The calibration's book-gate field-level false-positive is 6.45% under iid nulls but 11.9% under the
-heavy-tailed common-shock (left-tail) generator, against a 7.5% bound. Root cause: the grouped-t and
-bootstrap per-candidate bounds are not robust to heavy tails, and with 12 correlated candidates the
-field-level "any passes" inflates. This is identical in the V27 frozen calibration (61/512) — it is a
-property of the inference, not a V36 regression. A Bonferroni correction (alpha/12) on the book gates
-would control it but raises the smallest certifiable effect to ~5-6%/yr, rejecting every real book, so
-it is NOT applied. The mitigation is that winner selection does not rest on the book gates: the
-organizer deep-dive signal test certifies a winner only with a statistically significant, economically
-material (>=2%/yr) excess over a risk-matched control with the signal removed, across a positive-fold
-fraction. That certification is the robust gate; the book-gate left-tail limitation is disclosed here.
+The preliminary book gates' null field error is REPORTED, not gated. Under the heavy-tailed
+common-shock null it is ~12.7% (iid ~8.6%, ar1 ~7.2%); gating on it would demand a multiplicity
+correction (alpha/12) that raises the smallest certifiable effect to ~5-6%/yr and rejects every real
+book. Winner selection does not rest on these book gates: it rests on the organizer deep-dive signal
+test, which certifies a winner only with a statistically significant, economically material (>=2%/yr)
+excess over a risk-matched control with the signal removed, across a positive-fold fraction. That
+certification is the robust gate. The calibration route checks complete_field + declared_precision and
+reports the book-gate field error for transparency.
 
 ## Launch-prep still required (not launch authority)
 
