@@ -222,6 +222,15 @@ class NativeLedger:
                     " AND length(id) = 32 AND id NOT GLOB '*[^0-9a-f]*'",
                     (team, self.number),
                 )
+                # Reclaiming stale native retries must not admit a parallel request over a fresh
+                # in-flight reservation: after the reclaim, any still-open non-review reservation
+                # blocks a second concurrent admission. Review reservations (prefixed) do not block.
+                if db.execute(
+                    "SELECT 1 FROM requests WHERE team = ? AND round = ? AND status != 'settled'"
+                    " AND id NOT LIKE '%-review-%'",
+                    (team, self.number),
+                ).fetchone():
+                    refuse("outstanding_usage")
             if db.execute("SELECT 1 FROM requests WHERE id=?", (request_id,)).fetchone():
                 raise ValueError("an admitted inference identity cannot be issued twice")
             if prepare_input is not None:
