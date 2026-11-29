@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from crypto_trade.tournament.v27 import regimes
+from crypto_trade.tournament.v36 import regimes
 from crypto_trade.tournament.v36 import anti_overfit, regime_scoring as generalization, signal_test, templates, walkforward
 
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from crypto_trade.tournament.v27 import regimes as _regimes
+from crypto_trade.tournament.v36 import regimes as _regimes
 
 TRADING_DAYS = 365.0
 

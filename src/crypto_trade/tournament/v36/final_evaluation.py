@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from crypto_trade.tournament.v27 import regimes as _regimes
+from crypto_trade.tournament.v36 import regimes as _regimes
 from crypto_trade.tournament.v36 import regime_scoring, signal_test
 
 

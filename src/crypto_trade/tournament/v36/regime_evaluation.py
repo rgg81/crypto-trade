@@ -77,5 +77,15 @@ def evaluate_regimes(store, design, book_daily_equity: pd.Series, *, net_exposur
     result = regimes.qualify_regimes(book, basket, windows, budget, net_exposure=net_exposure)
     result["scope"] = dict(start=start.isoformat(), end=end.isoformat())
     result["block_weeks"] = classification["block_weeks"]
+    # V36 improvement 1: walk-forward training signal. Show the team its per-regime performance on the
+    # RESEARCH-VISIBLE windows only (fail-closed at the development end), so it can repair the book
+    # while it still can. The full-scope verdicts above remain the final gate; this never exposes the
+    # holdout/catch-up during research.
+    from . import walkforward
+
+    development_end = pd.Timestamp(design["calendar"]["development"]["end"])
+    result["walk_forward"] = walkforward.walk_forward_feedback(
+        book, basket, windows, budget, visible_end=development_end, net_exposure=net_exposure
+    )
     # Window boundaries are pandas Timestamps; the report is canonical JSON, so normalise once.
     return json.loads(json.dumps(result, allow_nan=False, default=str))
