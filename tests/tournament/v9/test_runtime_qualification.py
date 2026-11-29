@@ -32,6 +32,7 @@ TOOLS = [
         tools=[
             dict(type="function", name="exec_command", description="synthetic schema"),
             dict(type="custom", name="apply_patch", description="synthetic schema"),
+            dict(type="function", name="write_stdin", description="synthetic schema"),
             dict(type="function", name="request_user_input", description="interactive"),
         ],
     )
@@ -409,7 +410,7 @@ def test_real_launcher_binds_both_rpc_and_relay_to_toolchain_without_changing_po
     startup(handle.rpc)
     handle.relay.on_request(TOOLS, OFFERED, digest(OFFERED), False)
     init = handle.events[0]
-    assert init["tools"] == ["apply_patch", "exec_command"]
+    assert init["tools"] == ["apply_patch", "exec_command", "write_stdin"]
     assert init["tools_sha256"] == digest(OFFERED)
     assert handle.rpc.tools_attested
     assert policy_sha256() == before and POLICY.agents.tool_inventory_sha256 == ""

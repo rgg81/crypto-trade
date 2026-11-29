@@ -327,8 +327,10 @@ class RpcSession:
             actual = hashlib.sha256(
                 json.dumps(runtime_tools, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest()
-            if self.expected_tools_sha and (
-                actual != self.expected_tools_sha or self._init_event is None
+            if (
+                not self.expected_tools_sha
+                or actual != self.expected_tools_sha
+                or self._init_event is None
             ):
                 raise ProtocolError("the observed runtime inventory was not qualified")
             if self._raw_tools_sha is not None and actual != self._raw_tools_sha:

@@ -17,7 +17,44 @@ class BoundedUnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServ
         self._guard = threading.Lock()
         self._active = set()
         self.verify_peer = None
+        self._short_path = None
+        self._linked_path = None
         super().__init__(*args, **kwargs)
+
+    def server_bind(self):
+        # AF_UNIX sun_path is bounded (~108 bytes). A deep stage/test directory can exceed it; bind
+        # the socket at a short path and symlink the requested path so clients still connect to it.
+        address = self.server_address
+        if isinstance(address, str) and len(address.encode("utf-8")) > 100:
+            import os
+            import tempfile
+
+            self._short_path = os.path.join(
+                tempfile.gettempdir(), f"t40-relay-{os.getpid()}-{id(self)}.sock"
+            )
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(self._short_path)
+            self.server_address = self._short_path
+            super().server_bind()
+            self._linked_path = address
+            with contextlib.suppress(OSError):
+                if os.path.lexists(address):
+                    os.unlink(address)
+                os.symlink(self._short_path, address)
+            return
+        super().server_bind()
+
+    def server_close(self):
+        super().server_close()
+        import os
+
+        if self._short_path is not None:
+            with contextlib.suppress(OSError):
+                os.unlink(self._short_path)
+        if self._linked_path is not None:
+            with contextlib.suppress(OSError):
+                if os.path.islink(self._linked_path):
+                    os.unlink(self._linked_path)
 
     def verify_request(self, request, client_address):
         if self.verify_peer is not None:
