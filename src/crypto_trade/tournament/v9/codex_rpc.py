@@ -130,6 +130,7 @@ def configuration(policy, *, role: str = "researcher", stage_root=None) -> dict[
         "top40-v14": "t14",
         "top40-v16": "t16",
         "top40-v27": "t27",
+        "top40-v36": "t36",
     }.get(policy.edition, "t9")
     # The participant-visible variable prefix follows the edition's junction namespace, so a
     # V14 team sees T14_HOST_MAILBOX while the kit client reads exactly that name. A hardcoded

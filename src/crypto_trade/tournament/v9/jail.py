@@ -169,9 +169,9 @@ class JailSpec:
     namespace: str = "t9"
 
     def __post_init__(self) -> None:
-        if self.namespace not in ("t9", "t10", "t11", "t12", "t13", "t14", "t16", "t27"):
+        if self.namespace not in ("t9", "t10", "t11", "t12", "t13", "t14", "t16", "t27", "t36", "t36"):
             raise ValueError("unsupported jail namespace")
-        if self.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27") and (
+        if self.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27", "t36") and (
             self.stage_root is None or tuple(self.cpus) != (18,)
         ):
             raise ValueError(
@@ -181,7 +181,7 @@ class JailSpec:
             root = Path(self.stage_root)
             if not root.is_absolute() or root.resolve() != root:
                 raise ValueError("stage root must be an absolute real path")
-            if self.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27") and root == Path(STAGE_ROOT):
+            if self.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27", "t36") and root == Path(STAGE_ROOT):
                 raise ValueError("V14 cannot reuse the inherited V9 stage root")
             if self.namespace == "t11" and any(
                 re.search(r"top40-?v(?!11(?:\D|$))\d+", part) for part in root.parts

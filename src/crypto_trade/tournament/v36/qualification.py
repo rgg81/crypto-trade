@@ -1,0 +1,839 @@
+"""One continuous causal V14 numerical route and durable, read-only reporting.
+
+This route evaluates an organizer-owned frozen candidate. It never starts research, selects a
+team, opens a reserve automatically, or deploys paper. The fixed stress registry produces
+authenticated executable transformations; an attractive Sharpe cannot bypass missing evidence.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import fcntl
+import gzip
+import hashlib
+import io
+import json
+import math
+import os
+import shutil
+import stat
+import sys
+import tempfile
+from pathlib import Path
+
+import pandas as pd
+
+from crypto_trade.tournament.v9 import loaded
+from crypto_trade.tournament.v9.artifacts import atomic_json, digest, snapshot_bundle
+from crypto_trade.tournament.v9.coupled import run_coupled
+from crypto_trade.tournament.v9.engine import EngineConfig
+from crypto_trade.tournament.v9.snapshot import build_is_mount, verify_generation
+from crypto_trade.tournament.v9.store import CausalStore
+
+from .design import interval, utc, validate_design
+from .generalization import (
+    fold_gates,
+    grouped_mean_t,
+    holdout_consistency,
+    invalid_decisions_allowed,
+    numerical_gates,
+    period_statistics,
+)
+from .paths import private_root
+from .runtime import ROOT, require_runtime
+
+
+def implementation_identity(*, worker=None, policy=None):
+    root = ROOT / "src/crypto_trade"
+    files = {
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(root.rglob("*.py"))
+    }
+    for name in ("uv.lock", "pyproject.toml"):
+        files[name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+    for name, expected in loaded.RECORDED.items():
+        module = sys.modules.get(name)
+        path = getattr(module, "__file__", None)
+        if path and hashlib.sha256(Path(path).read_bytes()).hexdigest() != expected:
+            raise ValueError("loaded implementation differs from disk: " + name)
+    if worker is not None:
+        sdk = worker.sdk_parent / worker.sdk_package
+        files["worker_sdk"] = digest(
+            {
+                str(path.relative_to(sdk)): hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in sorted(sdk.rglob("*.py"))
+            }
+        )
+        files["worker_settings"] = digest(
+            dict(
+                python=str(worker.python),
+                sandbox=worker.sandbox,
+                cpus=worker.cpus,
+                sdk_package=worker.sdk_package,
+            )
+        )
+    if policy is not None:
+        files["execution_policy"] = digest(dataclasses.asdict(policy))
+    return digest(
+        dict(files=files, python=sys.version, executable=str(Path(sys.executable).resolve()))
+    )
+
+
+def _root(path, *, synthetic):
+    return private_root(path, synthetic=synthetic)
+
+
+def integrity_prefix_store(store, *, start, end, root, classification):
+    """Share one verified immutable market prefix, never strategy/account/learned state."""
+    from .evidence import _read, _write_once
+
+    if classification not in ("synthetic", "actual_executed"):
+        raise ValueError("declare the integrity-prefix execution class")
+    synthetic = classification == "synthetic"
+    root = private_root(root, synthetic=synthetic)
+    base = Path(store.root).absolute()
+    if synthetic:
+        if base.resolve() != base or not any(
+            base.is_relative_to(anchor)
+            for anchor in (
+                Path(tempfile.gettempdir()).resolve(),
+                ROOT / "tournament/top40-v36/private/canaries",
+            )
+        ):
+            raise ValueError("synthetic integrity prefixes require a generated temporary base")
+    else:
+        base = private_root(base)
+        if not base.is_relative_to(ROOT / "data/top40v36"):
+            raise ValueError("actual integrity prefixes require the independently copied V14 data")
+    if store.kind != "generation" or store.transform is not None:
+        raise ValueError("integrity prefixes require an untransformed immutable generation")
+    verify_generation(base, expected_id=store.id)
+    start, end = pd.Timestamp(start), pd.Timestamp(end)
+    cut = (start + (end - start) / 2).normalize()
+    cut -= pd.Timedelta(days=cut.weekday())
+    if cut <= start or not store.start < cut <= store.end:
+        raise ValueError("integrity prefix needs its fixed causal cutoff inside data coverage")
+    contract = dict(
+        schema="top40-v36-integrity-prefix-cache-v1",
+        data=store.id,
+        cut=cut.isoformat(),
+        classification=classification,
+        producer=implementation_identity(),
+    )
+    key = digest(contract)
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(
+        root / (key + ".lock"), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600
+    )
+    with os.fdopen(fd, "a") as lock:
+        info = os.fstat(lock.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("integrity cache lock cannot be aliased")
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        relative = key + ".json"
+        directory = private_root(root / key, synthetic=synthetic)
+        if (root / relative).exists():
+            record, _ = _read(root, relative)
+            if any(record.get(name) != value for name, value in contract.items()):
+                raise ValueError("immutable integrity-prefix contract changed")
+            path = private_root(record["generation"], synthetic=synthetic)
+            if path.parent != directory or path.name != "is-" + record["identity"]:
+                raise ValueError("integrity prefix escaped its immutable cache cell")
+            clipped = CausalStore.open(path, expected_id=record["identity"], kind="mount")
+        else:
+            directory.mkdir(exist_ok=True, mode=0o700)
+            committed = list(directory.glob("is-*"))
+            if len(committed) > 1:
+                raise ValueError("integrity cache has conflicting committed prefixes")
+            if committed:
+                clipped = CausalStore.open(committed[0], kind="mount")
+            else:
+                upper_bytes = sum(item["bytes"] for item in store.manifest["files"].values())
+                if shutil.disk_usage(root).free < upper_bytes + 5 * 1024**3:
+                    raise ValueError(
+                        "integrity prefix needs one bounded build and five GiB reserve"
+                    )
+                identity = build_is_mount(base, directory, cut=cut)
+                clipped = CausalStore.open(
+                    directory / ("is-" + identity), expected_id=identity, kind="mount"
+                )
+        if (
+            clipped.manifest.get("parent") != store.id
+            or clipped.cut != cut
+            or clipped.start != store.start
+            or clipped.end != cut
+            or clipped.transform is not None
+        ):
+            raise ValueError(
+                "cached integrity prefix differs from its original data or fixed cutoff"
+            )
+        if not (root / relative).exists():
+            _write_once(
+                root, relative, contract | dict(generation=str(clipped.root), identity=clipped.id)
+            )
+        return clipped
+
+
+def _artifact(path, root):
+    if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
+        raise ValueError("numerical artifacts require regular single-link real files")
+    format_ = (
+        "csv_utf8_gzip"
+        if path.name.endswith(".csv.gz")
+        else "csv_utf8"
+        if path.suffix == ".csv"
+        else "json_utf8"
+        if path.suffix == ".json"
+        else "source_utf8"
+        if path.suffix == ".py"
+        else "binary"
+    )
+    return dict(
+        path=str(path.relative_to(root)),
+        sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        bytes=path.stat().st_size,
+        format=format_,
+    )
+
+
+def read_frame(directory, label, **options):
+    """Read one lossless host frame; two competing representations are never accepted."""
+    if not isinstance(label, str) or Path(label).name != label:
+        raise ValueError("an exact numerical frame name is required")
+    directory = Path(directory)
+    paths = [directory / (label + suffix) for suffix in (".csv", ".csv.gz")]
+    existing = [path for path in paths if path.exists() or path.is_symlink()]
+    if len(existing) != 1:
+        raise ValueError("exactly one committed representation of each numerical frame is required")
+    path = existing[0]
+    _artifact(path, directory)
+    options.setdefault("float_precision", "round_trip")
+    return pd.read_csv(path, **options)
+
+
+def _persist_run(run, root, name, *, config=None, compressed=False):
+    if type(compressed) is not bool:
+        raise TypeError("declare lossless numerical frame compression explicitly")
+    directory = root / name
+    directory.mkdir(mode=0o700)
+    artifacts = []
+    frames = [
+        ("hourly_equity", run.simulation.hourly_equity),
+        ("daily_returns", run.simulation.daily_returns),
+        ("fills", run.simulation.fills),
+        ("funding", run.simulation.funding),
+        ("events", run.simulation.events),
+        ("positions", run.simulation.weekly_positions),
+        ("exposures", run.simulation.exposures),
+        ("books", run.stream.to_frame()),
+    ]
+    if config is not None:
+        breakdown = run.simulation.fills.copy()
+        notional = breakdown.notional.abs()
+        multiplier = run.simulation.cost_multiplier / 10_000
+        breakdown["fee_amount"] = notional * config.fee_bps * multiplier
+        breakdown["slippage_amount"] = notional * config.slippage_bps * multiplier
+        breakdown["execution_surcharge_amount"] = (
+            breakdown.cost - breakdown.fee_amount - breakdown.slippage_amount
+        )
+        if not math.isclose(
+            float(breakdown.cost.sum()),
+            float(
+                breakdown[["fee_amount", "slippage_amount", "execution_surcharge_amount"]]
+                .to_numpy()
+                .sum()
+            ),
+            rel_tol=1e-12,
+            abs_tol=1e-9,
+        ):
+            raise ValueError("fill fee/slippage/surcharge accounting failed")
+        frames.append(("fill_cost_breakdown", breakdown))
+    for label, frame in frames:
+        target = directory / (label + (".csv.gz" if compressed else ".csv"))
+        if compressed:
+            with target.open("xb") as raw:
+                with gzip.GzipFile(
+                    fileobj=raw, mode="wb", filename="", mtime=0, compresslevel=1
+                ) as zip_:
+                    with io.TextIOWrapper(zip_, encoding="utf-8", newline="") as stream:
+                        frame.to_csv(stream)
+                raw.flush()
+                os.fsync(raw.fileno())
+        else:
+            with target.open("x") as stream:
+                frame.to_csv(stream)
+                stream.flush()
+                os.fsync(stream.fileno())
+        target.chmod(0o400)
+        artifacts.append(_artifact(target, root))
+    for label, value in (
+        ("final_account", run.simulation.final_state.to_json()),
+        ("checkpoints", run.checkpoints),
+    ):
+        target = directory / (label + ".json")
+        atomic_json(target, value)
+        target.chmod(0o400)
+        artifacts.append(_artifact(target, root))
+    return artifacts
+
+
+def evaluate_numerical(
+    source,
+    store,
+    *,
+    design,
+    worker,
+    root,
+    configuration,
+    classification,
+    phase="development",
+    policy=None,
+    stress_runner=None,
+    run_stresses=True,
+):
+    """Run once per cost from the first training fold through the requested exclusive end.
+
+    Replaying a longer phase starts at the same origin; its committed prefix is checked by
+    verify_prefix(). A checkpoint alone cannot reconstruct arbitrary learned state.
+    stress_runner(specification, run_arguments)->CoupledResult executes predeclared host shocks;
+    it must use the supplied source/worker/origin and return every seam checkpoint.
+    """
+    require_runtime()
+    design = validate_design(design, require_frozen=classification != "synthetic")
+    if phase not in ("training", "development", "holdout", "catchup"):
+        raise ValueError("unknown numerical evaluation phase")
+    if classification not in ("synthetic", "actual_executed"):
+        raise ValueError("declare actual or synthetic execution")
+    if (classification == "synthetic") != (design["data"]["evidence_class"] == "synthetic"):
+        raise ValueError("execution classification must match the frozen data evidence class")
+    if store.id != design["data"]["identity"]:
+        raise ValueError("numerical store differs from the frozen V14 data identity")
+    if worker.configuration != configuration:
+        raise ValueError("worker configuration differs from the frozen numerical configuration")
+    from .policy import engine_policy
+
+    expected_policy = engine_policy(design)
+    if policy is None:
+        policy = expected_policy
+    elif policy != expected_policy:
+        raise ValueError("runtime policy differs from the frozen V14 execution design")
+    from .stress import execute_stress
+
+    if stress_runner is not None and stress_runner is not execute_stress:
+        raise ValueError("V14 stresses require the fixed coherent executor registry")
+    calendar, evaluation = design["calendar"], design["evaluation"]
+    origin = utc(evaluation["folds"][0]["start"])
+    end = interval(calendar[phase])[1]
+    if origin.weekday() != 0:
+        raise ValueError("retained weekly coupled route requires a Monday account origin")
+    embargo = max(7, calendar["label_horizon_days"])
+    if calendar["maturity_gap_days"] != embargo:
+        raise ValueError("the retained training ABI uses max(7,label horizon) embargo days")
+    fit_start = interval(calendar["training"])[0]
+    refit = design["execution"]["refit_weeks"]
+    for fold in evaluation["folds"]:
+        start = utc(fold["start"])
+        if (
+            utc(fold["fit_start"]) != fit_start
+            or utc(fold["fit_end"]) != start - pd.Timedelta(days=embargo)
+            or (start - origin).days % (7 * refit)
+        ):
+            raise ValueError("fold fitting cutoffs must match the actual causal refit route")
+    root = _root(root, synthetic=classification == "synthetic")
+    if root.exists() and any(root.iterdir()):
+        raise ValueError(
+            "numerical evaluation requires a fresh output root; prior work is immutable"
+        )
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    bundle, snapshot = snapshot_bundle(source, root / "bundles", configuration)
+    source_identity = hashlib.sha256(snapshot.read_bytes()).hexdigest()
+    binding = dict(
+        design=digest(design),
+        source=source_identity,
+        configuration=digest(configuration),
+        data=store.id,
+        implementation=implementation_identity(worker=worker, policy=policy),
+        classification=classification,
+    )
+    atomic_json(
+        root / "started.json",
+        dict(
+            schema="top40-v36-numerical-start-v1",
+            binding=binding,
+            phase=phase,
+            started_at=pd.Timestamp.now(tz="UTC").isoformat(),
+        ),
+    )
+    config = EngineConfig(**design["execution"]["engine_config"])
+    checkpoints = sorted(
+        {
+            interval(calendar[key])[0]
+            for key in ("development", "holdout", "catchup")
+            if interval(calendar[key])[0] <= end
+        }
+        | {
+            interval(calendar[key])[1]
+            for key in ("training", "development", "holdout", "catchup")
+            if interval(calendar[key])[1] <= end
+        }
+    )
+    run_args = dict(
+        start=origin,
+        end=end,
+        worker=worker,
+        training_start=fit_start,
+        warmup_start=interval(design["data"]["coverage"])[0],
+        horizon_days=calendar["label_horizon_days"],
+        refit_weeks=refit,
+        config=config,
+        checkpoint_times=checkpoints,
+        failure_root=root / "dependency_failures",
+    )
+    if policy is not None:
+        run_args["policy"] = policy
+    reports, runs = {}, {}
+    artifacts = [_artifact(snapshot, root), _artifact(root / "bundles" / (bundle + ".json"), root)]
+    try:
+        for multiplier in map(float, design["execution"]["cost_multipliers"]):
+            name = "cost-" + str(multiplier)
+            run = run_coupled(snapshot, store, cost_multiplier=multiplier, **run_args)
+            runs[multiplier] = run
+            artifacts.extend(
+                _persist_run(
+                    run, root, name, config=config, compressed=classification == "actual_executed"
+                )
+            )
+            reports[name] = _report_run(
+                run, design, origin, end, config.initial_equity, training_only=phase == "training"
+            )
+            # Beta needs the store, which _report_run does not receive. Attach it here, once per
+            # scenario, covering the full path, every phase, fold and bridge in that report.
+            _attach_market_beta(reports[name], run, store, design)
+            reports[name]["cost_multiplier"] = multiplier
+        # V36 all-weather regime gates: judge the cost-1.0 book per regime over the frozen
+        # evaluation scope. Only the measurement spanning the whole scope (catch-up, the continuous
+        # full path) carries the regime verdict; shorter phases cannot see every regime window.
+        regime_result = None
+        if design.get("regimes") and phase != "training" and 1.0 in runs:
+            from .regime_evaluation import evaluate_regimes, _scope_window
+
+            _, scope_end = _scope_window(design)
+            if end >= scope_end:
+                daily = runs[1.0].simulation.daily_returns
+                book_equity = (1.0 + daily).cumprod()
+                net_exposure = float(
+                    reports["cost-1.0"]["full_path"].get("maximum_absolute_net_exposure", 0.0)
+                )
+                regime_result = evaluate_regimes(
+                    store, design, book_equity, net_exposure=net_exposure
+                )
+        stresses = {}
+        for specification in (evaluation["stresses"] if run_stresses else ()):
+            arguments = dict(source=snapshot, store=store, cost_multiplier=2.0, **run_args)
+            execution_root = root / ("stress-" + specification["id"]) / "execution"
+            cache_root = (
+                ROOT / "data/top40v36/stress-cache" if classification == "actual_executed" else None
+            )
+            outcome = execute_stress(
+                specification,
+                arguments,
+                root=execution_root,
+                binding=binding,
+                cache_root=cache_root,
+                baseline=runs[2.0],
+                invalid_share=evaluation["thresholds"]["maximum_invalid_decision_share"],
+            )
+            for artifact in sorted(execution_root.rglob("*")):
+                if artifact.is_file():
+                    artifacts.append(_artifact(artifact, root))
+            if (
+                outcome.receipt.get("binding") != binding
+                or outcome.receipt.get("specification") != specification
+            ):
+                raise ValueError("stress execution receipt differs from its predeclared binding")
+            if outcome.kind in ("fault_refusal", "not_run"):
+                passed = (
+                    outcome.kind == "fault_refusal"
+                    and bool(outcome.checks)
+                    and all(outcome.checks.values())
+                )
+                stresses[specification["id"]] = dict(
+                    status="passed"
+                    if passed
+                    else "not_run"
+                    if outcome.kind == "not_run"
+                    else "failed",
+                    evidence_kind=outcome.kind,
+                    checks=outcome.checks,
+                    receipt=outcome.receipt,
+                    profit_required=False,
+                )
+                continue
+            if outcome.kind != "market_run" or outcome.coupled is None:
+                raise ValueError("unknown coherent stress execution result")
+            stressed = outcome.coupled
+            if stressed.simulation.final_state.time != end:
+                raise ValueError("stress run changed the continuous evaluation end")
+            expected_checkpoints = {stamp.isoformat() for stamp in checkpoints}
+            if not expected_checkpoints <= set(stressed.checkpoints):
+                raise ValueError("stress run omitted full-account phase seam checkpoints")
+            name = "stress-" + specification["id"]
+            if Path(name).name != name:
+                raise ValueError("stress identity cannot contain a path")
+            stress_config = EngineConfig(**outcome.receipt["effective_engine_config"])
+            artifacts.extend(
+                _persist_run(
+                    stressed,
+                    root,
+                    name + "/path",
+                    config=stress_config,
+                    compressed=classification == "actual_executed",
+                )
+            )
+            result = _report_run(stressed, design, origin, end, config.initial_equity)
+            full = result["full_path"]
+            checks = dict(
+                bounded_drawdown=full["maximum_hourly_drawdown"]
+                <= specification["maximum_drawdown"],
+                bounded_loss=full["net_return"] >= -specification["maximum_loss"],
+                valid_decisions=invalid_decisions_allowed(
+                    full, design["evaluation"]["thresholds"]
+                ),
+                complete_account=not stressed.simulation.final_state.ruined,
+                actual_executor_behavior=bool(outcome.checks) and all(outcome.checks.values()),
+            )
+            stresses[specification["id"]] = dict(
+                status="passed" if all(checks.values()) else "failed",
+                specification=specification,
+                checks=checks,
+                measurements=result,
+                evidence_kind=outcome.kind,
+                receipt=outcome.receipt,
+                profit_required=False,
+            )
+        if hashlib.sha256(snapshot.read_bytes()).hexdigest() != source_identity:
+            raise ValueError("immutable numerical source changed")
+        if implementation_identity(worker=worker, policy=policy) != binding["implementation"]:
+            raise ValueError("numerical implementation or worker runtime changed during execution")
+        numerical_passed = all(
+            (report["generalization"] or {}).get("status") == "passed"
+            for report in reports.values()
+        ) and (regime_result is None or bool(regime_result["passed"]))
+        stress_passed = all(value["status"] == "passed" for value in stresses.values())
+        measured_failure = not numerical_passed or any(
+            value["status"] == "failed" for value in stresses.values()
+        )
+        report = dict(
+            schema="top40-v36-numerical-v1",
+            binding=binding,
+            phase=phase,
+            bundle=bundle,
+            period=dict(start=origin.isoformat(), end=end.isoformat()),
+            timezone="UTC",
+            end_exclusive=True,
+            evidence_class=design["data"]["evidence_class"],
+            scenarios=reports,
+            stresses=stresses,
+            regimes=regime_result,
+            artifacts=artifacts,
+            numerical_status=(
+                "training_only"
+                if phase == "training"
+                else "failed"
+                if measured_failure
+                else "passed"
+                if stress_passed
+                else "not_run"
+            ),
+            coupled_cost_views_independent=False,
+            continuous_accounts=True,
+            execution_engine_abi=design["execution"]["engine_abi"],
+            retained_account_governor_drawdown=0.15,
+            research_authorized=False,
+            launch_authority=False,
+            statistical_eligibility=False,
+            readiness_evidence=False,
+        )
+        report["identity"] = digest(report)
+        atomic_json(root / "report.json", report)
+        (root / "report.json").chmod(0o400)
+        return report
+    except BaseException as error:
+        atomic_json(
+            root / "failed.json",
+            dict(
+                schema="top40-v36-numerical-failure-v1",
+                binding=binding,
+                error_type=type(error).__name__,
+                performance_complete=False,
+                original_clock_preserved=True,
+            ),
+        )
+        raise
+
+
+def _attach_market_beta(report, run, store, design):
+    """Give every measured window its own beta to the equal-weight universe."""
+    from .generalization import market_beta
+
+    calendar = design["calendar"]
+    windows = [("full_path", report.get("full_path"))]
+    windows += [(name, block) for name, block in (report.get("phases") or {}).items()]
+    windows += [(name, block) for name, block in (report.get("bridges") or {}).items()]
+    windows += [(name, block) for name, block in (report.get("folds") or {}).items()]
+    daily = run.simulation.daily_returns
+    for name, block in windows:
+        if not isinstance(block, dict):
+            continue
+        period = block.get("period")
+        if not period:
+            continue
+        block["market_beta"] = market_beta(daily, store, period=period)
+
+    # The gates were computed inside _report_run, before beta existed. Recompute them for the
+    # windows whose gates are already present, so a null beta cannot silently fail a book that is
+    # in fact neutral.
+    evaluation = design["evaluation"]
+    thresholds = evaluation["thresholds"]
+    full = report.get("full_path")
+    if isinstance(full, dict) and full.get("gates") is not None:
+        full["gates"] = numerical_gates(
+            full, thresholds, require_point=False, require_inference=False
+        )
+    for name, block in (report.get("phases") or {}).items():
+        if not isinstance(block, dict) or block.get("gates") is None:
+            continue
+        gate = evaluation["phase_gates"][name]
+        block["gates"] = numerical_gates(
+            block,
+            thresholds,
+            require_inference=gate["require_inference"],
+            require_point=gate["minimum_net_sharpe"] is not None,
+            minimum_net_sharpe=gate["minimum_net_sharpe"],
+        )
+    # Folds were gated in _report_run too, also before beta existed, so every fold compared a null
+    # beta against the cap and failed. The betas above are inside it; recompute the verdict with
+    # the same rule the fold gate uses, or no book can ever have a passing fold and every round
+    # ends "failed" with an empty failure list.
+    for name, block in (report.get("folds") or {}).items():
+        if not isinstance(block, dict) or block.get("gates") is None:
+            continue
+        block["gates"] = fold_gates(block, thresholds)
+
+    # The generalization summary is what `numerical_status` reads: it was built inside _report_run
+    # from the same pre-beta gates, so it kept reporting "all_fold_risk_activity_costs" and
+    # "full_account_safety" as failed on books that pass both. Refreshing the gates without
+    # refreshing the summary that summarises them changed nothing the team was told.
+    generalization = report.get("generalization")
+    if isinstance(generalization, dict) and isinstance(generalization.get("checks"), dict):
+        checks = generalization["checks"]
+        phases = report.get("phases") or {}
+        folds = report.get("folds") or {}
+        if "all_fold_risk_activity_costs" in checks:
+            checks["all_fold_risk_activity_costs"] = all(
+                (block.get("gates") or {}).get("status") == "passed" for block in folds.values()
+            )
+        if "full_account_safety" in checks:
+            checks["full_account_safety"] = (
+                (full.get("gates") or {}).get("status") == "passed" if isinstance(full, dict) else False
+            )
+        for name in ("development", "holdout", "catchup"):
+            if name in checks and name in phases:
+                checks[name] = (phases[name].get("gates") or {}).get("status") == "passed"
+        generalization["status"] = "passed" if all(checks.values()) else "failed"
+
+
+def _report_run(run, design, origin, end, initial, *, training_only=False):
+    evaluation, calendar = design["evaluation"], design["calendar"]
+
+    def measure(period):
+        report = period_statistics(
+            run,
+            period=period,
+            origin=origin,
+            initial_equity=initial,
+            inference=evaluation["inference"],
+            field_denominator=design["roster"]["field_denominator"],
+        )
+        return report
+
+    phases, bridges, previous = {}, {}, None
+    for name in ("training", "development", "holdout", "catchup"):
+        start, stop = interval(calendar[name])
+        start = max(start, origin)
+        if start >= end:
+            break
+        if previous is not None and previous < start:
+            bridges["before-" + name] = measure(
+                dict(start=previous.isoformat(), end=start.isoformat())
+            )
+        phases[name] = measure(dict(start=start.isoformat(), end=min(stop, end).isoformat()))
+        previous = stop
+    folds = {
+        fold["id"]: measure({key: fold[key] for key in ("start", "end")})
+        for fold in evaluation["folds"]
+    }
+    for report in folds.values():
+        report["gates"] = fold_gates(report, evaluation["thresholds"])
+    positive = sum(report["gates"]["positive"] for report in folds.values()) / len(folds)
+    checks = {}
+    for name, phase_report in phases.items():
+        if name == "training":
+            continue
+        # Every phase needs its own slice: the grouped-mean test runs on the holdout, and the beta
+        # is measured on each phase's own window. Assigning `daily` inside the holdout branch only
+        # left it unbound for development and catchup, which crashed every assessment with
+        # "cannot access local variable 'daily'" after the whole replay had been paid for.
+        start, stop = interval(calendar[name])
+        daily = run.simulation.daily_returns.loc[
+            (run.simulation.daily_returns.index >= start)
+            & (run.simulation.daily_returns.index < stop)
+        ]
+        if name == "holdout":
+            phase_report["grouped_mean_inference"] = grouped_mean_t(
+                daily.to_numpy(),
+                partition=evaluation["holdout_consistency"],
+                rule=evaluation["grouped_mean_inference"],
+                field_denominator=design["roster"]["field_denominator"],
+            )
+        # Beta is attached at the call site, where the market store exists, and the gates are
+        # recomputed there; this function has no store to measure against.
+        gate = evaluation["phase_gates"][name]
+        phase_report["gates"] = numerical_gates(
+            phase_report,
+            evaluation["thresholds"],
+            require_inference=gate["require_inference"],
+            require_point=gate["minimum_net_sharpe"] is not None,
+            minimum_net_sharpe=gate["minimum_net_sharpe"],
+        )
+        checks[name] = phase_report["gates"]["status"] == "passed"
+        if name == "holdout":
+            consistency = holdout_consistency(
+                daily,
+                period=calendar[name],
+                rule=evaluation["holdout_consistency"],
+            )
+            phase_report["holdout_consistency"] = consistency
+            checks["holdout_concentration"] = consistency["status"] == "passed"
+    checks["positive_fold_fraction"] = (
+        positive >= evaluation["thresholds"]["minimum_positive_fold_fraction"]
+    )
+    checks["all_fold_risk_activity_costs"] = all(
+        report["gates"]["status"] == "passed" for report in folds.values()
+    )
+    state = run.simulation.final_state
+    checks["complete_account_survived"] = not (
+        state.halted or state.operational_halt or state.ruined
+    )
+    checks["carried_account_drawdown"] = (
+        state.maximum_drawdown <= evaluation["thresholds"]["maximum_drawdown"]
+    )
+    full_path = measure(dict(start=origin.isoformat(), end=end.isoformat()))
+    full_path["gates"] = numerical_gates(
+        full_path, evaluation["thresholds"], require_point=False, require_inference=False
+    )
+    checks["full_account_safety"] = full_path["gates"]["status"] == "passed"
+    return dict(
+        phases=phases,
+        bridges=bridges,
+        folds=folds,
+        full_path=full_path,
+        account_drawdown=run.simulation.final_state.maximum_drawdown,
+        account_halted=state.halted,
+        operational_halt=state.operational_halt,
+        account_ruined=state.ruined,
+        learned_identity=run.learned_identity,
+        book_identity=run.stream.sha256(),
+        generalization=(
+            None
+            if training_only
+            else dict(
+                status="passed" if all(checks.values()) else "failed",
+                checks=checks,
+                qualifying_fold_fraction=positive,
+            )
+        ),
+        evidence_scope="training_only" if training_only else "full",
+        training_checks=dict(checks) if training_only else None,
+    )
+
+
+def verify_report(path, *, binding):
+    path = Path(os.path.abspath(path))
+    root = _root(path.parent, synthetic=binding.get("classification") == "synthetic")
+    _artifact(path, root)
+    report = json.loads(path.read_text())
+    identity = report.pop("identity")
+    if (
+        digest(report) != identity
+        or report["schema"] != "top40-v36-numerical-v1"
+        or report["binding"] != binding
+    ):
+        raise ValueError("numerical report identity or execution binding changed")
+    report["identity"] = identity
+    for artifact in report["artifacts"]:
+        candidate = root / artifact["path"]
+        if candidate.resolve() != candidate or not candidate.is_relative_to(root):
+            raise ValueError("numerical artifact escaped its organizer root")
+        if _artifact(candidate, root) != artifact:
+            raise ValueError("committed numerical artifact changed")
+    from .stress_store import verify_stress_store
+
+    for stress in report.get("stresses", {}).values():
+        receipt = stress.get("receipt", {})
+        if "manifest" in receipt:
+            manifest = private_root(
+                receipt["manifest"]["path"], synthetic=binding["classification"] == "synthetic"
+            )
+            if (
+                manifest.name != "manifest.json"
+                or receipt["manifest"]["sha256"] != receipt["stressed_data"]
+            ):
+                raise ValueError("cached stress market binding changed")
+            verify_stress_store(manifest.parent, expected_id=receipt["stressed_data"])
+    return report
+
+
+def verify_prefix(previous_path, continuation_path, *, previous_binding, continuation_binding):
+    """Require exact daily/hourly/fill/funding/event prefixes and every old seam account."""
+    previous = verify_report(previous_path, binding=previous_binding)
+    continuation = verify_report(continuation_path, binding=continuation_binding)
+    if (
+        previous_binding != continuation_binding
+        or previous["period"]["start"] != continuation["period"]["start"]
+    ):
+        raise ValueError("continuation source/configuration/data/design/origin changed")
+    cutoff = utc(previous["period"]["end"])
+    if cutoff >= utc(continuation["period"]["end"]):
+        raise ValueError("a continuation must extend the original account")
+    for name in previous["scenarios"]:
+        old_root, new_root = (
+            Path(previous_path).parent / name,
+            Path(continuation_path).parent / name,
+        )
+        for label in (
+            "hourly_equity",
+            "daily_returns",
+            "fills",
+            "funding",
+            "events",
+            "positions",
+            "exposures",
+            "books",
+        ):
+            old = read_frame(old_root, label, dtype=str, keep_default_na=False)
+            new = read_frame(new_root, label, dtype=str, keep_default_na=False)
+            if len(new) < len(old) or not old.equals(new.iloc[: len(old)].reset_index(drop=True)):
+                raise ValueError("committed continuous historical prefix changed: " + label)
+        old_checkpoints = json.loads((old_root / "checkpoints.json").read_text())
+        new_checkpoints = json.loads((new_root / "checkpoints.json").read_text())
+        if any(new_checkpoints.get(key) != value for key, value in old_checkpoints.items()):
+            raise ValueError("full account checkpoint changed at an earlier phase seam")
+    return dict(
+        schema="top40-v36-continuation-prefix-v1",
+        prefix_verified=True,
+        previous=previous["identity"],
+        continuation=continuation["identity"],
+        previous_exclusive_end=cutoff.isoformat(),
+        learned_state_replayed=True,
+    )

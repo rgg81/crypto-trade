@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from crypto_trade.tournament.v27 import regimes
-from crypto_trade.tournament.v36 import anti_overfit, generalization, signal_test, templates, walkforward
+from crypto_trade.tournament.v36 import anti_overfit, regime_scoring as generalization, signal_test, templates, walkforward
 
 
 def _equity(returns, start="2024-01-01"):

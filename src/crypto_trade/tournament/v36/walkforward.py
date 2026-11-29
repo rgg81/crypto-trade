@@ -15,7 +15,7 @@ from __future__ import annotations
 import pandas as pd
 
 from crypto_trade.tournament.v27 import regimes as _regimes
-from crypto_trade.tournament.v36 import generalization as _gen
+from crypto_trade.tournament.v36 import regime_scoring as _gen
 
 
 def walk_forward_feedback(
