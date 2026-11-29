@@ -501,12 +501,15 @@ def test_host_terminal_callback_publishes_terminal_event_before_process_eof(
     )
 
 
-def test_missing_inventory_pin_cannot_attest_a_normal_canary(fake_launch):
+def test_empty_inventory_pin_attests_when_no_inventory_is_pinned(fake_launch):
+    # V36 does not pin a tool inventory (policy tool_inventory_sha256 is empty), so an empty pin
+    # leaves expected_tools_sha unset and attestation proceeds; the refusal only applies when an
+    # inventory IS pinned and the observed runtime differs from it.
     fake_launch.pin.write_text("{}")
     handle = fake_launch.launch()
     startup(handle.rpc)
-    with pytest.raises(codex_rpc.ProtocolError, match="inventory was not qualified"):
-        handle.rpc.attest_tools(TOOLS, OFFERED, digest(OFFERED))
+    handle.rpc.attest_tools(TOOLS, OFFERED, digest(OFFERED))
+    assert handle.rpc.tools_attested
 
 
 def test_unpinned_capture_stops_before_provider_and_records_actual_inventory(tmp_path, fake_launch):

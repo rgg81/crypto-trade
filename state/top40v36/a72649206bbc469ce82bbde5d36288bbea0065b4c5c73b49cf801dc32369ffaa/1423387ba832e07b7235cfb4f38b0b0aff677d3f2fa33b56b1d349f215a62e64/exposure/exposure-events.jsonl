@@ -1,0 +1,1 @@
+{"schema": "top40-v36-exposure-event-v1", "operation_id": "training:team-01:r1", "actor": "team-01/round-1", "purpose": "training_access", "period": {"end": "2024-07-08T00:00:00Z", "start": "2021-10-04T00:00:00Z"}, "source_evidence": "e018bfa359a4ec15a254e31d9d3f2ee5fbf3ec2844c84d98351ea0eb9ca43b14", "timestamp": "2026-11-29T22:44:07.240941+00:00"}

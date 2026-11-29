@@ -1,0 +1,67 @@
+{
+  "budget_seconds": 5400.0,
+  "credits": [],
+  "open": null,
+  "revision": 293,
+  "round": "research",
+  "schema": "top40-v9-clock-v4",
+  "segments": [
+    {
+      "cause": "rate_limit",
+      "charged_s": 7.106604525935836,
+      "credited_s": 21.38175468693953,
+      "deadline": 1795997668.8602364,
+      "ended": 1795992275.966841,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "0b90092b-6013-4f7d-a4c0-291ba67fdbc5",
+      "stall_s": 21.38175468693953,
+      "started": 1795992247.4784818,
+      "suspend_s": 0.0
+    },
+    {
+      "cause": "rate_limit",
+      "charged_s": 5.669438695651479,
+      "credited_s": 21.88672723795753,
+      "deadline": 1795997701.3088632,
+      "ended": 1795992314.0849063,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "7d491777-b7d9-4011-affa-c0ec4ce48c2a",
+      "stall_s": 21.88672723795753,
+      "started": 1795992286.5287404,
+      "suspend_s": 0.0
+    },
+    {
+      "cause": "rate_limit",
+      "charged_s": 5.855916859116405,
+      "credited_s": 21.309764503035694,
+      "deadline": 1795997743.1720414,
+      "ended": 1795992361.8040016,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "8892d68c-d406-42f3-8f22-086756b8a23f",
+      "stall_s": 21.309764503035694,
+      "started": 1795992334.6383202,
+      "suspend_s": 0.0
+    },
+    {
+      "cause": "rate_limit",
+      "charged_s": 5.937329644220881,
+      "credited_s": 22.04065239999909,
+      "deadline": 1795997795.750186,
+      "ended": 1795992420.3194757,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "c1626785-1d87-4a05-9f97-aed42e98c9d1",
+      "stall_s": 22.04065239999909,
+      "started": 1795992392.3414936,
+      "suspend_s": 0.0
+    }
+  ],
+  "team": "team-01"
+}

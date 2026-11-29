@@ -1,0 +1,1 @@
+{"cost_known":false,"cost_usd":0.0,"denials":[],"ended":1795992420.3194757,"events":6,"exit_code":0,"init_failures":["no system/init event was seen"],"init_ok":false,"is_error":true,"models_seen":[],"num_turns":0,"stall_seconds":22.04065239999909,"stalls":1,"started":1795992394.2961562,"subagent_types":[],"subtype":"error_result","tool_names":[],"usage":{}}
