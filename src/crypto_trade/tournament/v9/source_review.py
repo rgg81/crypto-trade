@@ -717,6 +717,12 @@ _MISSING = object()
 MAX_FOLD_CHARS = POLICY.review.max_fold_chars
 MAX_FOLD_BUDGET = POLICY.review.max_fold_budget
 MAX_SOURCE_CHARS = POLICY.review.max_source_chars  # 256 KB
+# Node-dense sources within the character cap must still review in bounded time; every pass iterates
+# the index, so cap the AST node count (adversarial nested containers / amplified f-strings).
+MAX_AST_NODES = 60_000
+# Each distinct imported name is a filesystem probe; bound the number of module lookups per review.
+MAX_DISK_LOOKUPS = 2_000
+_disk_lookups = 0
 
 # ``.datasets`` is a capability only on a module receiver (``sklearn.datasets``, ``sm.datasets``,
 # ``scipy.datasets``); ``self.datasets = {...}`` holding LightGBM Datasets is honest.
@@ -783,6 +789,11 @@ def _index(tree: ast.AST) -> tuple[tuple[ast.AST, ...], dict[int, ast.AST], tupl
         for child in ast.iter_child_nodes(node):
             parents[id(child)] = node
             nodes.append(child)
+        if len(nodes) > MAX_AST_NODES:
+            # A source within the character cap can still be node-dense (deeply nested containers,
+            # amplified f-strings). Every review pass iterates the index, so bound the node count to
+            # keep the review's work — and its latency — finite for adversarial input.
+            raise SourceReviewError("source structure exceeds the review node budget")
     return tuple(nodes), parents, tuple(imports)
 
 
@@ -1232,6 +1243,12 @@ def _module_kind(path: str) -> str | None:
     """``"package"``, ``"module"`` (a single-file, extension or built-in module), or ``None`` for
     anything else -- a class, a function, a constant, or nothing installed under that name."""
 
+    global _disk_lookups
+    _disk_lookups += 1
+    if _disk_lookups > MAX_DISK_LOOKUPS:
+        # Each distinct imported name is a filesystem probe; an adversarial source with thousands of
+        # distinct names must not turn the review into thousands of disk stats.
+        raise SourceReviewError("source exceeds the review module-lookup budget")
     parts = path.split(".")
     if parts[0] == "t9sdk":
         if len(parts) == 1:
@@ -2443,6 +2460,8 @@ def review(source: str, *, asset_names: frozenset[str], sdk_package="t9sdk") -> 
         _index.cache_clear()
         _package_dirs.cache_clear()
         _module_kind.cache_clear()
+        global _disk_lookups
+        _disk_lookups = 0
 
 
 def _review_tree(tree: ast.Module, asset_upper: frozenset[str]) -> list[Finding]:
