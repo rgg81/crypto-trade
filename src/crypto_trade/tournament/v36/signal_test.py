@@ -18,21 +18,11 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from scipy.stats import t as _t_dist
 
-try:
-    from scipy.stats import t as _t_dist
 
-    def _t_critical(df: int, alpha: float) -> float:
-        return float(_t_dist.ppf(1.0 - alpha, df))
-
-except Exception:  # scipy absent: conservative normal fallback (slightly wider than t for small df)
-    def _t_critical(df: int, alpha: float) -> float:
-        # two-sided normal quantile via the inverse error function approximation
-        from math import erfc, sqrt
-
-        # Acklam-style approximation is overkill; use a small lookup for common alpha and df>=3
-        z = {0.10: 1.6449, 0.05: 1.9600, 0.025: 2.2414, 0.01: 2.5758}.get(alpha, 1.96)
-        return float(z * sqrt(1.0 + 2.0 / max(df, 1)))
+def _t_critical(df: int, alpha: float) -> float:
+    return float(_t_dist.ppf(1.0 - alpha, df))
 
 
 def pooled_signal_test(
@@ -42,6 +32,7 @@ def pooled_signal_test(
     groups: int = 4,
     field_denominator: int = 12,
     alpha: float = 0.05,
+    min_annual_excess: float = 0.02,
 ) -> dict:
     """Grouped-mean t-test on the book's daily excess return over the basket, field-adjusted.
 
@@ -49,6 +40,11 @@ def pooled_signal_test(
     common mean of the block means. The per-comparison alpha is divided by the field denominator so
     the certification survives the multiplicity of the whole field (the same adjustment the V27
     holdout reliability gate used).
+
+    Certification requires BOTH statistical significance (lower bound > 0) AND economic materiality:
+    the annualized mean excess must reach ``min_annual_excess``. A tiny-but-consistent edge is
+    statistically real but economically negligible — the V27 "edge too small to be reliable" failure —
+    so it is not certified.
     """
 
     aligned = pd.concat([book_daily, basket_daily], axis=1).dropna()
@@ -77,15 +73,24 @@ def pooled_signal_test(
     critical = _t_critical(len(gm) - 1, individual_alpha)
     lower = mean - critical * se
     upper = mean + critical * se
-    if lower > 0:
+    annual_excess = mean * 365.0
+    reason = None
+    if lower > 0 and annual_excess >= min_annual_excess:
         verdict = "certified"
     elif upper < 0:
         verdict = "evidence against"
     else:
         verdict = "inconclusive"
+        if lower > 0 and annual_excess < min_annual_excess:
+            reason = (
+                f"statistically positive but annualized excess {annual_excess:.4f} is below the "
+                f"materiality floor {min_annual_excess:.4f}"
+            )
     return dict(
         verdict=verdict,
         mean_excess=mean,
+        annual_excess=annual_excess,
+        min_annual_excess=min_annual_excess,
         lower_bound=float(lower),
         upper_bound=float(upper),
         standard_error=se,
@@ -94,7 +99,7 @@ def pooled_signal_test(
         field_denominator=field_denominator,
         individual_alpha=individual_alpha,
         critical_value=critical,
-        reason=None,
+        reason=reason,
     )
 
 

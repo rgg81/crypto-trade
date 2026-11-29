@@ -89,18 +89,20 @@ def generalization_score(
 ) -> dict:
     """Rank a book by its worst regime, penalizing forward decay (improvement 2).
 
-    ``worst_regime_alpha`` is the minimum mean-alpha across the regimes the book was measured in —
+    ``worst_regime_sharpe`` is the minimum mean-Sharpe across the regimes the book was measured in —
     the weakest market condition. ``forward_decay`` is the drop from development to holdout Sharpe
-    (and onward to catch-up when present); a positive drop is overfitting and is penalized. The score
-    is in alpha units minus a Sharpe-unit penalty scaled by ``decay_weight``; the weight is a design
-    parameter to freeze, not a knob to tune per book.
+    (and onward to catch-up when present); a positive drop is overfitting and is penalized. Both terms
+    are in Sharpe units, so the penalty is commensurate with the worst-regime score. ``decay_weight``
+    is a design parameter to freeze, not a knob to tune per book.
     """
 
     if not regime_alphas:
+        worst_sharpe = float("-inf")
         worst_alpha = float("-inf")
         worst_regime = None
     else:
-        worst_regime = min(regime_alphas, key=lambda r: regime_alphas[r]["mean_alpha"])
+        worst_regime = min(regime_alphas, key=lambda r: regime_alphas[r]["mean_sharpe"])
+        worst_sharpe = float(regime_alphas[worst_regime]["mean_sharpe"])
         worst_alpha = float(regime_alphas[worst_regime]["mean_alpha"])
     decay_dev_hold = max(0.0, float(development_sharpe) - float(holdout_sharpe))
     decay_hold_catch = (
@@ -109,10 +111,13 @@ def generalization_score(
         else 0.0
     )
     forward_decay = decay_dev_hold + decay_hold_catch
-    score = worst_alpha - decay_weight * forward_decay
+    # Both terms are in Sharpe units: the worst-regime mean Sharpe minus a Sharpe-unit decay penalty.
+    # (Mixing return-scale alpha with Sharpe-scale decay let the penalty dominate any alpha.)
+    score = worst_sharpe - decay_weight * forward_decay
     return dict(
         score=float(score),
         worst_regime=worst_regime,
+        worst_regime_sharpe=worst_sharpe,
         worst_regime_alpha=worst_alpha,
         forward_decay=float(forward_decay),
         decay_dev_holdout=float(decay_dev_hold),
@@ -144,6 +149,7 @@ def rank_books(books: list, *, decay_weight: float = 0.5) -> list:
             r["worst_regime"] is None,
             -r["score"],
             r["forward_decay"],
+            -r["worst_regime_sharpe"],
         )
     )
     return scored

@@ -27,17 +27,24 @@ class OverfitBudget:
 
 
 def count_tunable_params(configuration: dict) -> int:
-    """Count numeric/bool degrees of freedom in a configuration (the overfitting surface)."""
+    """Count numeric/bool degrees of freedom, recursing into nested dicts and lists.
 
-    count = 0
-    for value in configuration.values():
+    A nested dict must not hide parameters from the cap — counting only top-level values let a team
+    put all its degrees of freedom one level down and bypass the budget.
+    """
+
+    def count(value) -> int:
         if isinstance(value, bool):
-            count += 1
-        elif isinstance(value, (int, float)):
-            count += 1
-        elif isinstance(value, (list, tuple)):
-            count += sum(1 for item in value if isinstance(item, (int, float, bool)))
-    return count
+            return 1
+        if isinstance(value, (int, float)):
+            return 1
+        if isinstance(value, dict):
+            return sum(count(item) for item in value.values())
+        if isinstance(value, (list, tuple)):
+            return sum(count(item) for item in value)
+        return 0
+
+    return count(configuration)
 
 
 def check_parameter_budget(configuration: dict, budget: OverfitBudget) -> dict:

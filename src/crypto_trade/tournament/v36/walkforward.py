@@ -24,6 +24,7 @@ def walk_forward_feedback(
     windows: list,
     budget: _regimes.RiskBudget,
     *,
+    visible_end,
     net_exposure: float = 0.0,
 ) -> dict:
     """Per-regime verdicts + alpha for the current book, to show the team during research.
@@ -31,8 +32,18 @@ def walk_forward_feedback(
     Returns the regime gate verdicts (crash preservation / rally participation / chop carry), the
     per-regime alpha over the basket, and a plain-language repair hint naming the worst regime. The
     team sees this while it can still change the book — the regime gate becomes a training signal.
+
+    ``visible_end`` is the research-visible boundary (the development end) and is REQUIRED. Only
+    windows fully at or before it are shown. This is fail-closed against the critical leak: showing a
+    team its holdout/catch-up regime performance while it can still tune would destroy the unseen
+    confirmation. Research feedback and the final gate use the same *frozen split*, but research only
+    ever sees the research-visible portion of it.
     """
 
+    if visible_end is None:
+        raise ValueError("walk-forward feedback requires the research-visible boundary (visible_end)")
+    visible_end = pd.Timestamp(visible_end)
+    windows = [w for w in windows if pd.Timestamp(w.end) <= visible_end]
     verdicts = _regimes.regime_gates(book_equity, basket_equity, windows, budget)
     metrics = _gen.per_regime_metrics(book_equity, basket_equity, windows)
     alpha_summary = _gen.regime_alpha_summary(metrics)

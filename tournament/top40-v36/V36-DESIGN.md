@@ -19,16 +19,22 @@ to the current lane book *during* research, and the team receives per-regime ver
 hint naming the worst regime. The regime gate becomes a training signal, not a final judge. The team
 must see its crash failure and repair it before the round closes.
 
-Design rule: the research feedback uses the SAME frozen windows as the final gate, so research and
-judgment agree. Feedback is informational during research; the final gate still decides eligibility.
+Design rule: research feedback uses the same *frozen split* as the final gate, but ONLY the
+research-visible portion (windows ending at or before the development end). `visible_end` is a required
+argument and the filter is fail-closed: a window that reaches into the holdout/catch-up is never shown
+during research. Showing a team its holdout regime performance while it can still tune would destroy
+the unseen confirmation — this is the critical leak the adversarial review caught. Feedback is
+informational during research; the final gate still decides eligibility on the full frozen split.
 
 ## Improvement 2 — generalization scoring
 
 Module: `v36/generalization.py` (`generalization_score`, `rank_books`). Rank by the worst-regime mean
 alpha minus a forward-decay penalty:
 
-    score = worst_regime_mean_alpha - decay_weight * max(0, devSharpe - holdSharpe [+ holdSharpe - catchSharpe])
+    score = worst_regime_mean_sharpe - decay_weight * max(0, devSharpe - holdSharpe [+ holdSharpe - catchSharpe])
 
+- Both terms are in Sharpe units (the adversarial review caught that mixing return-scale alpha with
+  Sharpe-scale decay let the penalty dominate any alpha, collapsing the ranking to "least decay").
 - `decay_weight` starting point 0.5 (freeze before the field).
 - Books with no regime evidence rank last. Ties break on smaller decay, then higher worst-regime alpha.
 - A book brilliant in one window and dead in the next must not outrank a modest-but-robust book.
@@ -45,9 +51,13 @@ does not switch to whichever family fit development.
 
 Module: `v36/signal_test.py`. A book is a *strategy* only if `pooled_signal_test` certifies it: the
 grouped-mean t-test lower bound of the daily excess return over the basket is > 0, with per-comparison
-alpha divided by the field denominator. Verdicts: certified / inconclusive / evidence against. Passing
-the account gates is necessary, not sufficient. The organizer runs this on each best book; a winner
-must be `certified`.
+alpha divided by the field denominator, AND the annualized mean excess reaches a materiality floor
+`min_annual_excess` (starting point 0.02 = 2%/yr). The floor closes the adversarial gap where a
+tiny-but-consistent edge was statistically "certified" yet economically negligible — the V27 "edge too
+small to be reliable" failure. Verdicts: certified / inconclusive / evidence against. Passing the
+account gates is necessary, not sufficient. The organizer runs this on each best book; a winner must be
+`certified`. scipy is a hard dependency (the earlier normal-lookup fallback mis-set the field-adjusted
+critical value and is removed).
 
 ## Improvement 5 — structural anti-overfitting
 

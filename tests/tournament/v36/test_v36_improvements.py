@@ -82,7 +82,7 @@ def test_walk_forward_feedback_names_failing_crash():
     book = _equity([0.001] * 30 + [-0.012] * 30 + [0.001] * 30)
     windows = _windows(basket)
     budget = regimes.RiskBudget(crash_max_drawdown=0.05, crash_worst_day=0.03)
-    feedback = walkforward.walk_forward_feedback(book, basket, windows, budget)
+    feedback = walkforward.walk_forward_feedback(book, basket, windows, budget, visible_end=basket.index[-1])
     assert "crash" in feedback["failing_regimes"]
     assert "Crash failure" in feedback["repair_hint"]
     assert not feedback["all_pass"]
@@ -93,9 +93,27 @@ def test_walk_forward_feedback_all_pass_hint():
     book = _equity([0.001] * 90)
     windows = _windows(basket)
     budget = regimes.RiskBudget()
-    feedback = walkforward.walk_forward_feedback(book, basket, windows, budget)
+    feedback = walkforward.walk_forward_feedback(book, basket, windows, budget, visible_end=basket.index[-1])
     rendered = walkforward.render_feedback(feedback)
     assert "Regime feedback" in rendered
+
+
+def test_walk_forward_never_leaks_holdout_windows():
+    # 120 days; research visible only through day 60. Windows beyond day 60 must not be shown.
+    basket = _equity([0.001] * 120)
+    book = _equity([0.002] * 120)
+    windows = _windows(basket)  # 30-day blocks -> 4 windows
+    visible_end = basket.index[59]
+    feedback = walkforward.walk_forward_feedback(book, basket, windows, regimes.RiskBudget(), visible_end=visible_end)
+    assert all(pd.Timestamp(w["end"]) <= visible_end for w in feedback["windows"])
+    assert len(feedback["windows"]) == 2  # only the first two 30-day blocks are research-visible
+
+
+def test_walk_forward_requires_visible_end():
+    basket = _equity([0.001] * 60)
+    book = _equity([0.001] * 60)
+    with pytest.raises(ValueError):
+        walkforward.walk_forward_feedback(book, basket, _windows(basket), regimes.RiskBudget(), visible_end=None)
 
 
 # --- improvement 4: pooled signal test ---
@@ -192,3 +210,50 @@ def test_diversity_check_rejects_monoculture():
 def test_family_assignment_is_fixed_and_deterministic():
     teams = [f"team-{i:02d}" for i in range(1, 13)]
     assert templates.assign_families(teams) == templates.assign_families(list(reversed(teams)))
+
+
+# --- adversarial regressions (the defects the review found) ---
+
+def test_generalization_score_uses_commensurate_sharpe_units():
+    # The old return-alpha vs Sharpe-decay mix let a no-decay tiny-alpha book beat a high-alpha book.
+    alphas = {"chop": dict(mean_alpha=0.02, worst_alpha=0.01, mean_sharpe=1.5, worst_sharpe=1.2, windows=3)}
+    r = generalization.generalization_score(development_sharpe=3.0, holdout_sharpe=1.0, regime_alphas=alphas)
+    assert "worst_regime_sharpe" in r
+    assert r["score"] == pytest.approx(1.5 - 0.5 * 2.0)  # Sharpe units, not return units
+
+
+def test_signal_test_rejects_economically_negligible_alpha():
+    rng = np.random.default_rng(0)
+    basket = pd.Series(rng.normal(0.0005, 0.01, 365))
+    book = basket + 0.00002  # ~0.73%/yr: statistically consistent, economically negligible
+    r = signal_test.pooled_signal_test(book, basket, field_denominator=1)
+    assert r["verdict"] == "inconclusive"
+    assert r["lower_bound"] > 0  # statistically positive...
+    assert "materiality" in r["reason"]  # ...but below the floor
+    assert not signal_test.certify(book, basket, field_denominator=1)
+
+
+def test_signal_test_materiality_floor_is_a_design_parameter():
+    rng = np.random.default_rng(0)
+    basket = pd.Series(rng.normal(0.0005, 0.01, 365))
+    book = basket + 0.00002
+    r = signal_test.pooled_signal_test(book, basket, field_denominator=1, min_annual_excess=0.0)
+    assert r["verdict"] == "certified"  # floor removed -> significance alone certifies
+
+
+def test_param_cap_counts_nested_dicts():
+    budget = anti_overfit.OverfitBudget(max_tunable_params=4)
+    nested = anti_overfit.check_parameter_budget({"params": {f"p{i}": i for i in range(10)}}, budget)
+    assert nested["tunable_params"] == 10
+    assert not nested["passed"]  # the nested-dict bypass is closed
+
+
+def test_family_declaration_must_match_assignment():
+    teams = [f"team-{i:02d}" for i in range(1, 13)]
+    assignment = templates.assign_families(teams)
+    team = teams[0]
+    assigned = assignment[team]
+    assert templates.check_family_declaration(team, assigned, assignment)["passed"]
+    other = next(f for f in templates.FAMILY_NAMES if f != assigned)
+    assert not templates.check_family_declaration(team, other, assignment)["passed"]
+    assert not templates.check_family_declaration(team, "not_a_family", assignment)["passed"]

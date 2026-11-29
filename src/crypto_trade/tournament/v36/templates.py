@@ -78,3 +78,23 @@ def diversity_check(assignment: dict, families: tuple = FAMILY_NAMES) -> dict:
     counts = family_counts(assignment)
     missing = [name for name in families if counts.get(name, 0) == 0]
     return dict(passed=not missing, counts=counts, missing_families=missing)
+
+
+def check_family_declaration(team: str, declared_family: str, assignment: dict) -> dict:
+    """A submission must declare its family and match the family assigned to its team.
+
+    Assignment alone does not prevent a team assigned 'carry' from submitting momentum. The submission
+    declares its mechanism family and it must equal the assigned family; switching to whichever family
+    happened to fit development is refused. (Whether the code truly implements the declared mechanism
+    is a semantic review the organizer performs — this is the structural gate.)
+    """
+
+    assigned = assignment.get(team)
+    failures = []
+    if assigned is None:
+        failures.append(f"{team} has no assigned family")
+    if declared_family not in FAMILY_NAMES:
+        failures.append(f"unknown family '{declared_family}'")
+    if assigned is not None and declared_family != assigned:
+        failures.append(f"{team} is assigned '{assigned}' but declared '{declared_family}'")
+    return dict(passed=not failures, assigned=assigned, declared=declared_family, failures=failures)
