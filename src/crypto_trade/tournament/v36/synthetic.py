@@ -80,7 +80,7 @@ def fixture_design(data_identity, symbols=None):
         refit_weeks=1,
     )
     design["evaluation"] = dict(
-        inference=dict(alpha=0.05, bootstrap_samples=200, block_days=3, seed=14),
+        inference=dict(alpha=0.05, bootstrap_samples=300, block_days=3, seed=14),
         thresholds=dict(
             minimum_mean_lower_bound=0.0,
             minimum_sharpe_lower_bound=0.0,
@@ -196,6 +196,8 @@ def fixture_design(data_identity, symbols=None):
         frozen_by="synthetic",
         calibration="synthetic fixture regime split",
     )
+    design["generalization"]["frozen_at"] = "2000-01-01T00:00:00Z"
+    design["generalization"]["frozen_by"] = "synthetic"
     return design
 
 
@@ -219,6 +221,8 @@ def rehearse(out, *, phase="development"):
     # Build synthetic design
     design = fixture_design(data_identity, symbols)
     design = validate_design(design)
+    design["generalization"]["frozen_at"] = "2000-01-01T00:00:00Z"
+    design["generalization"]["frozen_by"] = "synthetic"
     design["state"] = "frozen"  # Required for evaluate_numerical
 
     # Export synthetic kit
