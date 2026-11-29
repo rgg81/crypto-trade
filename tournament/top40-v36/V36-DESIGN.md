@@ -1,0 +1,94 @@
+# V36 design: building generic models
+
+Status: DRAFT for freeze. Implements the seven priorities from the V27 reflection
+(`tournament/top40-v16/NEXT-EDITION.md` §3). V27 proved the machinery measures generalization honestly
+and that rewarding development fit makes teams overfit development. V36 rewards and *trains*
+generalization during research. Every value below is a starting point to freeze before the field, never
+tuned to make a favourite book pass.
+
+## The problem being fixed
+
+V27: 7 books passed development gates; 5 went negative on the unseen holdout; the 2 that stayed
+positive (06, 08) were statistically indistinguishable from zero and decayed by catch-up. All seven
+were parameterizations of one momentum+carry mechanism. No book generalized.
+
+## Improvement 1 — walk-forward regime feedback during research
+
+Module: `v36/walkforward.py`. The frozen regime split (crash/rally/chop from the basket path) is applied
+to the current lane book *during* research, and the team receives per-regime verdicts + alpha + a repair
+hint naming the worst regime. The regime gate becomes a training signal, not a final judge. The team
+must see its crash failure and repair it before the round closes.
+
+Design rule: the research feedback uses the SAME frozen windows as the final gate, so research and
+judgment agree. Feedback is informational during research; the final gate still decides eligibility.
+
+## Improvement 2 — generalization scoring
+
+Module: `v36/generalization.py` (`generalization_score`, `rank_books`). Rank by the worst-regime mean
+alpha minus a forward-decay penalty:
+
+    score = worst_regime_mean_alpha - decay_weight * max(0, devSharpe - holdSharpe [+ holdSharpe - catchSharpe])
+
+- `decay_weight` starting point 0.5 (freeze before the field).
+- Books with no regime evidence rank last. Ties break on smaller decay, then higher worst-regime alpha.
+- A book brilliant in one window and dead in the next must not outrank a modest-but-robust book.
+
+## Improvement 3 — strategy-family diversity
+
+Module: `v36/templates.py`. Five economically distinct families: carry, mean_reversion, trend,
+vol_premium, neutral_relative_value. Balanced round-robin assignment fixed for the edition; the field
+must represent every mechanism (`diversity_check`). With 12 teams / 5 families each mechanism appears at
+least twice, so a crash that kills one family does not kill the field. A team refines its mechanism; it
+does not switch to whichever family fit development.
+
+## Improvement 4 — mandatory pooled signal test for certification
+
+Module: `v36/signal_test.py`. A book is a *strategy* only if `pooled_signal_test` certifies it: the
+grouped-mean t-test lower bound of the daily excess return over the basket is > 0, with per-comparison
+alpha divided by the field denominator. Verdicts: certified / inconclusive / evidence against. Passing
+the account gates is necessary, not sufficient. The organizer runs this on each best book; a winner
+must be `certified`.
+
+## Improvement 5 — structural anti-overfitting
+
+Module: `v36/anti_overfit.py`. Admission checks before a book is ranked:
+- `max_tunable_params` cap (starting point 8) on configuration degrees of freedom;
+- a registered `economic_prior` (name the mechanism, >=20 chars) and an `ablation` design
+  (`removes`, `prediction`);
+- a confirming ablation: removing the mechanism must reduce the effect to <=
+  `min_ablation_effect_fraction` (starting point 0.5) of the main effect, proving the mechanism pays.
+
+## Improvement 6 — per-regime alpha versus the basket
+
+Module: `v36/generalization.py` (`per_regime_metrics`, `regime_alpha_summary`). Judge what the book adds
+over holding the market in each regime (alpha = book_return - basket_return), not rally-inflated absolute
+Sharpe. Report worst-window and mean alpha per regime so one bad window is visible. Every report prints
+the regime table side by side, never a blended Sharpe.
+
+## Improvement 7 — robustness-first research clock
+
+Design (research_budget). Rebalance the active clock away from re-fitting development toward
+out-of-sample robustness. Starting allocation of the per-round active budget:
+- <= 40% developing/iterating the candidate on the training/development fold;
+- >= 40% on robustness: walk-forward regime folds, doubled-cost runs, and the declared falsifier;
+- <= 20% on the optional host engine replay / signal test.
+
+The host enforces a minimum robustness spend before a round can close with a candidate: a book with no
+out-of-sample fold evidence is returned for more robustness work, not accepted. The exact split and the
+minimum are frozen before the field. The intent: the hour is spent proving the book survives, not
+polishing the number that fit the visible window.
+
+## What stays from V27
+
+The regime split + risk budget (replacing hard neutrality), the mandatory round-end measurement (every
+round produces a scored book), the shared-data repository (read by generation id, no per-edition copies),
+the blind-start isolation, and the freeze-before-feedback discipline. V36 adds the generalization
+training signal and the certification bar on top.
+
+## Launch-prep still required (not done here)
+
+- Calibrate the crash drawdown/worst-day budget and rally-capture fraction on the actual basket windows;
+  freeze the risk budget, decay_weight, overfit budget, and clock split before the field.
+- Wire walk-forward feedback into the research loop and the robustness-minimum into round closure.
+- Build the five family templates as participant strategy files; run the organizer signal test on the
+  best books; qualify V36's own identities/routes. None of this is launch authority yet.
