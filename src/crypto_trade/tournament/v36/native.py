@@ -699,6 +699,10 @@ class ResearchCoordinator(Lifecycle):
         )
 
     def _prompt(self, role, held, resumed):
+        from . import templates
+
+        teams = [a["team"] for a in self.service.design["roster"]["assignments"]]
+        family = templates.assign_families(teams).get(self.team, "")
         return (
             role_prompt(role, self.policy, self.service.number)
             + (
@@ -708,6 +712,11 @@ class ResearchCoordinator(Lifecycle):
             )
             + "Your assigned economic question: "
             + RESEARCH_SCOPES[self.team]
+            + " Your assigned strategy family is '"
+            + family
+            + "'. Every configuration you simulate or evaluate MUST declare \"family\": \""
+            + family
+            + "\" and implement that mechanism; a submission declaring another family is refused."
         )
 
     def _credit(self, team, clock, segment):
@@ -936,8 +945,33 @@ class ResearchCoordinator(Lifecycle):
             self._close_round(spec.team)
         if state["status"] == "no_completed_main":
             state["stopping_reason"] = "deadline_without_completed_qualified_candidate"
+        state["robustness_clock"] = self._robustness_clock(spec.team, self.service.number)
         atomic_json(self.service.root / "sessions" / (spec.team + ".json"), state)
         return state
+
+    def _robustness_clock(self, team, number):
+        # V36 improvement 7: robustness-first clock. A round must spend at least the declared
+        # robustness fraction of its measurement work out-of-sample (evaluate replays) rather than
+        # fitting development (training simulate replays). Replay counts are the spend proxy the
+        # ledger retains; the fraction is recorded so a round that only fit development is visible.
+        ledger = self.service.organizer.ledger
+        with ledger.transaction() as db:
+            robustness_replays = db.execute(
+                "SELECT COUNT(*) FROM ticket_replays WHERE team=? AND round=?", (team, number)
+            ).fetchone()[0]
+        development_replays = len(
+            list((self.service.root / "simulations" / team).glob("*.json"))
+        ) if (self.service.root / "simulations" / team).exists() else 0
+        total = robustness_replays + development_replays
+        fraction = (robustness_replays / total) if total else 0.0
+        minimum = self.service.design["generalization"]["clock_split"]["robustness_min_fraction"]
+        return dict(
+            robustness_replays=robustness_replays,
+            development_replays=development_replays,
+            robustness_fraction=fraction,
+            robustness_min_fraction=minimum,
+            robustness_minimum_met=fraction >= minimum,
+        )
 
     def _close_round(self, team):
         """Close the round, terminating work the deadline interrupted.

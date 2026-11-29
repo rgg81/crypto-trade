@@ -180,6 +180,14 @@ class OrganizerService:
         configuration = json.loads(
             json.dumps(validate_configuration(configuration), allow_nan=False)
         )
+        # V36 improvement 5: structural anti-overfitting admission. Cap the tunable degrees of freedom
+        # before the book is measured, so a team cannot fit development by adding parameters.
+        from . import anti_overfit
+
+        budget = anti_overfit.OverfitBudget(**self.design["generalization"]["overfit_budget"])
+        param = anti_overfit.check_parameter_budget(configuration, budget)
+        if not param["passed"]:
+            raise ValueError(f"submission exceeds the anti-overfit budget: {param['reason']}")
         _, path = snapshot_bundle(
             source, private_root(self.root / "bundles", synthetic=self.synthetic), configuration
         )
@@ -205,6 +213,22 @@ class OrganizerService:
             source_identity=source_id,
             configuration_identity=digest(configuration),
         )
+
+    def _check_family(self, team, configuration):
+        # V36 improvement 6: economically distinct families, enforced not just assigned. A submission
+        # must declare its mechanism family and match the family assigned to its team, so a team
+        # cannot switch to whichever family happened to fit development.
+        from . import templates
+
+        teams = [a["team"] for a in self.design["roster"]["assignments"]]
+        assignment = templates.assign_families(teams)
+        declared = configuration.get("family")
+        check = templates.check_family_declaration(team, declared, assignment)
+        if not check["passed"]:
+            raise ValueError(
+                "submission family does not match the assigned mechanism: "
+                + "; ".join(check["failures"])
+            )
 
     def _identity(self, team, bundle):
         return digest(
@@ -379,6 +403,7 @@ class OrganizerService:
         """
         self._current()
         self.ledger.check_active(team, number)
+        self._check_family(team, configuration)
         bundle = self._snapshot(source, configuration)
         key = self._simulation_key(bundle)
         relative = f"simulations/{team}/{key}.json"
@@ -590,12 +615,13 @@ class OrganizerService:
                 )
         if type(robustness) is not list or len(robustness) != 4:
             raise ValueError("freeze four material parameter variants before the main replay")
+        self._check_family(team, configuration)
         main = self._snapshot(source, configuration)
         receipt = self.root / "simulations" / team / (self._simulation_key(main) + ".json")
         if not receipt.exists():
             raise ValueError(
                 "this exact source and configuration has never been replayed on the training "
-                "window. Run `t15 simulate` on it first. A submission is not a measurement, and "
+                "window. Run `t14 simulate` on it first. A submission is not a measurement, and "
                 "the host will not judge a candidate it has never executed."
             )
         binding = self._binding(main)
