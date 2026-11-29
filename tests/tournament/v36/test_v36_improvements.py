@@ -273,3 +273,38 @@ def test_family_declaration_must_match_assignment():
     other = next(f for f in templates.FAMILY_NAMES if f != assigned)
     assert not templates.check_family_declaration(team, other, assignment)["passed"]
     assert not templates.check_family_declaration(team, "not_a_family", assignment)["passed"]
+
+def test_final_evaluation_certifies_and_ranks():
+    from crypto_trade.tournament.v36 import final_evaluation, design as D
+    rng = np.random.default_rng(7)
+    idx = pd.date_range("2024-01-01", periods=365, freq="D")
+    basket_daily = pd.Series(rng.normal(0.0005, 0.01, 365), index=idx)
+    basket = (1 + basket_daily).cumprod()
+    robust = (1 + (basket_daily + 0.001)).cumprod()  # consistent material excess
+    design = D.draft_design()
+    design["roster"]["field_denominator"] = 12
+    ev = final_evaluation.evaluate_book(
+        robust, basket, _windows(basket), design,
+        development_sharpe=1.5, holdout_sharpe=1.4,
+    )
+    assert ev["certified"]
+    ranked = final_evaluation.rank_field({"team-01": ev})
+    assert ranked[0]["team"] == "team-01" and ranked[0]["certified"]
+
+
+def test_final_evaluation_uncertified_book_cannot_win():
+    from crypto_trade.tournament.v36 import final_evaluation, design as D
+    rng = np.random.default_rng(8)
+    idx = pd.date_range("2024-01-01", periods=365, freq="D")
+    basket_daily = pd.Series(rng.normal(0.0005, 0.01, 365), index=idx)
+    basket = (1 + basket_daily).cumprod()
+    negligible = (1 + (basket_daily + 0.00002)).cumprod()  # below materiality floor
+    design = D.draft_design()
+    design["roster"]["field_denominator"] = 12
+    ev = final_evaluation.evaluate_book(
+        negligible, basket, _windows(basket), design,
+        development_sharpe=3.0, holdout_sharpe=3.0,  # dev-brilliant, no decay...
+    )
+    assert not ev["certified"]  # ...but no material edge -> not a strategy
+    ranked = final_evaluation.rank_field({"team-01": ev})
+    assert not ranked[0]["certified"]
