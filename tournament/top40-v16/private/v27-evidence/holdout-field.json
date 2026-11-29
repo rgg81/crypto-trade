@@ -1,0 +1,322 @@
+[
+  {
+    "beta": 0.02763530095226626,
+    "configuration": {
+      "carry_days": 105,
+      "carry_weight": -0.25,
+      "gross_smoothing": 0.7,
+      "invvol_power": 0.5,
+      "longer_hours": 920,
+      "lookback_hours": 720,
+      "market_tilt": 0.2,
+      "max_gross": 0.8,
+      "momentum_hours": 168,
+      "per_side": 7,
+      "positions": 14,
+      "rank_buffer": 4,
+      "short_weight": 0.5,
+      "stop_multiple": 4.0,
+      "vol_adjust_momentum": true,
+      "vol_lookback_days": 28,
+      "vol_target": 0.06
+    },
+    "days": 364,
+    "development": 1.3510478253282032,
+    "drawdown": 0.08500190045105827,
+    "failures": [
+      "holdout",
+      "holdout_concentration",
+      "cost-2.0: holdout",
+      "cost-2.0: holdout_concentration"
+    ],
+    "full_path_sharpe": 1.2533612585645608,
+    "invalid_reason": null,
+    "passed": true,
+    "phase_gates": [
+      "net_sharpe",
+      "grouped_mean_reliability",
+      "mean_reliability",
+      "sharpe_reliability"
+    ],
+    "report_dir": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v27/state/top40v27/f8f1c21faf18f654d0db775bd1073f39cf3354884b207feea92a55f7c4aa0aab/f69ab519f3d67132bfd2990189f36795add12c6f4caad617b65c4841beb9f863/simple/team-01-r3",
+    "return_": -0.01700538843273436,
+    "round": 3,
+    "sharpe": -0.20898748170683482,
+    "status": "failed",
+    "team": "team-01",
+    "verdict": "passing"
+  },
+  {
+    "beta": -4.100312249453856e-05,
+    "configuration": {
+      "beta_window_hours": 1440,
+      "funding_days": 30,
+      "funding_tilt": 0.25,
+      "lookback_hours": 5040,
+      "max_gross": 0.6,
+      "momentum_hours": 840,
+      "per_side": 12,
+      "positions": 12,
+      "regime_ma_hours": 4800,
+      "regime_scale": 0.5,
+      "stop_multiple": 3.0,
+      "vol_target": 0.11,
+      "vol_window_hours": 336
+    },
+    "days": 364,
+    "development": 1.6262135081948197,
+    "drawdown": 0.07543988687429548,
+    "failures": [
+      "holdout",
+      "holdout_concentration",
+      "cost-2.0: holdout",
+      "cost-2.0: holdout_concentration"
+    ],
+    "full_path_sharpe": 1.3054584132858433,
+    "invalid_reason": null,
+    "passed": true,
+    "phase_gates": [
+      "net_sharpe",
+      "grouped_mean_reliability",
+      "mean_reliability",
+      "sharpe_reliability"
+    ],
+    "report_dir": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v27/state/top40v27/f8f1c21faf18f654d0db775bd1073f39cf3354884b207feea92a55f7c4aa0aab/f69ab519f3d67132bfd2990189f36795add12c6f4caad617b65c4841beb9f863/simple/team-02-r2",
+    "return_": -0.014106937476724868,
+    "round": 2,
+    "sharpe": -0.25512243082334796,
+    "status": "failed",
+    "team": "team-02",
+    "verdict": "passing"
+  },
+  {
+    "beta": -0.015507515087142655,
+    "configuration": {
+      "funding_days": 30,
+      "hysteresis": 4,
+      "max_gross": 0.4,
+      "max_weight": 0.14,
+      "positions": 9,
+      "rebalance_days": 7,
+      "residual_beta": true,
+      "residual_vol": true,
+      "risk_days": 60,
+      "stop_multiple": 3.0,
+      "vol_target": 0.12
+    },
+    "days": 364,
+    "development": 1.504895882132616,
+    "drawdown": 0.11597772518434957,
+    "failures": [
+      "holdout",
+      "holdout_concentration",
+      "cost-2.0: holdout",
+      "cost-2.0: holdout_concentration"
+    ],
+    "full_path_sharpe": 0.995727390207279,
+    "invalid_reason": null,
+    "passed": true,
+    "phase_gates": [
+      "net_sharpe",
+      "grouped_mean_reliability",
+      "mean_reliability",
+      "sharpe_reliability"
+    ],
+    "report_dir": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v27/state/top40v27/f8f1c21faf18f654d0db775bd1073f39cf3354884b207feea92a55f7c4aa0aab/f69ab519f3d67132bfd2990189f36795add12c6f4caad617b65c4841beb9f863/simple/team-03-r2",
+    "return_": -0.028741774819621924,
+    "round": 2,
+    "sharpe": -0.41478317241132806,
+    "status": "failed",
+    "team": "team-03",
+    "verdict": "passing"
+  },
+  {
+    "beta": 0.0009804282858700973,
+    "configuration": {
+      "baseline_hours": 4320,
+      "max_gross": 0.9,
+      "min_history_fraction": 0.8,
+      "min_names": 15,
+      "net_bias": 0.0,
+      "per_side": 10,
+      "positions": 20,
+      "rank_buffer": 3,
+      "recent_hours": 672,
+      "require_full_baseline": true,
+      "signal_weights": {
+        "am_res": 1.0,
+        "rel": 1.0
+      },
+      "stop_horizon_days": 7.0,
+      "stop_multiple": 2.0,
+      "vol_target": 0.06
+    },
+    "days": 364,
+    "development": 0.8085947433477602,
+    "drawdown": 0.062095132256470675,
+    "failures": [
+      "full_account_safety",
+      "holdout",
+      "holdout_concentration",
+      "underwater_duration",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: holdout_concentration",
+      "cost-2.0: underwater_duration"
+    ],
+    "full_path_sharpe": 1.1776451091566942,
+    "invalid_reason": null,
+    "passed": true,
+    "phase_gates": [
+      "net_sharpe",
+      "grouped_mean_reliability",
+      "mean_reliability",
+      "sharpe_reliability"
+    ],
+    "report_dir": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v27/state/top40v27/f8f1c21faf18f654d0db775bd1073f39cf3354884b207feea92a55f7c4aa0aab/f69ab519f3d67132bfd2990189f36795add12c6f4caad617b65c4841beb9f863/simple/team-05-r2",
+    "return_": -0.049588838929948365,
+    "round": 2,
+    "sharpe": -1.6015816542785781,
+    "status": "failed",
+    "team": "team-05",
+    "verdict": "passing"
+  },
+  {
+    "beta": 0.01742779399247486,
+    "configuration": {
+      "flow_hours": 336,
+      "leg_tilt": 0.2,
+      "lookback_hours": 672,
+      "max_gross": 0.9,
+      "per_side": 8,
+      "positions": 8,
+      "stop_multiple": 1.75,
+      "vol_target": 0.13
+    },
+    "days": 364,
+    "development": 3.9010358895332384,
+    "drawdown": 0.06849529356817274,
+    "failures": [
+      "holdout",
+      "holdout_concentration",
+      "cost-2.0: holdout",
+      "cost-2.0: holdout_concentration"
+    ],
+    "full_path_sharpe": 1.9777874270026368,
+    "invalid_reason": null,
+    "passed": true,
+    "phase_gates": [
+      "net_sharpe",
+      "grouped_mean_reliability",
+      "mean_reliability",
+      "sharpe_reliability"
+    ],
+    "report_dir": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v27/state/top40v27/f8f1c21faf18f654d0db775bd1073f39cf3354884b207feea92a55f7c4aa0aab/f69ab519f3d67132bfd2990189f36795add12c6f4caad617b65c4841beb9f863/simple/team-06-r2",
+    "return_": 0.023671357699522444,
+    "round": 2,
+    "sharpe": 0.45019634593491037,
+    "status": "failed",
+    "team": "team-06",
+    "verdict": "passing"
+  },
+  {
+    "beta": -0.018781925974586763,
+    "configuration": {
+      "beta_hours": 336,
+      "flow_hours": 336,
+      "flow_weight": 1.25,
+      "gross_multiplier": 1.75,
+      "max_beta_weight": 0.1,
+      "max_gross": 1.0,
+      "max_symbol_weight": 0.025,
+      "min_names": 12,
+      "momentum_weight": 1.0,
+      "positions": 32,
+      "score_sign": 1.0,
+      "select_names": 32,
+      "signal_hours": 672,
+      "stop_multiple": 8.0,
+      "vol_hours": 168,
+      "vol_target": 0.04,
+      "winsor_quantile": 0.9
+    },
+    "days": 364,
+    "development": 3.3415750412730296,
+    "drawdown": 0.11499831713403785,
+    "failures": [
+      "holdout",
+      "holdout_concentration",
+      "cost-2.0: carried_account_drawdown",
+      "cost-2.0: drawdown",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: holdout_concentration"
+    ],
+    "full_path_sharpe": 1.858695970607845,
+    "invalid_reason": null,
+    "passed": true,
+    "phase_gates": [
+      "net_sharpe",
+      "grouped_mean_reliability",
+      "mean_reliability",
+      "sharpe_reliability"
+    ],
+    "report_dir": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v27/state/top40v27/f8f1c21faf18f654d0db775bd1073f39cf3354884b207feea92a55f7c4aa0aab/f69ab519f3d67132bfd2990189f36795add12c6f4caad617b65c4841beb9f863/simple/team-07-r2",
+    "return_": -0.03577174755270729,
+    "round": 2,
+    "sharpe": -0.494018356555398,
+    "status": "failed",
+    "team": "team-07",
+    "verdict": "passing"
+  },
+  {
+    "beta": -0.04396941572796273,
+    "configuration": {
+      "basis_weight": 0.5,
+      "funding_days": 84,
+      "funding_estimator": "median",
+      "funding_windows": [
+        56,
+        84
+      ],
+      "lookback_hours": 2040,
+      "max_abs_weight": 0.15,
+      "max_gross": 0.8,
+      "max_stop": 0.3,
+      "min_stop": 0.02,
+      "mom_weight": 0.125,
+      "momentum_days": 28,
+      "momentum_hours": 672,
+      "per_side": 8,
+      "positions": 16,
+      "stop_multiple": 3.0,
+      "vol_hours": 168,
+      "vol_target": 0.15
+    },
+    "days": 364,
+    "development": 1.4528623599934747,
+    "drawdown": 0.06331186246174947,
+    "failures": [
+      "holdout",
+      "holdout_concentration",
+      "cost-2.0: holdout",
+      "cost-2.0: holdout_concentration"
+    ],
+    "full_path_sharpe": 1.6129825931476194,
+    "invalid_reason": null,
+    "passed": true,
+    "phase_gates": [
+      "net_sharpe",
+      "grouped_mean_reliability",
+      "mean_reliability",
+      "sharpe_reliability"
+    ],
+    "report_dir": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v27/state/top40v27/f8f1c21faf18f654d0db775bd1073f39cf3354884b207feea92a55f7c4aa0aab/f69ab519f3d67132bfd2990189f36795add12c6f4caad617b65c4841beb9f863/simple/team-08-r2",
+    "return_": 0.02089493656583219,
+    "round": 2,
+    "sharpe": 0.3331692675506263,
+    "status": "failed",
+    "team": "team-08",
+    "verdict": "passing"
+  }
+]

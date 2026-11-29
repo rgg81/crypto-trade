@@ -1,0 +1,14 @@
+{
+  "team-06": {
+    "net_sharpe": -0.4483611815472588,
+    "net_return": -0.011463061170193356,
+    "maximum_hourly_drawdown": 0.06086517716528994,
+    "days": 120
+  },
+  "team-08": {
+    "net_sharpe": 0.043766537808034994,
+    "net_return": 0.0002406198132378634,
+    "maximum_hourly_drawdown": 0.04281449256436243,
+    "days": 120
+  }
+}
