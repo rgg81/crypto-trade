@@ -64,7 +64,7 @@ def draft_design():
         roster=dict(
             mode="sequential",
             fresh_conversations=True,
-            field_denominator=10,
+            field_denominator=12,
             assignments=[
                 dict(
                     team=f"team-{i:02d}",
@@ -73,7 +73,7 @@ def draft_design():
                     reasoning_effort="max",
                     transport="codex",
                 )
-                for i in range(1, 11)
+                for i in range(1, 13)
             ],
         ),
         research_budget=dict(
@@ -95,6 +95,16 @@ def draft_design():
         evidence_policy=None,
         calibration=None,
         regimes=None,
+        generalization=dict(
+            schema="top40-v36-generalization-v1",
+            decay_weight=0.5,
+            signal_test=dict(groups=4, alpha=0.05, min_annual_excess=0.02),
+            overfit_budget=dict(max_tunable_params=8, min_ablation_effect_fraction=0.5),
+            clock_split=dict(develop_max_fraction=0.40, robustness_min_fraction=0.40, replay_max_fraction=0.20),
+            families=["carry", "mean_reversion", "trend", "vol_premium", "neutral_relative_value"],
+            frozen_at=None,
+            frozen_by=None,
+        ),
     )
 
 
@@ -174,6 +184,48 @@ def _validate_regimes(value, *, frozen):
     for name in ("frozen_at", "frozen_by", "calibration"):
         if not isinstance(value[name], str) or not value[name]:
             raise ValueError(f"regimes {name} must be a nonempty string")
+
+
+def _validate_generalization(value, *, frozen):
+    _keys(
+        value,
+        {"schema", "decay_weight", "signal_test", "overfit_budget", "clock_split", "families", "frozen_at", "frozen_by"},
+        "generalization",
+    )
+    if value["schema"] != "top40-v36-generalization-v1":
+        raise ValueError("generalization schema must be top40-v36-generalization-v1")
+    _number(value["decay_weight"], "decay_weight")
+    if not 0.0 <= value["decay_weight"] <= 2.0:
+        raise ValueError("decay_weight must be within [0, 2]")
+    _keys(value["signal_test"], {"groups", "alpha", "min_annual_excess"}, "signal_test")
+    _integer(value["signal_test"]["groups"], "signal_test groups", minimum=2)
+    _number(value["signal_test"]["alpha"], "signal_test alpha")
+    _number(value["signal_test"]["min_annual_excess"], "min_annual_excess")
+    if value["signal_test"]["min_annual_excess"] < 0:
+        raise ValueError("min_annual_excess must be non-negative")
+    _keys(value["overfit_budget"], {"max_tunable_params", "min_ablation_effect_fraction"}, "overfit_budget")
+    _integer(value["overfit_budget"]["max_tunable_params"], "max_tunable_params")
+    _number(value["overfit_budget"]["min_ablation_effect_fraction"], "min_ablation_effect_fraction")
+    _keys(
+        value["clock_split"],
+        {"develop_max_fraction", "robustness_min_fraction", "replay_max_fraction"},
+        "clock_split",
+    )
+    cs = value["clock_split"]
+    for name in cs:
+        _number(cs[name], name)
+        if not 0.0 <= cs[name] <= 1.0:
+            raise ValueError("clock split fractions must be within [0, 1]")
+    if cs["develop_max_fraction"] + cs["replay_max_fraction"] > 1.0:
+        raise ValueError("develop + replay caps cannot exceed the whole clock")
+    if cs["robustness_min_fraction"] > 1.0 - cs["replay_max_fraction"]:
+        raise ValueError("robustness minimum must fit alongside the replay cap")
+    if not isinstance(value["families"], list) or len(value["families"]) < 2:
+        raise ValueError("at least two economically distinct strategy families are required")
+    if len(value["families"]) != len(set(value["families"])):
+        raise ValueError("strategy families must be distinct")
+    if frozen and (value["frozen_at"] is None or value["frozen_by"] is None):
+        raise ValueError("freeze the generalization criteria with provenance before feedback")
 
 
 def validate_design(value, *, require_frozen=False):
@@ -259,6 +311,7 @@ def validate_design(value, *, require_frozen=False):
         if value["calibration"] != value["evidence_policy"]["calibration"]:
             raise ValueError("economic and numerical rules must bind the same calibration")
     _validate_regimes(value["regimes"], frozen=frozen)
+    _validate_generalization(value["generalization"], frozen=frozen)
     calendar = value["calendar"]
     if calendar is not None:
         _keys(
