@@ -402,7 +402,11 @@ class OrganizerService:
         ``evaluate`` refuses a candidate that has no receipt.
         """
         self._current()
-        self.ledger.check_active(team, number)
+        # The mandatory round-end host measurement runs after the round's clock is exhausted/closed;
+        # it is a host replay of the lane bytes, not participant research, so it skips the active-clock
+        # check (the time and replay-count refusals below are already bypassed for mandatory).
+        if not mandatory:
+            self.ledger.check_active(team, number)
         self._check_family(team, configuration)
         bundle = self._snapshot(source, configuration)
         key = self._simulation_key(bundle)

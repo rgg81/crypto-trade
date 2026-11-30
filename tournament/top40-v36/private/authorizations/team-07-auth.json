@@ -14,9 +14,9 @@
     "start_v14_research_round_2",
     "start_v14_research_round_3"
   ],
-  "granted_at": "2026-11-30T06:29:23Z",
-  "release": "10eead015e902e5061806df95b9ad8bcde8cab3ae7aefdb405b51c3be8786269",
+  "granted_at": "2026-11-30T09:23:43Z",
+  "release": "3fd25140dc7ef68df0db3f26616550648b8186559ede26480b7ef14101bea7c7",
   "schema": "top40-v36-authorization-v1",
-  "sha256": "5481264cf03e0ac083544398f8878ac038a8e3425ecfef07e77962dd42bbae0f",
+  "sha256": "dfad2c01446cb73e3179c85522aeec83d2d44784dbf0118605e1bba9f5575863",
   "team": "team-07"
 }
