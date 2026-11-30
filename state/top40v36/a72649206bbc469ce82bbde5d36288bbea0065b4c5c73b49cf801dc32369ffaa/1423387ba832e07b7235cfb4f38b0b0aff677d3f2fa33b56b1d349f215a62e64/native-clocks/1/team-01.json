@@ -2,7 +2,7 @@
   "budget_seconds": 5400.0,
   "credits": [],
   "open": null,
-  "revision": 293,
+  "revision": 295,
   "round": "research",
   "schema": "top40-v9-clock-v4",
   "segments": [
@@ -60,6 +60,20 @@
       "segment_id": "c1626785-1d87-4a05-9f97-aed42e98c9d1",
       "stall_s": 22.04065239999909,
       "started": 1795992392.3414936,
+      "suspend_s": 0.0
+    },
+    {
+      "cause": "",
+      "charged_s": 0.16342544555664062,
+      "credited_s": 0.0,
+      "deadline": 1795997836.3344882,
+      "ended": 1795992461.0672033,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "79fd75e8-b907-4e4d-9500-cfc5164a16f6",
+      "stall_s": 0.0,
+      "started": 1795992460.9037778,
       "suspend_s": 0.0
     }
   ],

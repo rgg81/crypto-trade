@@ -933,7 +933,11 @@ class ResearchCoordinator(Lifecycle):
         # "the host measures whatever is in the lane when the round ends"; this makes it true
         # regardless of researcher behavior or provider flakiness. The outer evaluation re-scores
         # the measured book for eligibility.
-        if state["status"] == "no_completed_main":
+        if state["status"] in (
+            "no_completed_main",
+            "organizer_recovery_required",
+            "retry_limit_reached",
+        ):
             measured = self._measure_lane_entry(spec)
             if measured is not None:
                 state = measured
