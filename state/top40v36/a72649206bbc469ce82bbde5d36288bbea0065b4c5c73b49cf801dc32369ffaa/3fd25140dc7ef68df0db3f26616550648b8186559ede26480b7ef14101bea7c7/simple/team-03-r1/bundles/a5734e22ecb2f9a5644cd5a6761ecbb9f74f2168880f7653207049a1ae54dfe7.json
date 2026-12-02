@@ -1,0 +1,1 @@
+{"configuration":{"family":"trend","funding_window_days":8,"horizons":[168,336,672],"lookback_hours":840,"max_gross":0.8,"momentum_hours":672,"per_side":8,"short_funding_tilt":0.25,"stop_multiple":3.0,"vol_target":0.05},"source":"ffcb38311b7522119d9949a3dc9a9c56a3354ceef79b89405291ca8140369bbe"}

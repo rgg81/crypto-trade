@@ -19,7 +19,7 @@
       "start": "2021-10-04T00:00:00Z"
     }
   },
-  "calibration": "db6171c06f036f11023f45b937d09f3d05c50a5c5eae87b78dca1c45b1752aaf",
+  "calibration": "eb7b7b565263b104bbd7420494ee9cae4b5ea95a2f12800d6cd14ec1fa63195d",
   "data": {
     "coverage": {
       "end": "2026-11-24T00:00:00Z",
@@ -348,7 +348,7 @@
         "stage": "training"
       }
     ],
-    "calibration": "db6171c06f036f11023f45b937d09f3d05c50a5c5eae87b78dca1c45b1752aaf",
+    "calibration": "eb7b7b565263b104bbd7420494ee9cae4b5ea95a2f12800d6cd14ec1fa63195d",
     "cost_multipliers": [
       1,
       2
@@ -447,8 +447,8 @@
       "vol_premium",
       "neutral_relative_value"
     ],
-    "frozen_at": "2026-11-29T22:26:57Z",
-    "frozen_by": "Roberto (V36 design approval; launch-prep authority 2026-11-29)",
+    "frozen_at": "2026-12-02T21:18:20Z",
+    "frozen_by": "Roberto (V36 design approval; glm-5.3 field switch 2026-11-30)",
     "overfit_budget": {
       "max_tunable_params": 8,
       "min_ablation_effect_fraction": 0.5
@@ -500,56 +500,56 @@
   "roster": {
     "assignments": [
       {
-        "model": "deepseek-v4.1-flash-1017",
+        "model": "glm-5.3",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-01",
         "transport": "codex"
       },
       {
-        "model": "deepseek-v4.1-flash-1017",
+        "model": "glm-5.3",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-02",
         "transport": "codex"
       },
       {
-        "model": "deepseek-v4.1-flash-1017",
+        "model": "glm-5.3",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-03",
         "transport": "codex"
       },
       {
-        "model": "deepseek-v4.1-flash-1017",
+        "model": "glm-5.3",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-04",
         "transport": "codex"
       },
       {
-        "model": "qwen4-max",
+        "model": "glm-5.3",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-05",
         "transport": "codex"
       },
       {
-        "model": "qwen4-max",
+        "model": "glm-5.3",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-06",
         "transport": "codex"
       },
       {
-        "model": "qwen4-max",
+        "model": "glm-5.3",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-07",
         "transport": "codex"
       },
       {
-        "model": "qwen4-max",
+        "model": "glm-5.3",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-08",

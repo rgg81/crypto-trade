@@ -1,0 +1,25 @@
+{
+  "budget_seconds": 5400.0,
+  "credits": [],
+  "open": null,
+  "revision": 130,
+  "round": "research",
+  "schema": "top40-v9-clock-v4",
+  "segments": [
+    {
+      "cause": "rate_limit",
+      "charged_s": 12.109310874482617,
+      "credited_s": 44.49543928191997,
+      "deadline": 1796073353.3725803,
+      "ended": 1796067965.4818912,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "8e295f50-ee82-4418-b832-b4c250c742ae",
+      "stall_s": 44.49543928191997,
+      "started": 1796067908.877141,
+      "suspend_s": 0.0
+    }
+  ],
+  "team": "team-12"
+}

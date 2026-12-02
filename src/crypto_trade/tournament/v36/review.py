@@ -159,7 +159,7 @@ def _provider_child(root, policy, deadline, maximum_output):
 
             supplied = (
                 deepseek_credentials
-                if policy.edition == "top40-v36" and policy.agents.model.startswith("deepseek-")
+                if policy.edition == "top40-v36"
                 else host_credentials
             )
             text, receipt = provider_review(

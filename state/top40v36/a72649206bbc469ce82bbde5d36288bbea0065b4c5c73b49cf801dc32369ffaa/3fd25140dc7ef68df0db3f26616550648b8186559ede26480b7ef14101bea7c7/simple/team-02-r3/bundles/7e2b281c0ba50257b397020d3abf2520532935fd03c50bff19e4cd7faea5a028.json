@@ -1,0 +1,1 @@
+{"configuration":{"family":"mean_reversion","fund_days":10,"lookback_hours":552,"max_gross":1.0,"min_fund_obs":6,"min_names":16,"momentum_buckets":4,"momentum_hours":336,"per_side":8,"positions":16,"stop_multiple":6.0,"vol_hours":168,"vol_target":0.08},"source":"fb11cab535bcb6174f8a55d6c405cbdad9082465d66d8213d9de4628e6ed0381"}

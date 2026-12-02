@@ -1,0 +1,1 @@
+{"configuration":{"family":"carry","funding_days":21,"max_gross":0.9,"momentum_hours":672,"per_side":6,"positions":12,"rank_bucket":12,"rank_buckets":[10,11,12,13],"stop_multiple":3.0,"trend_hours":672,"trend_penalty":0.03,"vol_hours":672,"vol_target":0.1},"source":"5c281eb29b955f3ffbffd60eef6c115c5fc476505499b7bed59c9ff8e8f1a06f"}

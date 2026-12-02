@@ -1,0 +1,1 @@
+{"interpretation":"A provider call that never returned left its reservation pending. No usage was recorded, so the bound was released instead of charged to the team; the reserved amount remains visible here.","released":[{"request":"d9822e6f96ca503441e2924959552167","reserved":51361}],"round":2,"schema":"top40-v36-close-release-v1","team":"team-08"}

@@ -62,7 +62,8 @@ FAMILIES = (
 
 BY_KEY = {family.key: family for family in FAMILIES}
 BY_MODEL = {family.model: family for family in FAMILIES}
-DEFAULT = FAMILIES[0]
+# The field runs one family for all twelve teams; the reviewer identity follows DEFAULT.
+DEFAULT = BY_KEY["glm"]
 
 
 def family(key):
