@@ -447,8 +447,8 @@
       "vol_premium",
       "neutral_relative_value"
     ],
-    "frozen_at": "2026-12-02T21:18:20Z",
-    "frozen_by": "Roberto (V36 design approval; glm-5.3 field switch 2026-11-30)",
+    "frozen_at": "2026-12-03T10:41:13Z",
+    "frozen_by": "Roberto (V36 design approval; glm-5.3 field switch 2026-11-30; z-ai/glm-5.3-flash via NVIDIA field switch 2026-12-03)",
     "overfit_budget": {
       "max_tunable_params": 8,
       "min_ablation_effect_fraction": 0.5
@@ -500,85 +500,85 @@
   "roster": {
     "assignments": [
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-01",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-02",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-03",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-04",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-05",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-06",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-07",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-08",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-09",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-10",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-11",
         "transport": "codex"
       },
       {
-        "model": "glm-5.3",
-        "provider": "alibaba",
+        "model": "z-ai/glm-5.3-flash",
+        "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-12",
         "transport": "codex"

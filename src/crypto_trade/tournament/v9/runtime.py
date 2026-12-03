@@ -1616,10 +1616,25 @@ def launch(
             from crypto_trade.tournament.v36.deepseek import ResponsesAdapter as V36Adapter
             from crypto_trade.tournament.v36.deepseek import credentials as v36_credentials
 
-            provider_options = dict(
-                wire_adapter=V36Adapter(v36_models.for_model(policy.agents.model)),
-                credentials=v36_credentials,
-            )
+            family = v36_models.for_model(policy.agents.model)
+            if family.provider == "nvidia":
+                # The NVIDIA host serves chat-completions only; see v36/nvidia_chat.py.
+                from crypto_trade.tournament.v36.nvidia_chat import (
+                    NvidiaChatAdapter as V36NvidiaAdapter,
+                )
+                from crypto_trade.tournament.v36.nvidia_chat import (
+                    credentials as v36_nvidia_credentials,
+                )
+
+                provider_options = dict(
+                    wire_adapter=V36NvidiaAdapter(family),
+                    credentials=v36_nvidia_credentials,
+                )
+            else:
+                provider_options = dict(
+                    wire_adapter=V36Adapter(family),
+                    credentials=v36_credentials,
+                )
         elif policy.edition == "top40-v27":
             from crypto_trade.tournament.v27 import models as v27_models
             from crypto_trade.tournament.v27.deepseek import ResponsesAdapter as V27Adapter

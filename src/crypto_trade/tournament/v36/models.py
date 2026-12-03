@@ -1,17 +1,22 @@
-"""The V36 model families, as served by the Alibaba token-plan gateway.
+"""The V36 model families and the gateways that serve them.
 
 V14 ran a single model per edition, and the adapter, the prompt, the relay and the review path all
-read one global `MODEL`. V36 compares three families inside one edition, so the family a team runs
+read one global `MODEL`. V36 compares families inside one edition, so the family a team runs
 must travel with the team. This module is the single place that says what each family is.
 
-Probed against the live gateway on 2026-11-20 with the Responses wire format:
+The Alibaba token-plan gateway (Responses wire, probed 2026-11-20):
 
     deepseek-v4.1-flash-1017   reasoning in `content` items, `summary` empty
     qwen4-max                  reasoning in `content` items, `summary` empty
     glm-5.3                    reasoning in `summary`, `content` null
 
-All three accept `reasoning: {"effort": "max"}` and return a Responses object. The shape difference
-is why the adapter must not assume one place to find a model's reasoning.
+The NVIDIA NIM gateway (chat-completions wire, probed 2026-12-02; `/v1/responses` is 404 at
+the path level on that host, so it is served by v36/nvidia_chat.py instead):
+
+    z-ai/glm-5.3-flash         reasoning as `reasoning_content` deltas, `reasoning_effort:
+                               "max"` accepted, usage requires include_usage stream option
+
+The shape difference is why the adapter must not assume one place to find a model's reasoning.
 """
 
 from __future__ import annotations
@@ -28,10 +33,13 @@ class Family:
     revision: str
     reasoning_in: str  # "content" or "summary"
     teams: int
+    provider: str = "alibaba"  # selects the gateway and the wire adapter
 
     def __post_init__(self):
         if self.reasoning_in not in ("content", "summary"):
             raise ValueError("a model family must declare where its reasoning is returned")
+        if self.provider not in ("alibaba", "nvidia"):
+            raise ValueError("a model family must declare a served gateway")
         if self.teams < 1:
             raise ValueError("a family must be assigned at least one team")
 
@@ -58,12 +66,21 @@ FAMILIES = (
         reasoning_in="summary",
         teams=4,
     ),
+    Family(
+        key="zai",
+        model="z-ai/glm-5.3-flash",
+        revision="GLM-5.3-Flash",
+        # Unused on the chat-completions wire: reasoning arrives as reasoning_content deltas.
+        reasoning_in="summary",
+        teams=12,
+        provider="nvidia",
+    ),
 )
 
 BY_KEY = {family.key: family for family in FAMILIES}
 BY_MODEL = {family.model: family for family in FAMILIES}
 # The field runs one family for all twelve teams; the reviewer identity follows DEFAULT.
-DEFAULT = BY_KEY["glm"]
+DEFAULT = BY_KEY["zai"]
 
 
 def family(key):
@@ -81,11 +98,13 @@ def for_model(model):
 
 
 def roster_assignments():
-    """Twelve teams, four per family, in a fixed order so the field is reproducible.
+    """A draft assignment in a fixed order so the field is reproducible.
 
-    Team numbering is deliberately interleaved by family block: teams 01-04 DeepSeek, 05-08 Qwen,
-    09-12 GLM. A model family that fails for an operational reason takes a contiguous block with
-    it, which is easier to see in the record than a scrambled assignment.
+    Team numbering is deliberately interleaved by family block in family order: the first
+    four teams DeepSeek, the next four Qwen, the next four GLM, the last twelve z-ai. A model
+    family that fails for an operational reason takes a contiguous block with it, which is
+    easier to see in the record than a scrambled assignment. The live field pins its explicit
+    roster in design.json; this helper only drafts.
     """
     assignments = []
     index = 1
@@ -94,7 +113,7 @@ def roster_assignments():
             assignments.append(
                 dict(
                     team=f"team-{index:02d}",
-                    provider="alibaba",
+                    provider=family.provider,
                     model=family.model,
                     reasoning_effort="max",
                     transport="codex",

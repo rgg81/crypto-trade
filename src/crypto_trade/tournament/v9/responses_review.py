@@ -59,15 +59,23 @@ def review(
         "https://api.openai.com/v1/responses",
         "https://chatgpt.com/backend-api/codex/responses",
     }
+    wire_adapter = None
     if policy.edition == "top40-v36":
         from crypto_trade.tournament.v36 import models as v36_models
         from crypto_trade.tournament.v36.deepseek import ENDPOINT as V36_ENDPOINT
 
         try:
-            v36_models.for_model(policy.agents.model)
+            family = v36_models.for_model(policy.agents.model)
         except ValueError:
             raise ValueError("V36 reviewer must name one of the edition's model families") from None
-        approved.add(V36_ENDPOINT)
+        if family.provider == "nvidia":
+            # The reviewer runs the field's chat-completions family on the same gateway.
+            from crypto_trade.tournament.v36.nvidia_chat import NvidiaChatAdapter
+
+            wire_adapter = NvidiaChatAdapter(family)
+            approved.add(wire_adapter.endpoint)
+        else:
+            approved.add(V36_ENDPOINT)
     elif policy.edition == "top40-v27":
         from crypto_trade.tournament.v27 import models as v27_models
         from crypto_trade.tournament.v27.deepseek import ENDPOINT as V27_ENDPOINT
@@ -96,18 +104,24 @@ def review(
         raise ReviewError("review provider origin is not approved")
     result = None
     try:
+        wire_body = wire_adapter.request(body) if wire_adapter is not None else body
         with client_factory(trust_env=False, timeout=timeout) as client:
             with client.stream(
                 "POST",
                 auth.endpoint,
-                json=body,
+                json=wire_body,
                 headers={"Content-Type": "application/json", **auth.headers},
             ) as response:
                 if response.status_code != 200:
                     raise ReviewError(f"review provider returned HTTP {response.status_code}")
                 result = None
                 total = 0
-                for line in response.iter_lines():
+                lines = (
+                    wire_adapter.lines(response)
+                    if wire_adapter is not None
+                    else response.iter_lines()
+                )
+                for line in lines:
                     total += len(line)
                     if total > 32 * 1024 * 1024:
                         raise ReviewError("review response exceeded its bound")
@@ -186,7 +200,9 @@ def review(
     if not texts:
         raise ReviewError("review returned no text")
     return "\n".join(texts), {
-        "transport": "responses-api",
+        "transport": (
+            "chat-completions-responses-adapter" if wire_adapter is not None else "responses-api"
+        ),
         "model": policy.agents.model,
         "effort": policy.agents.organizer_effort,
         "tools": [],

@@ -157,11 +157,20 @@ def _provider_child(root, policy, deadline, maximum_output):
             from crypto_trade.tournament.v36.deepseek import credentials as deepseek_credentials
             from crypto_trade.tournament.v9.model_relay import host_credentials
 
-            supplied = (
-                deepseek_credentials
-                if policy.edition == "top40-v36"
-                else host_credentials
-            )
+            if policy.edition == "top40-v36":
+                from crypto_trade.tournament.v36 import models as v36_models
+
+                if v36_models.for_model(policy.agents.model).provider == "nvidia":
+                    # The reviewer runs the same family as the field, on the same gateway.
+                    from crypto_trade.tournament.v36.nvidia_chat import (
+                        credentials as nvidia_credentials,
+                    )
+
+                    supplied = nvidia_credentials
+                else:
+                    supplied = deepseek_credentials
+            else:
+                supplied = host_credentials
             text, receipt = provider_review(
                 request["prompt"],
                 policy=policy,

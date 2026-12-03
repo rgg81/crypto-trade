@@ -28,7 +28,7 @@ fi
 export PYTHONDONTWRITEBYTECODE=1
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-export ALIBABA_API_KEY=$(cat /mnt/c/Users/rober/alibaba-cloud.txt | tr -d '\r\n')
+export NVIDIA_API_KEY=$(cat /home/roberto/.nvidia_api_key | tr -d '\r\n')
 
 echo "=== TOURNAMENT START $(date -u +%Y-%m-%dT%H:%M:%SZ) release=$(basename "$RELEASE")" | tee -a "$LOG"
 
