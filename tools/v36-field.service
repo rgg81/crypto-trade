@@ -1,0 +1,16 @@
+[Unit]
+Description=V36 blind tournament field supervisor (release c7c64581)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v36
+Environment=V36_PREFLIGHT_BUDGET=86400
+ExecStart=/usr/bin/bash tools/supervise_v36_field.sh state/top40v36/0d592d0c5b411221ffd8425273f84d7213e30c2df0a258dbdd058d9f5b825181/c7c64581881d25384fed1025b8e0f93b410d977fdf5e24d7badc4b2606288763
+StandardOutput=append:/home/roberto/.hermes/cache/scratch/tournament-v36-relaunch.log
+StandardError=append:/home/roberto/.hermes/cache/scratch/tournament-v36-relaunch.log
+Restart=always
+RestartSec=300
+
+[Install]
+WantedBy=default.target
