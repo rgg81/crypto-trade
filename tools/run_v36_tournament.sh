@@ -77,6 +77,69 @@ PYEOF
 
 FAILED_ROUNDS=()
 
+# The 2026-12-03 collapse: a ~30-minute gateway outage made every round's first turn fail (the
+# relay wraps upstream failures as 503 to codex), each round closed organizer_recovery_required in
+# ~50 seconds, and the runner cascaded through 33 empty rounds. Two guards, proven against that
+# failure: a gateway preflight before every round (never spend a round into a dead gateway), and a
+# fast-close breaker (a round that closes in under 5 minutes on a recovery state is never a
+# research outcome — stop the field instead of walking it into the same wall).
+PREFLIGHT_WAIT="${V36_PREFLIGHT_WAIT:-300}"
+PREFLIGHT_BUDGET="${V36_PREFLIGHT_BUDGET:-7200}"
+
+gateway_wait() {
+  waited=0
+  until taskset -c 18 .venv/bin/python tools/v36_gateway_probe.py; do
+    if [ "$waited" -ge "$PREFLIGHT_BUDGET" ]; then
+      printf '===== GATEWAY DOWN for %ss — STOPPING THE FIELD (probe: tools/v36_gateway_probe.py) =====\n' \
+        "$waited" | tee -a "$LOG"
+      exit 1
+    fi
+    printf '===== gateway probe failed — waiting %ss (%ss of %ss spent) %s =====\n' \
+      "$PREFLIGHT_WAIT" "$waited" "$PREFLIGHT_BUDGET" "$(date -u +%H:%M:%SZ)" | tee -a "$LOG"
+    sleep "$PREFLIGHT_WAIT"
+    waited=$((waited + PREFLIGHT_WAIT))
+  done
+}
+
+round_verdict() {
+  # $1 = per-round capture file, $2 = team. Prints "close_status measured" parsed from the round's
+  # own records (the runner's old exit-code-based measured flag reported measured=1 for empty
+  # lanes; the JSON is the truth). The coordinator prints pretty-printed JSON blocks, so this
+  # sweeps balanced objects rather than trusting lines.
+  taskset -c 18 .venv/bin/python - "$1" "$2" <<'PYEOF'
+import json, sys
+capture, team = sys.argv[1], sys.argv[2]
+status, measured = "unknown", ""
+decoder = json.JSONDecoder()
+try:
+    text = open(capture, encoding="utf-8", errors="replace").read()
+except OSError:
+    text = ""
+index = 0
+while True:
+    start = text.find("{", index)
+    if start < 0:
+        break
+    try:
+        record, end = decoder.raw_decode(text, start)
+    except ValueError:
+        index = start + 1
+        continue
+    index = end
+    if not isinstance(record, dict):
+        continue
+    if record.get("team") == team and "measured" in record:
+        value = record.get("measured")
+        measured = {True: "1", False: "0"}.get(value, str(value))
+    for value in record.values():
+        if isinstance(value, dict) and value.get("status") in (
+            "organizer_recovery_required", "retry_limit_reached", "closed", "completed",
+        ):
+            status = value["status"]
+print(f"{status} {measured or '0'}")
+PYEOF
+}
+
 for index in $(seq -w "$FIRST" "$LAST"); do
   team="team-$index"
   auth="tournament/top40-v36/private/authorizations/$team-auth.json"
@@ -85,6 +148,7 @@ for index in $(seq -w "$FIRST" "$LAST"); do
       printf '===== %s ROUND %s ALREADY CLOSED — skipping =====\n' "$team" "$number" | tee -a "$LOG"
       continue
     fi
+    gateway_wait
     prep="$(taskset -c 18 .venv/bin/python tools/v36_prepare_round.py "$RELEASE" "$team" "$number" 2>&1)"
     prep_status=$?
     printf '%s\n' "$prep" | grep -viE "$FILTER" | tee -a "$LOG"
@@ -94,10 +158,13 @@ for index in $(seq -w "$FIRST" "$LAST"); do
       continue
     fi
     stage_before="$(latest_stage)"
+    round_started=$(date -u +%s)
+    round_capture="${TMPDIR:-/tmp}/top40v36-round-$team-$number.json"
+    : > "$round_capture"
     printf '===== %s ROUND %s START %s =====\n' "$team" "$number" "$(date -u +%H:%M:%SZ)" | tee -a "$LOG"
     timeout -k 30 "$ROUND_WALL" taskset -c 18 .venv/bin/python $RESEARCH_ENTRY run-research \
         "$RELEASE" --authorization "$auth" --team "$team" --round "$number" 2>&1 \
-        | grep -viE "$FILTER" | tee -a "$LOG"
+        | grep -viE "$FILTER" | tee "$round_capture" | tee -a "$LOG"
     status=${PIPESTATUS[0]}
     stage_after="$(latest_stage)"
     measured=0
@@ -116,7 +183,17 @@ for index in $(seq -w "$FIRST" "$LAST"); do
       if [ "$status" -ne 0 ]; then
         printf '===== %s ROUND %s CLOSED DESPITE EXIT %s =====\n' "$team" "$number" "$status" | tee -a "$LOG"
       fi
-      printf '===== %s ROUND %s DONE (measured=%s) %s =====\n' "$team" "$number" "$measured" "$(date -u +%H:%M:%SZ)" | tee -a "$LOG"
+      verdict="$(round_verdict "$round_capture" "$team")"
+      close_status="${verdict%% *}"
+      round_seconds=$(( $(date -u +%s) - round_started ))
+      if [ "$round_seconds" -lt 300 ] && [ "$close_status" != "unknown" ] \
+         && [ "$close_status" != "closed" ] && [ "$close_status" != "completed" ]; then
+        printf '===== FAST-CLOSE BREAKER: %s ROUND %s closed in %ss with %s — STOPPING THE FIELD =====\n' \
+          "$team" "$number" "$round_seconds" "$close_status" | tee -a "$LOG"
+        exit 1
+      fi
+      printf '===== %s ROUND %s DONE (measured=%s, close=%s) %s =====\n' \
+        "$team" "$number" "${verdict##* }" "$close_status" "$(date -u +%H:%M:%SZ)" | tee -a "$LOG"
       continue
     fi
     printf '===== %s ROUND %s FAILED (exit %s, round open) — continuing with the field =====\n' \
