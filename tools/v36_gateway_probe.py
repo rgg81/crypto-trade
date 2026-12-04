@@ -1,11 +1,14 @@
-"""Probe the V36 field's model gateway with one real streaming completion.
+"""Probe the V36 field's model gateway with real streaming completions.
 
-The 2026-12-03 field collapse: a ~30-minute gateway outage made every round's first turn fail
-(the relay wraps upstream failures as 503, codex retries five times, the round closes in ~50
-seconds), and the runner cascaded through 33 rounds of empty lanes. This probe is the runner's
-preflight: one minimal chat-completions request against the same endpoint, model and key the
-field uses, asserting the stream actually starts and echoes the exact model id. Exit 0 means
-"healthy enough to spend a round on"; anything else names the reason on stderr and exits 1.
+The 2026-12-03 field collapse: a window in which every round's first turn failed (the relay wraps
+upstream failures as 503, codex retries five times, the round closes in ~50 seconds), and the
+runner cascaded through 33 rounds of empty lanes. This probe is the runner's preflight: minimal
+chat-completions requests against the same endpoint, model and key the field uses, asserting the
+stream actually starts and echoes the exact model id. Roberto's standing instruction is to retry
+repeatedly rather than treat the gateway as down, so one probe invocation makes up to
+ATTEMPTS tries (short pause between them) and only reports failure when all of them fail. Exit 0
+means "healthy enough to spend a round on"; anything else names the last reason on stderr and
+exits 1.
 """
 
 from __future__ import annotations
@@ -13,11 +16,14 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions"
 MODEL = "z-ai/glm-5.3-flash"
 TIMEOUT = 45.0
+ATTEMPTS = 3
+PAUSE_SECONDS = 5.0
 
 
 def _key():
@@ -32,6 +38,45 @@ def _key():
     return key
 
 
+def _attempt(client, headers, body) -> int:
+    """One streaming attempt. Returns 0 (healthy) or 1 (failed; the reason is on stderr)."""
+    with client.stream("POST", ENDPOINT, json=body, headers=headers) as response:
+        if response.status_code != 200:
+            print(
+                f"gateway probe: HTTP {response.status_code} from the model gateway",
+                file=sys.stderr,
+            )
+            return 1
+        saw_model = None
+        # Small chunks: the gateway streams tiny SSE deltas and httpx's line iterator
+        # otherwise waits for a full buffer (a healthy gateway times out that way).
+        buffer = b""
+        for piece in response.iter_bytes(chunk_size=64):
+            buffer += piece
+            while b"\n" in buffer:
+                line, buffer = buffer.split(b"\n", 1)
+                text = line.decode("utf-8", "replace").strip()
+                if not text.startswith("data:"):
+                    continue
+                payload = text[5:].strip()
+                if not payload or payload == "[DONE]":
+                    continue
+                chunk = json.loads(payload)
+                if chunk.get("error"):
+                    print("gateway probe: stream reported an upstream error", file=sys.stderr)
+                    return 1
+                saw_model = chunk.get("model", saw_model)
+            if saw_model is not None:
+                break
+    if saw_model != MODEL:
+        print(
+            f"gateway probe: gateway answered with model {saw_model!r}, expected {MODEL!r}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def main() -> int:
     import httpx
 
@@ -42,51 +87,30 @@ def main() -> int:
         stream=True,
         stream_options=dict(include_usage=True),
     )
+    headers = {"Authorization": f"Bearer {_key()}", "Content-Type": "application/json"}
+    last_error = "no attempt was made"
     try:
         with httpx.Client(trust_env=False, timeout=TIMEOUT) as client:
-            with client.stream(
-                "POST",
-                ENDPOINT,
-                json=body,
-                headers={"Authorization": f"Bearer {_key()}", "Content-Type": "application/json"},
-            ) as response:
-                if response.status_code != 200:
+            for attempt in range(1, ATTEMPTS + 1):
+                try:
+                    if _attempt(client, headers, body) == 0:
+                        if attempt > 1:
+                            print(f"gateway probe: healthy on attempt {attempt}", file=sys.stderr)
+                        return 0
+                except Exception as error:
+                    # Any transport failure is exactly what this exists to catch.
+                    last_error = f"{type(error).__name__}: {error}"
                     print(
-                        f"gateway probe: HTTP {response.status_code} from the model gateway",
+                        f"gateway probe: attempt {attempt}/{ATTEMPTS} failed: {last_error}",
                         file=sys.stderr,
                     )
-                    return 1
-                saw_model = None
-                # Small chunks: the gateway streams tiny SSE deltas and httpx's line iterator
-                # otherwise waits for a full buffer (a healthy gateway times out that way).
-                buffer = b""
-                for piece in response.iter_bytes(chunk_size=64):
-                    buffer += piece
-                    while b"\n" in buffer:
-                        line, buffer = buffer.split(b"\n", 1)
-                        text = line.decode("utf-8", "replace").strip()
-                        if not text.startswith("data:"):
-                            continue
-                        payload = text[5:].strip()
-                        if not payload or payload == "[DONE]":
-                            continue
-                        chunk = json.loads(payload)
-                        if chunk.get("error"):
-                            print("gateway probe: stream reported an upstream error", file=sys.stderr)
-                            return 1
-                        saw_model = chunk.get("model", saw_model)
-                    if saw_model is not None:
-                        break
-        if saw_model != MODEL:
-            print(
-                f"gateway probe: gateway answered with model {saw_model!r}, expected {MODEL!r}",
-                file=sys.stderr,
-            )
-            return 1
-    except Exception as error:  # any transport failure is exactly what this exists to catch
-        print(f"gateway probe: {type(error).__name__}: {error}", file=sys.stderr)
-        return 1
-    return 0
+                if attempt < ATTEMPTS:
+                    time.sleep(PAUSE_SECONDS)
+    except Exception as error:
+        last_error = f"{type(error).__name__}: {error}"
+        print(f"gateway probe: {last_error}", file=sys.stderr)
+    print(f"gateway probe: all {ATTEMPTS} attempts failed ({last_error})", file=sys.stderr)
+    return 1
 
 
 if __name__ == "__main__":

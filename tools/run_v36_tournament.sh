@@ -83,7 +83,7 @@ FAILED_ROUNDS=()
 # failure: a gateway preflight before every round (never spend a round into a dead gateway), and a
 # fast-close breaker (a round that closes in under 5 minutes on a recovery state is never a
 # research outcome — stop the field instead of walking it into the same wall).
-PREFLIGHT_WAIT="${V36_PREFLIGHT_WAIT:-300}"
+PREFLIGHT_WAIT="${V36_PREFLIGHT_WAIT:-60}"
 PREFLIGHT_BUDGET="${V36_PREFLIGHT_BUDGET:-7200}"
 
 gateway_wait() {
