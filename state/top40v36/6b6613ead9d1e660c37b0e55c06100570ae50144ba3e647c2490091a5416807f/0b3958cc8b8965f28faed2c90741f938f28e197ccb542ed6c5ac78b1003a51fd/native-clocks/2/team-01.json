@@ -1,0 +1,33 @@
+{
+  "budget_seconds": 5400.0,
+  "credits": [],
+  "open": {
+    "boot_id": "dedfc591-3028-48a6-af42-3a1ac785b225",
+    "exhausted_at": null,
+    "heartbeat": 1796307774.4324,
+    "segment_id": "1bb6e746-ae84-437e-b9cf-d418961fe821",
+    "stall_s": 0.0,
+    "started": 1796307739.4249878,
+    "suspend_s": 0.0
+  },
+  "revision": 3514,
+  "round": "research",
+  "schema": "top40-v9-clock-v4",
+  "segments": [
+    {
+      "cause": "",
+      "charged_s": 1145.491149187088,
+      "credited_s": 0.0,
+      "deadline": 1796311983.6240811,
+      "ended": 1796307729.1152303,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "9d33e481-fcee-4c04-b370-da44fe2acfd7",
+      "stall_s": 0.0,
+      "started": 1796306583.6240811,
+      "suspend_s": 0.0
+    }
+  ],
+  "team": "team-01"
+}

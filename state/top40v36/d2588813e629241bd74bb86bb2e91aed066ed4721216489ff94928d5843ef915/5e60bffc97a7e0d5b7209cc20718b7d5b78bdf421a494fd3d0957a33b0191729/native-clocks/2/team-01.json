@@ -1,0 +1,81 @@
+{
+  "budget_seconds": 5400.0,
+  "credits": [],
+  "open": null,
+  "revision": 14620,
+  "round": "research",
+  "schema": "top40-v9-clock-v4",
+  "segments": [
+    {
+      "cause": "",
+      "charged_s": 44.65786409378052,
+      "credited_s": 0.0,
+      "deadline": 1796326284.3778133,
+      "ended": 1796320929.0356774,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "71821ee1-3ce0-4cc7-973c-29ad3bd3a92d",
+      "stall_s": 0.0,
+      "started": 1796320884.3778133,
+      "suspend_s": 0.0
+    },
+    {
+      "cause": "suspend",
+      "charged_s": 4957.092348814011,
+      "credited_s": 2.8561205863952637,
+      "deadline": 1796326297.5711877,
+      "ended": 1796325899.3214006,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "1af9d98b-2d96-443c-beeb-f26aa4649df9",
+      "stall_s": 0.0,
+      "started": 1796320939.3729312,
+      "suspend_s": 2.8561205863952637
+    },
+    {
+      "cause": "",
+      "charged_s": 226.2465832233429,
+      "credited_s": 0.0,
+      "deadline": 1796326298.0578048,
+      "ended": 1796326126.054601,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "637ef295-6966-4847-af7c-91ac11d9705c",
+      "stall_s": 0.0,
+      "started": 1796325899.8080177,
+      "suspend_s": 0.0
+    },
+    {
+      "cause": "",
+      "charged_s": 107.89297103881836,
+      "credited_s": 0.0,
+      "deadline": 1796326298.3299363,
+      "ended": 1796326234.2197034,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.0,
+      "segment_id": "746ca018-da0e-4acb-9ac9-d0e9273c9e62",
+      "stall_s": 0.0,
+      "started": 1796326126.3267324,
+      "suspend_s": 0.0
+    },
+    {
+      "cause": "",
+      "charged_s": 64.11023283004761,
+      "credited_s": 0.0,
+      "deadline": 1796326298.5661054,
+      "ended": 1796326299.0327232,
+      "grace_excess_s": 0.0,
+      "grace_incident": false,
+      "overrun_s": 0.4666178226470947,
+      "segment_id": "54288b3f-00e8-48d5-b6c5-24844cf87560",
+      "stall_s": 0.0,
+      "started": 1796326234.4558725,
+      "suspend_s": 0.0
+    }
+  ],
+  "team": "team-01"
+}

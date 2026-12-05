@@ -1,0 +1,22 @@
+{
+  "actions": [
+    "qualify_v14_calibration_team-12",
+    "qualify_v14_data_team-12",
+    "qualify_v14_independent_review_team-12",
+    "qualify_v14_paper_route_team-12",
+    "qualify_v14_provider_team-12",
+    "qualify_v14_review_team-12",
+    "qualify_v14_software_team-12",
+    "recover_v14_original_operation",
+    "run_v14_research_team-12",
+    "start_v14_research",
+    "start_v14_research_round_1",
+    "start_v14_research_round_2",
+    "start_v14_research_round_3"
+  ],
+  "granted_at": "2026-12-03T12:25:03Z",
+  "release": "0b3958cc8b8965f28faed2c90741f938f28e197ccb542ed6c5ac78b1003a51fd",
+  "schema": "top40-v36-authorization-v1",
+  "sha256": "4817faef9e85039ff7ff5280c03b93c5293663a4082fa9425618fa2d2b124f9c",
+  "team": "team-12"
+}

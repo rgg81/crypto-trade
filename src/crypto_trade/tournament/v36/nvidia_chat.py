@@ -18,6 +18,10 @@ Probed against the live gateway on 2026-12-02:
                             NVIDIA flat `{"type": "function", "name": ...}` form are both
                             accepted; tool calls stream as `delta.tool_calls[i]` with
                             id/function.name/function.arguments fragments
+Probed 2026-12-05:
+    mistralai/mistral-large-4-1t-a52b   same `delta.reasoning_content` reasoning shape, but
+                            `reasoning_effort` is rejected with HTTP 400 — the family flag
+                            `wire_reasoning_effort` omits the field for it
 """
 
 from __future__ import annotations
@@ -187,11 +191,15 @@ class NvidiaChatAdapter:
         wire = dict(
             model=self.family.model,
             messages=messages,
-            reasoning_effort="max",
             max_tokens=body.get("max_output_tokens", 32768),
             stream=True,
             stream_options=dict(include_usage=True),
         )
+        if self.family.wire_reasoning_effort:
+            # Some NVIDIA-hosted families answer HTTP 400 to this field (probed 2026-12-05
+            # with mistral-large-4-1t-a52b); their reasoning still streams as
+            # delta.reasoning_content, so the field is simply omitted for them.
+            wire["reasoning_effort"] = "max"
         if flat:
             wire["tools"] = flat
             wire["tool_choice"] = body.get("tool_choice", "auto")

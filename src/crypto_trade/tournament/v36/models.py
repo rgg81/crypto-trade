@@ -34,14 +34,17 @@ class Family:
     reasoning_in: str  # "content" or "summary"
     teams: int
     provider: str = "alibaba"  # selects the gateway and the wire adapter
+    # The NVIDIA chat-completions host rejects `reasoning_effort` for some families with
+    # HTTP 400 (probed 2026-12-05: mistral-large-4-1t-a52b); those must not send the field.
+    wire_reasoning_effort: bool = True
 
     def __post_init__(self):
         if self.reasoning_in not in ("content", "summary"):
             raise ValueError("a model family must declare where its reasoning is returned")
         if self.provider not in ("alibaba", "nvidia"):
             raise ValueError("a model family must declare a served gateway")
-        if self.teams < 1:
-            raise ValueError("a family must be assigned at least one team")
+        if self.teams < 0:
+            raise ValueError("a family must not declare a negative team count")
 
 
 FAMILIES = (
@@ -74,6 +77,20 @@ FAMILIES = (
         reasoning_in="summary",
         teams=12,
         provider="nvidia",
+    ),
+    Family(
+        key="mistral",
+        model="mistralai/mistral-large-4-1t-a52b",
+        revision="Mistral-Large-4-1T-A52B",
+        # Unused on the chat-completions wire: reasoning arrives as reasoning_content deltas.
+        reasoning_in="summary",
+        # Zero draft teams: the live roster pins this family explicitly for pending teams
+        # after the NVIDIA edge retired the GLM family (HTTP 410, probed 2026-12-05).
+        teams=0,
+        provider="nvidia",
+        # Probed 2026-12-05: this model answers 400 to `reasoning_effort`; reasoning streams
+        # as reasoning_content deltas without the field.
+        wire_reasoning_effort=False,
     ),
 )
 

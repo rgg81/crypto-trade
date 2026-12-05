@@ -19,7 +19,7 @@
       "start": "2021-10-04T00:00:00Z"
     }
   },
-  "calibration": "a8df7c8cdbe2de38365463dd02b48a9782244672136fbf20036e160ced77e475",
+  "calibration": "8bd85e8d297092454f7ba7da071767d2d310ba49e3860be85a743f326fa558f4",
   "data": {
     "coverage": {
       "end": "2026-11-24T00:00:00Z",
@@ -348,7 +348,7 @@
         "stage": "training"
       }
     ],
-    "calibration": "a8df7c8cdbe2de38365463dd02b48a9782244672136fbf20036e160ced77e475",
+    "calibration": "8bd85e8d297092454f7ba7da071767d2d310ba49e3860be85a743f326fa558f4",
     "cost_multipliers": [
       1,
       2
@@ -514,70 +514,70 @@
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-03",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-04",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-05",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-06",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-07",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-08",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-09",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-10",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-11",
         "transport": "codex"
       },
       {
-        "model": "z-ai/glm-5.3-flash",
+        "model": "mistralai/mistral-large-4-1t-a52b",
         "provider": "nvidia",
         "reasoning_effort": "max",
         "team": "team-12",

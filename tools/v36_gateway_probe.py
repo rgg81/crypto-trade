@@ -26,6 +26,22 @@ ATTEMPTS = 3
 PAUSE_SECONDS = 5.0
 
 
+def _probe_model(argv):
+    """The model the next round will actually call: release roster entry for the team.
+
+    Usage: v36_gateway_probe.py [release-path team]  — with both, the model is resolved from
+    the release's frozen roster so a mid-field model switch is probed with the right id.
+    """
+    if len(argv) >= 3:
+        release = json.loads((Path(argv[1]) / "release.json").read_text())
+        team = argv[2]
+        for assignment in release["design"]["roster"]["assignments"]:
+            if assignment["team"] == team:
+                return assignment["model"]
+        raise SystemExit(f"gateway probe: {team} is not in the release roster")
+    return MODEL
+
+
 def _key():
     key = os.environ.get("NVIDIA_API_KEY", "")
     if not key:
@@ -38,7 +54,7 @@ def _key():
     return key
 
 
-def _attempt(client, headers, body) -> int:
+def _attempt(client, headers, body, model) -> int:
     """One streaming attempt. Returns 0 (healthy) or 1 (failed; the reason is on stderr)."""
     with client.stream("POST", ENDPOINT, json=body, headers=headers) as response:
         if response.status_code != 200:
@@ -68,9 +84,9 @@ def _attempt(client, headers, body) -> int:
                 saw_model = chunk.get("model", saw_model)
             if saw_model is not None:
                 break
-    if saw_model != MODEL:
+    if saw_model != model:
         print(
-            f"gateway probe: gateway answered with model {saw_model!r}, expected {MODEL!r}",
+            f"gateway probe: gateway answered with model {saw_model!r}, expected {model!r}",
             file=sys.stderr,
         )
         return 1
@@ -80,8 +96,9 @@ def _attempt(client, headers, body) -> int:
 def main() -> int:
     import httpx
 
+    model = _probe_model(sys.argv)
     body = dict(
-        model=MODEL,
+        model=model,
         messages=[dict(role="user", content="Reply with the single word: ok")],
         max_tokens=256,
         stream=True,
@@ -93,7 +110,7 @@ def main() -> int:
         with httpx.Client(trust_env=False, timeout=TIMEOUT) as client:
             for attempt in range(1, ATTEMPTS + 1):
                 try:
-                    if _attempt(client, headers, body) == 0:
+                    if _attempt(client, headers, body, model) == 0:
                         if attempt > 1:
                             print(f"gateway probe: healthy on attempt {attempt}", file=sys.stderr)
                         return 0

@@ -88,7 +88,7 @@ PREFLIGHT_BUDGET="${V36_PREFLIGHT_BUDGET:-7200}"
 
 gateway_wait() {
   waited=0
-  until taskset -c 18 .venv/bin/python tools/v36_gateway_probe.py; do
+  until taskset -c 18 .venv/bin/python tools/v36_gateway_probe.py "$RELEASE" "$team"; do
     if [ "$waited" -ge "$PREFLIGHT_BUDGET" ]; then
       printf '===== GATEWAY DOWN for %ss — STOPPING THE FIELD (probe: tools/v36_gateway_probe.py) =====\n' \
         "$waited" | tee -a "$LOG"
