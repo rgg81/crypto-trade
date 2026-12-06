@@ -1,1 +1,0 @@
-{"configuration":{"family":"mean_reversion","fund_weight":0.25,"funding_days":3,"max_gross":0.7,"min_funding":3,"partial_rebalance":0.5,"per_side":8,"rebalance_every":12,"reversal_hours":48,"stop_multiple":3.0,"vol_hours":168,"vol_target":0.08},"source":"f55709733e0512c82a31656aaa8ff22af6ce0caf171b2deebbf2a61c2895c7c5"}

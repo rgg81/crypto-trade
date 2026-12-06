@@ -10,17 +10,19 @@
 #   exit 1  = gateway past its wait budget / fast-close breaker   -> stop
 #   anything else (e.g. 137 = SIGKILL from the pids controller)   -> wait 5 min, run again
 #
-# Usage: ./tools/supervise_v36_field.sh <release-path> [max-restarts]
+# Usage: ./tools/supervise_v36_field.sh <release-path> [max-restarts] [first-team] [last-team]
 set -uo pipefail
 
 RELEASE="${1:?release path required}"
 MAX_RESTARTS="${2:-20}"
+FIRST="${3:-01}"
+LAST="${4:-12}"
 LOG="/home/roberto/.hermes/cache/scratch/tournament-v36-relaunch.log"
 
 restarts=0
 while true; do
   V36_PREFLIGHT_BUDGET="${V36_PREFLIGHT_BUDGET:-86400}" \
-    ./tools/run_v36_tournament.sh "$RELEASE"
+    ./tools/run_v36_tournament.sh "$RELEASE" "$FIRST" "$LAST"
   status=$?
   case "$status" in
     0)

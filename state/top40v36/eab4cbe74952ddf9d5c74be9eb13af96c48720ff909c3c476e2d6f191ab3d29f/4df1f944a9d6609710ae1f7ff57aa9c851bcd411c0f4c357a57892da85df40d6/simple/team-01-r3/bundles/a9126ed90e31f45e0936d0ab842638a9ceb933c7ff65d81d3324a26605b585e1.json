@@ -1,1 +1,0 @@
-{"configuration":{"family":"carry","funding_days":8,"keep_extra":4,"lookback_hours":336,"max_gross":0.9,"min_gross":0.05,"per_side":10,"rebalance_days":7,"stop_distance":0.1,"stress_floor":0.35,"stress_vol_threshold":1.1,"vol_hours":168,"vol_target":0.06},"source":"55cd12750f5e98467f6b4b3ac83f0d8842be90d2fd487933814624affe532020"}
