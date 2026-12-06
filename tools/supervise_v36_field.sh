@@ -18,6 +18,15 @@ MAX_RESTARTS="${2:-20}"
 FIRST="${3:-01}"
 LAST="${4:-12}"
 LOG="/home/roberto/.hermes/cache/scratch/tournament-v36-relaunch.log"
+STOP_MARKER="${TMPDIR:-/tmp}/v36-field-designed-stop"
+
+# A designed stop (gateway budget exhausted / fast-close breaker) is terminal for this
+# supervisor: without the marker, systemd's Restart=always would relaunch the runner every
+# 300s and cascade one burned round per cycle through the whole pending range.
+if [ -f "$STOP_MARKER" ]; then
+  echo "===== SUPERVISOR: designed-stop marker present — staying down (remove $STOP_MARKER to relaunch) =====" | tee -a "$LOG"
+  exit 0
+fi
 
 restarts=0
 while true; do
@@ -30,7 +39,8 @@ while true; do
       exit 0
       ;;
     1)
-      echo "===== SUPERVISOR: designed stop (exit 1) — no restart =====" | tee -a "$LOG"
+      touch "$STOP_MARKER"
+      echo "===== SUPERVISOR: designed stop (exit 1) — marker set, no restart =====" | tee -a "$LOG"
       exit 1
       ;;
     *)
