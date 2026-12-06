@@ -100,6 +100,38 @@ def test_history_tool_replay_roundtrip():
     assert tool_result == {"role": "tool", "tool_call_id": "call-1", "content": "hi"}
 
 
+def test_developer_note_after_tool_result_becomes_user():
+    # The relay appends its resource-counter developer note at the END of the input,
+    # right after a tool output; the chat wire rejects a system message after a tool
+    # result (HTTP 400 "Invalid request"), so the note must replay as user there.
+    adapter = NvidiaChatAdapter()
+    adapter.request(_responses_body())
+    wire = adapter.request(
+        _responses_body(
+            input=[
+                *_responses_body()["input"],
+                {
+                    "type": "function_call",
+                    "call_id": "call-1",
+                    "name": "exec_command",
+                    "namespace": "functions",
+                    "arguments": '{"cmd": "echo hi"}',
+                },
+                {"type": "function_call_output", "call_id": "call-1", "output": "hi"},
+                {
+                    "type": "message",
+                    "role": "developer",
+                    "content": [{"type": "input_text", "text": "Informational own shared tokens"}],
+                },
+            ]
+        )
+    )
+    roles = [m["role"] for m in wire["messages"]]
+    assert roles[-1] == "user"
+    tool_indexes = [i for i, r in enumerate(roles) if r == "tool"]
+    assert all(roles[i] != "system" for i in range(min(tool_indexes), len(roles)))
+
+
 class _FakeResponse:
     def __init__(self, chunks):
         self._chunks = chunks

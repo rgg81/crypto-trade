@@ -1,0 +1,18 @@
+{
+  "budget_seconds": 5400.0,
+  "credits": [],
+  "open": {
+    "boot_id": "dedfc591-3028-48a6-af42-3a1ac785b225",
+    "exhausted_at": null,
+    "heartbeat": 1796548941.2865705,
+    "segment_id": "c91a0e1b-5505-4be1-bd91-df4654f91503",
+    "stall_s": 54.84659828495933,
+    "started": 1796548781.1179104,
+    "suspend_s": 0.0
+  },
+  "revision": 433,
+  "round": "research",
+  "schema": "top40-v9-clock-v4",
+  "segments": [],
+  "team": "team-03"
+}

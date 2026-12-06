@@ -175,7 +175,15 @@ class NvidiaChatAdapter:
             elif kind == "message":
                 role = item.get("role", "user")
                 if role == "developer":
-                    role = "system"
+                    # The chat wire rejects a system message that follows a tool result
+                    # (the relay appends its resource-counter note at the end of the
+                    # input, right after the latest tool output), so such notes are
+                    # replayed as user messages once any tool message exists.
+                    role = (
+                        "system"
+                        if not any(m.get("role") == "tool" for m in messages)
+                        else "user"
+                    )
                 parts = []
                 content = item.get("content")
                 if isinstance(content, list):
