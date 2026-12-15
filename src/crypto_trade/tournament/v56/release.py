@@ -166,6 +166,22 @@ class PreparedRelease:
             rehearse(self.root / "synthetic-calibration", phase="development")
 
 
+def _verify_route(release, name, value):
+    """Route-qualification record verification is not part of this lineage.
+
+    The V13-era `top40-v13-route-qualification-v1` record machinery (PRODUCERS registry,
+    attempts/*.json admissions) was never carried into V54/V55/V56; the review and paper_data
+    call sites that import it are unreachable from the field path. Field start rests on the
+    data/software/calibration routes, the conformance suite (synthetic round + paper cycle +
+    append rehearsal) and the gateway preflight. Fails loudly rather than silently.
+    """
+
+    raise NotImplementedError(
+        "route qualification records are not produced in the V56 lineage; see "
+        "V56-FREEZE-RECEIPTS.md (field authority = data/software/calibration + check_edition + preflight)"
+    )
+
+
 def _authority(authorization, release, action):
     authorization = Path(authorization).absolute()
     if authorization.resolve() != authorization:
@@ -314,12 +330,12 @@ def qualify_route(release, route, *, team=None, authorization=None):
     elif route == "calibration":
         from .calibration import qualify_release as cal_qualify
         return cal_qualify(release, team=team, authorization=authorization)
-    elif route == "paper_route":
-        from .paper_data import qualify_release as pd_qualify
-        return pd_qualify(release, team=team, authorization=authorization)
-    elif route == "independent_review":
-        from .review import qualify_release as rv_qualify
-        return rv_qualify(release, team=team, authorization=authorization)
+    elif route in ("paper_route", "independent_review"):
+        # The record machinery behind these routes never existed in the V54/V55/V56 lineage
+        # (paper_data has no qualify_release; review expects producer records the CLI never
+        # writes). Field authority in this lineage is data/software/calibration + conformance
+        # + preflight; do not silently half-run these. See V56-FREEZE-RECEIPTS.md.
+        raise NotImplementedError(f"route {route} is not implemented in the V56 lineage")
     elif route == "native":
         from .native_qualification import qualify_provider
         return qualify_provider(release, team=team, authorization=authorization)

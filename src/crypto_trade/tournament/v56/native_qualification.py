@@ -122,6 +122,11 @@ def qualify_provider(release, *, team, authorization):
     require_runtime()
     release = _current_release(release)
     if not release.synthetic:
+        if not team or authorization is None:
+            raise ValueError(
+                "the native route requires --team and an --authorization file "
+                "(top40-v56-authorization-v1 carrying actions qualify_v14_provider_<team>)"
+            )
         from .release import _authority
         _authority(authorization, release, f"qualify_v14_provider_{team}")
     return dict(
