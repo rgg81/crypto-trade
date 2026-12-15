@@ -485,13 +485,19 @@ def main(argv):
         (week, symbol): int(rank)
         for week, symbol, rank in zip(stored["week"], stored["symbol"], stored["rank"])
     }
-    boundary = new_hours[0].normalize()
+    # Compare over exactly the weeks the PARENT built: its Mondays are those before its exclusive end,
+    # which is ``start`` here (the parent's last hour + 1h). The filter used to be
+    # ``week < new_hours[0].normalize()``: right while the parent's newest week was an earlier
+    # Monday, but once an append had added the new Monday's week (2026-11-30 01:00Z) the parent held a
+    # week the filter excluded from the rebuild, every later run read it as a difference, and the
+    # store could not advance for the rest of that day, nor ever, since its end could not move.
+    # (Not ``stored.max()``: a parent that had lost its newest weeks, or an empty one, would pass.)
     rebuilt = {
         (week, symbol): int(rank)
         for week, symbol, rank in zip(
             membership["week"], membership["symbol"], membership["rank"]
         )
-        if week < boundary
+        if week < start
     }
     if rebuilt != existing:
         missing = sorted(set(existing) ^ set(rebuilt))[:5]

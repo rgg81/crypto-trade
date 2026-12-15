@@ -216,10 +216,15 @@ DYNAMIC_FETCH_KINDS: dict[str, str] = {
 # re-export ``pathlib``/``os``/``pyarrow`` and hold the broker channel -- is refused, and the
 # package object itself may appear only as the receiver of an attribute access to one of these.
 # ``test_v8_source_review`` fails if this drifts from the SDK's ``__all__``.
-T7SDK_PUBLIC_SUBMODULES = frozenset({"api", "helpers", "validate", "research", "risk"})
+T7SDK_PUBLIC_SUBMODULES = frozenset({"api", "helpers", "validate", "research", "risk", "risk_v52", "risk_v53", "risk_v54", "risk_v56"})
 T7SDK_EXPORTS = frozenset(
     {
         "covariance",
+        "crash_de_risk_scale",
+        "drawdown_risk_scale",
+        "dual_window_vol",
+        "enforce_exposure_limits",
+        "factor_health_scale",
         "neutralize",
         "volatility_target",
         "AccountPosition",
@@ -2409,7 +2414,7 @@ def review(source: str, *, asset_names: frozenset[str], sdk_package="t9sdk") -> 
     """
 
     tree = parse(source)
-    if sdk_package not in ("t9sdk", "t10sdk", "t11sdk", "t12sdk", "t13sdk", "t14sdk", "t16sdk", "t27sdk", "t36sdk"):
+    if sdk_package not in ("t9sdk", "t10sdk", "t11sdk", "t12sdk", "t13sdk", "t14sdk", "t16sdk", "t27sdk", "t36sdk", "t52sdk", "t53sdk", "t54sdk", "t56sdk"):
         raise ValueError("unsupported strategy SDK")
     if sdk_package != "t9sdk":
         for node in ast.walk(tree):
