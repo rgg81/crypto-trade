@@ -27,12 +27,22 @@ MECHANISMS = (
 )
 
 
+def _monday_floor(ts):
+    """Monday-00:00Z week buckets — replaces the deprecated week-offset floor/normalize.
+
+    pandas >= 2.2 refuses floor()/normalize() on the non-fixed W offset; calendar
+    arithmetic on dayofweek is exact for UTC timestamps.
+    """
+    idx = ts if isinstance(ts, pd.DatetimeIndex) else pd.DatetimeIndex(pd.to_datetime(ts, utc=True))
+    return (idx.tz_convert("UTC") - pd.to_timedelta(idx.dayofweek, unit="D")).normalize()
+
+
 def weekly_features(store, design: dict) -> pd.DataFrame:
     """Causal weekly panel: basket move, dispersion, liquidity and funding state per week."""
     close = np.load(store.root / "bars/close.npy", mmap_mode="r")
     volume = np.load(store.root / "bars/quote_volume.npy", mmap_mode="r") if (store.root / "bars/quote_volume.npy").is_file() else np.load(store.root / "bars/volume.npy", mmap_mode="r")
     hours = pd.to_datetime(np.load(store.root / "hours.npy"), unit="us", utc=True)
-    weeks = hours.floor("W-SUN")
+    weeks = _monday_floor(hours)
     uniq = pd.DatetimeIndex(sorted(set(weeks)))
     first_idx, last_idx = {}, {}
     for i, w in enumerate(weeks):
@@ -80,7 +90,7 @@ def weekly_features(store, design: dict) -> pd.DataFrame:
     if store_funding.is_file():
         ff = pd.read_parquet(store_funding)
         ff["time"] = pd.to_datetime(ff["time"] if "time" in ff else ff["funding_time"], utc=True)
-        ff["week"] = ff["time"].dt.floor("W-SUN")
+        ff["week"] = _monday_floor(ff["time"])
         feats["funding_mean"] = ff.groupby("week")["rate"].mean()
     # Regime label per week from the frozen classifier over basket equity.
     basket = basket_daily_equity(store)
@@ -101,12 +111,12 @@ def _weekly_book_pnl(report_dir: Path, store, feats: pd.DataFrame, *, week0=None
     if not pos_path.is_file():
         raise FileNotFoundError(f"no positions artifact under {report_dir}")
     pos = pd.read_csv(pos_path)
-    pos["week"] = pd.to_datetime(pos["week"], utc=True).dt.floor("W-SUN")
+    pos["week"] = _monday_floor(pd.to_datetime(pos["week"], utc=True))
     symbols = list(store.symbols)
     sym_col = {s: i for i, s in enumerate(symbols)}
     close = np.load(store.root / "bars/close.npy", mmap_mode="r")
     hours = pd.to_datetime(np.load(store.root / "hours.npy"), unit="us", utc=True)
-    last_of_week = pd.Series(range(len(hours)), index=hours).groupby(hours.floor("W-SUN")).last()
+    last_of_week = pd.Series(range(len(hours)), index=hours).groupby(_monday_floor(hours)).last()
     idx = {w: int(i) for w, i in last_of_week.items()}
     out = []
     wk_sorted = sorted(idx)
@@ -131,7 +141,7 @@ def _weekly_book_pnl(report_dir: Path, store, feats: pd.DataFrame, *, week0=None
     if fund_path.is_file():
         ff = pd.read_csv(fund_path)
         tcol = "time" if "time" in ff else "funding_time"
-        ff["week"] = pd.to_datetime(ff[tcol], utc=True).dt.floor("W-SUN")
+        ff["week"] = _monday_floor(pd.to_datetime(ff[tcol], utc=True))
         frate = ff.groupby(["week", "symbol"])["rate"].mean().rename("funding_rate")
         amt = ff.groupby(["week", "symbol"])["amount"].sum().rename("funding_pnl")
         pnl = pnl.merge(amt, on=["week", "symbol"], how="left").merge(frate, on=["week", "symbol"], how="left")
@@ -145,8 +155,8 @@ def _weekly_book_pnl(report_dir: Path, store, feats: pd.DataFrame, *, week0=None
 def attribution_panel(report_dir: Path, store, design: dict, *, window: tuple | None = None) -> dict:
     """P&L split by funding sign, dispersion tercile, liquidity tercile and regime label."""
     feats = weekly_features(store, design)
-    week0 = pd.Timestamp(window[0]).normalize("W-SUN") if window else None
-    week1 = pd.Timestamp(window[1]).normalize("W-SUN") if window else None
+    week0 = _monday_floor([pd.Timestamp(window[0], tz="UTC")])[0] if window else None
+    week1 = _monday_floor([pd.Timestamp(window[1], tz="UTC")])[0] if window else None
     pnl = _weekly_book_pnl(Path(report_dir), store, feats, week0=week0, week1=week1)
     if pnl.empty:
         return dict(status="insufficient", reason="no position-week P&L could be reconstructed")
