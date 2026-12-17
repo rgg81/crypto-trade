@@ -24,7 +24,7 @@
       "start": "2021-10-04T00:00:00Z"
     }
   },
-  "calibration": "9850fbda4cd2cac074e1f7cec5027734106c390562822867a4033febbfd43b04",
+  "calibration": "40059795fed0aa21326c6790337db84ed8c2b86f790dbf12540518a6f2b92ac3",
   "data": {
     "coverage": {
       "end": "2026-11-24T00:00:00Z",
@@ -394,7 +394,7 @@
         "stage": "training"
       }
     ],
-    "calibration": "9850fbda4cd2cac074e1f7cec5027734106c390562822867a4033febbfd43b04",
+    "calibration": "40059795fed0aa21326c6790337db84ed8c2b86f790dbf12540518a6f2b92ac3",
     "cost_multipliers": [
       1.0,
       2.0

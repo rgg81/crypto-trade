@@ -1,0 +1,21 @@
+{
+ "schema": "top40-v58-exposures-v1",
+ "entries": [
+  {
+   "description": "Historical Binance USD-M generation consumed by every retrospective edition through 2026-11-24 (top40-v52 end-to-end; top40-v54 holdout+catchup reveal 2026-12-15; top40-v55/v56/v57 same division). V58 reuses the FIXED cross-edition division by explicit organizer decision (design.json calendar.reuse_disclosure, policy fixed_cross_edition_benchmark): training 2021-10-04..2024-07-08, development 2024-07-15..2025-06-30, holdout 2025-07-21..2026-07-20, catchup 2026-07-27..2026-11-24. Holdout and catchup are strictly blind to V58 participants (fresh lanes; mounts, kit audit and emission guards enforced in code) but organizer-known: prior editions opened and published these exact windows. V58 claims retrospective_screening ONLY \u2014 the evidence class is code-capped while the disclosure is present; no V58 claim may present sealed results as fresh confirmation. Forward paper remains the certification tier.",
+   "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+   "period": {
+    "start": "2021-10-04T00:00:00Z",
+    "end": "2026-11-24T00:00:00Z"
+   }
+  }
+ ],
+ "disclosures": [
+  {
+   "date": "2026-12-17",
+   "event": "V58 design frozen with fixed-benchmark disclosure; windows not yet opened",
+   "detail": "User directive: same data division as previous editions; no cheating, no data leak; teams build without knowing future data. Freeze instant 2026-12-17T19:42Z (after V56's public reveal \u2014 honest ordering); calibration rebound to V58's own binding 9850fbda; kit b2c8fc9d rebuilt from the frozen design and audited; registry appends recorded v57 burns and the v57 paper-forward observation. Adversarial passes 1-5 fixed and committed (through 564ba657).",
+   "verdict": "field not yet run; sealed phases open once each, after qualification"
+  }
+ ]
+}
