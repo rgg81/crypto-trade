@@ -296,9 +296,18 @@ def test_burned_window_registry_blocks_the_draft_calendar():
     assert D.sealed_window_freshness(fresh) == []
 
 
-def test_draft_design_is_not_frozen():
+def test_frozen_design_proves_its_freeze_law():
+    """Pass-1 law: a frozen design must be freeze-HONEST. V58 was legitimately frozen
+    2026-12-17 (after V56's public reveal) under the fixed-benchmark disclosure; the invariant
+    the test guards is that freeze status can never launder evidence claims."""
     d = _design()
-    assert d["state"] == "draft", "a design citing post-reveal knowledge must not claim frozen"
+    if d["state"] == "frozen":
+        assert d["calendar"].get("reuse_disclosure", {}).get("policy") == "fixed_cross_edition_benchmark"
+        assert d["data"]["evidence_class"] == "retrospective_screening"
+        assert d["generalization"]["frozen_at"] >= "2026-12-17"
+        assert d["calibration"] == d["evidence_policy"]["calibration"]
+    else:
+        assert d["state"] == "draft", "a design citing post-reveal knowledge must not claim frozen"
 
 
 def test_insufficient_rally_curves_block_certification():

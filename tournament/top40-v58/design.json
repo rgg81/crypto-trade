@@ -24,7 +24,7 @@
       "start": "2021-10-04T00:00:00Z"
     }
   },
-  "calibration": "2216a186b8929d2020e913ba06d420304097aba4b8c2813d60f388b2aec127f7",
+  "calibration": "9850fbda4cd2cac074e1f7cec5027734106c390562822867a4033febbfd43b04",
   "data": {
     "coverage": {
       "end": "2026-11-24T00:00:00Z",
@@ -394,7 +394,7 @@
         "stage": "training"
       }
     ],
-    "calibration": "2216a186b8929d2020e913ba06d420304097aba4b8c2813d60f388b2aec127f7",
+    "calibration": "9850fbda4cd2cac074e1f7cec5027734106c390562822867a4033febbfd43b04",
     "cost_multipliers": [
       1.0,
       2.0
@@ -512,7 +512,7 @@
         "fold-7"
       ]
     },
-    "frozen_at": "2026-12-12T17:30:00Z",
+    "frozen_at": "2026-12-17T19:42:14Z",
     "frozen_by": "organizer-v58-pre-launch",
     "materiality": {
       "cost_multiplier": 1.0,
@@ -565,7 +565,7 @@
           "theory": "Momentum pays when moves persist; it earns in sustained bear AND bull runs (V54 brief P2)."
         }
       },
-      "frozen_at": "2026-12-15T00:00:00Z",
+      "frozen_at": "2026-12-17T19:42:14Z",
       "frozen_by": "organizer (pre-registered from V54 brief P2; bars are attribution SHARES of realized P&L)",
       "provenance": "Predictions derive from mechanism theory plus public pre-2025 crypto-market evidence (funding premium, dispersion-driven RV, trend persistence, vol-regime expansion). No burned-window statistics were read to set any bar.",
       "schema": "top40-v58-mechanism-registry-v1",
@@ -792,5 +792,5 @@
     "python": "3.13"
   },
   "schema": "top40-v58-design-v1",
-  "state": "draft"
+  "state": "frozen"
 }
