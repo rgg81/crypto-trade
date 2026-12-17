@@ -516,6 +516,7 @@ def main(argv):
             # current engine identity and the requested phase; stale evidence fails loudly instead
             # of mixing two engines' (or two windows') numbers into one field.
             from crypto_trade.tournament.v58.qualification import implementation_identity
+            from crypto_trade.tournament.v9.artifacts import digest as _digest
             rb = (report.get("binding") or {}).get("implementation")
             eng = implementation_identity()
             if rb != eng:
@@ -523,6 +524,10 @@ def main(argv):
                     f"{target}/report.json was measured under implementation {str(rb)[:12]} but the "
                     f"engine is now {eng[:12]}; move the reveal dir aside, re-measure under one "
                     "identity, and disclose both in the reveal docs"
+                )
+            if rb is not None and (report.get("binding") or {}).get("design") != _digest(design):
+                raise SystemExit(
+                    f"{target}/report.json was sealed against a different design digest; refusing to reuse"
                 )
             if report.get("phase") != args.phase:
                 raise SystemExit(
