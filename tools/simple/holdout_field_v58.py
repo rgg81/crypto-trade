@@ -71,8 +71,12 @@ def _kit_identity(kit_dir: Path) -> str:
         return _hl.sha256(manifest.read_bytes()).hexdigest()
     h = _hl.sha256()
     for f in sorted(kit_dir.rglob("*")):
+        rel = str(f.relative_to(kit_dir)).encode()
+        if f.is_symlink():
+            h.update(b"L" + rel)  # path-sensitive AND type-sensitive (pass-3 LOW)
+            continue
         if f.is_file():
-            h.update(f.name.encode())
+            h.update(b"F" + rel)
             h.update(f.read_bytes())
     return h.hexdigest()
 
@@ -392,6 +396,17 @@ def main(argv):
         offenders = sealed_window_freshness(design)
         if offenders:
             raise SystemExit("SEALED WINDOW BURNED — refusing to reveal:\n  " + "\n  ".join(offenders))
+        # pass-3 HIGH: prove the registry is still append-only relative to this seal's snapshot
+        # (load_release already verified the snapshot matches the sealed digest).
+        from crypto_trade.tournament.v58.design import registry_contains
+        from crypto_trade.tournament.v58.qualification import BURNED_REGISTRY
+        snap_path = release_path / "registry-snapshot.json"
+        live_path = ROOT / BURNED_REGISTRY
+        if snap_path.is_file() and live_path.is_file():
+            violations = registry_contains(json.loads(snap_path.read_text()),
+                                          json.loads(live_path.read_text()))
+            if violations:
+                raise SystemExit("REGISTRY TAMPER — refusing to reveal:\n  " + "\n  ".join(violations))
     chosen = select_candidates(is_release_path, include_failed=args.all_teams)
     if not chosen:
         raise SystemExit("no candidates found in release/simple/")

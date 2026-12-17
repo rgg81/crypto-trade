@@ -458,32 +458,67 @@ def sealed_window_freshness(design, registry_path=None):
     cal = design.get("calendar")
     if not isinstance(cal, dict):
         raise ValueError("design.calendar must be a dict to check sealed-window freshness")
+    for phase in ("holdout", "catchup"):
+        # pass-3 LOW: a design missing either sealed phase has NOTHING to certify the ladder on.
+        if cal.get(phase) is None:
+            raise ValueError(f"design.calendar.{phase} is required for the sealed-window gate")
+    def _entry_span(b, source):
+        if not isinstance(b, dict):
+            raise ValueError(f"{source} entry {b!r} must be an object with name/start/end")
+        name = b.get("name") or "<unnamed>"
+        if not b.get("start"):
+            raise ValueError(f"{source} entry {name!r} lacks start")
+        try:
+            s = _ts(b["start"], f"{source}:{name}")
+        except ValueError as exc:
+            raise ValueError(f"{source} entry {name!r}: {exc}") from exc
+        e = _ts(b["end"], f"{source}:{name}") if b.get("end") else None
+        if e is not None and e <= s:
+            # pass-3 MEDIUM: a reversed entry would silently neutralize the overlap test.
+            raise ValueError(f"{source} entry {name!r} has end <= start; fix the registry")
+        return name, s, e
     offenders = []
     for phase in ("holdout", "catchup"):
-        win = cal.get(phase)
-        if win is None:
-            continue
+        win = cal[phase]
         if not isinstance(win, dict) or not win.get("start") or not win.get("end"):
             raise ValueError(f"design.calendar.{phase} must carry start and end for the freshness gate")
         a0, a1 = _ts(win["start"], f"calendar.{phase}"), _ts(win["end"], f"calendar.{phase}")
+        if a1 <= a0:
+            raise ValueError(f"design.calendar.{phase} has end <= start")
         for b in reg.get("burned", []):
-            if not b.get("end"):
-                raise ValueError(f"registry burned-entry {b.get('name')!r} lacks end; complete it before sealing")
-            b0, b1 = _ts(b["start"], b["name"]), _ts(b["end"], b["name"])
+            name, b0, b1 = _entry_span(b, "burned")
+            if b1 is None:
+                raise ValueError(f"burned entry {name!r} lacks end; complete it before sealing")
             if a0 < b1 and b0 < a1:
                 offenders.append(
-                    f"{phase} [{win['start']}..{win['end']}] overlaps BURNED {b['name']} "
+                    f"{phase} [{win['start']}..{win['end']}] overlaps BURNED {name} "
                     f"of {','.join(b.get('burned_by', ['?']))}"
                 )
         for o in reg.get("organizer_observed_not_sealed", []):
-            o0 = _ts(o["start"], o.get("name", "observed"))
-            o1 = _ts(o["end"], o.get("name", "observed")) if o.get("end") else now
+            name, o0, o1 = _entry_span(o, "observed")
+            if o1 is None:
+                o1 = now  # open-ended: still being watched
             if a0 < o1 and o0 < a1:
                 offenders.append(
                     f"{phase} [{win['start']}..{win['end']}] overlaps organizer-OBSERVED "
-                    f"{o.get('name')} — not unseen confirmation"
+                    f"{name} — not unseen confirmation"
                 )
     return offenders
+
+
+def registry_contains(snapshot: dict, live: dict) -> list:
+    """Pass-3 HIGH: the registry is append-only by law; a reveal must prove the LIVE registry
+    still contains every burned/observed entry the seal was made against. Returns violations."""
+    bad = []
+    for key in ("burned", "organizer_observed_not_sealed"):
+        by_name = {e.get("name"): e for e in (live or {}).get(key, []) if isinstance(e, dict)}
+        for e in (snapshot or {}).get(key, []):
+            cur = by_name.get(e.get("name"))
+            if cur is None:
+                bad.append(f"{key} entry {e.get('name')!r} was DELETED after the seal")
+            elif (cur.get("start"), cur.get("end")) != (e.get("start"), e.get("end")):
+                bad.append(f"{key} entry {e.get('name')!r} was REWRITTEN after the seal")
+    return bad
 
 
 def validate_design(value, *, require_frozen=False):

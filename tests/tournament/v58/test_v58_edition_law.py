@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+
+import pytest
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -416,7 +418,8 @@ def test_freshness_gate_fails_actionable_on_malformed_entries(tmp_path):
         "schema": "top40-burned-windows-v1",
         "burned": [{"name": "cut-short", "start": "2027-01-01T00:00:00Z"}],
     }))
-    d = {"calendar": {"holdout": {"start": "2028-01-03T00:00:00Z", "end": "2028-12-31T00:00:00Z"}}}
+    d = {"calendar": {"holdout": {"start": "2028-01-03T00:00:00Z", "end": "2028-12-31T00:00:00Z"},
+                      "catchup": {"start": "2029-01-01T00:00:00Z", "end": "2029-04-01T00:00:00Z"}}}
     with pytest.raises(ValueError, match="cut-short"):
         D.sealed_window_freshness(d, registry_path=reg)
     with pytest.raises(ValueError, match="calendar"):
@@ -466,9 +469,24 @@ def test_load_release_rejects_tampered_seal(tmp_path, monkeypatch):
         R.load_release(d.resolve())
     from crypto_trade.tournament.v58.qualification import digest as _dg
     body["identity"] = _dg(dict(binding=body["binding"], artifacts=body["artifacts"],
-                                extension=body["extension"]))
+                                extension=body["extension"], synthetic=body["synthetic"]))
     (d / "release.json").write_text(json.dumps(body))
     with pytest.raises(ValueError, match="binding.design"):
+        R.load_release(d.resolve())
+    # fully self-consistent file now hits the EXTERNAL anchors: seal ledger + registry snapshot
+    body["binding"]["design"] = _dg(body["design"])
+    body["identity"] = _dg(dict(binding=body["binding"], artifacts=body["artifacts"],
+                                extension=body["extension"], synthetic=body["synthetic"]))
+    (d / "release.json").write_text(json.dumps(body))
+    monkeypatch.setattr(R, "SEAL_LEDGER", str(tmp_path / "ledger.jsonl"))
+    with pytest.raises(ValueError, match="seal ledger"):
+        R.load_release(d.resolve())
+    # flip the synthetic flag against the sealed design class: caught even with a recomputed identity
+    body["synthetic"] = False
+    body["identity"] = _dg(dict(binding=body["binding"], artifacts=body["artifacts"],
+                                extension=body["extension"], synthetic=False))
+    (d / "release.json").write_text(json.dumps(body))
+    with pytest.raises(ValueError, match="evidence_class"):
         R.load_release(d.resolve())
 
 
@@ -526,3 +544,101 @@ def test_audit_patterns_kill_known_false_positives():
     assert not m.EDITION_LC.search("v30 = std(tail)")  # 30-day vol variable, not an edition
     assert m.OUTCOME.search("the field closed 0/12")
     assert not m.OUTCOME.search(">= 5/8 positive folds")  # published criterion
+
+
+# ------------------------------------------------- pass-3 adversarial regressions (deleg_88e41c5e)
+def _load(path_mod, name):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, ROOT / path_mod)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_write_feedback_allows_own_team_id_and_blocks_foreign(tmp_path):
+    """CRIT-1: the tripwire must not decapitate the field — own-lane ids are legitimate."""
+    ar = _load("tools/simple/after_round_v58.py", "ar3")
+    summary = dict(
+        identity="abc", invalid_reason=None, numerical_status="ok", period="p",
+        full_path={"net_sharpe": 0.8}, development={"sharpe": 0.9}, folds={}, views={},
+        failures=["team-07 is assigned 'carry' but declared 'trend'"],
+    )
+    (tmp_path / "lane").mkdir()
+    dest, _ = ar.write_feedback(tmp_path, "team-07", 1, summary, period="p",
+                                measured_at="2026-12-17T00:00:00Z",
+                                structural=dict(passed=True, failures=[]))
+    assert dest.is_file() and (tmp_path / "lane" / "feedback.md").is_file()
+    summary2 = dict(summary, failures=["compare with team-11"])
+    try:
+        ar.write_feedback(tmp_path, "team-07", 2, summary2, period="p",
+                          measured_at="2026-12-17T00:00:00Z", name="fb2")
+        raise AssertionError("foreign team id must block")
+    except AssertionError as exc:
+        assert "team-11" in str(exc)
+
+
+def test_repair_prompt_allows_own_team_id_and_blocks_foreign():
+    run = _load("tools/run_v58_hermes_tournament.py", "run3")
+    p = run.build_prompt("team-07", "trend", "BTC+ETH majors", 2, 3, 90,
+                         fix_errors=["team-07 is assigned 'mean-reversion' but declared 'trend'"])
+    assert "team-07" in p
+    try:
+        run.build_prompt("team-07", "trend", "BTC+ETH majors", 2, 3, 90,
+                         fix_errors=["team-11 mismatch"])
+        raise AssertionError("foreign team id must block repair prompt")
+    except AssertionError as exc:
+        assert "team-11" in str(exc)
+
+
+def test_freshness_gate_rejects_reversed_and_malformed_entries(tmp_path):
+    from crypto_trade.tournament.v58 import design as D
+    reg = tmp_path / "reg.json"
+    d = {"calendar": {"holdout": {"start": "2027-01-01T00:00:00Z", "end": "2027-06-01T00:00:00Z"},
+                      "catchup": {"start": "2027-07-01T00:00:00Z", "end": "2027-09-01T00:00:00Z"}}}
+    reg.write_text(json.dumps({"burned": [{"name": "flip", "start": "2027-06-01T00:00:00Z",
+                                           "end": "2027-01-01T00:00:00Z"}]}))
+    with pytest.raises(ValueError, match="end <= start"):
+        D.sealed_window_freshness(d, registry_path=reg)
+    reg.write_text(json.dumps({"burned": ["just-a-string"]}))
+    with pytest.raises(ValueError, match="must be an object"):
+        D.sealed_window_freshness(d, registry_path=reg)
+    reg.write_text(json.dumps({"burned": []}))
+    with pytest.raises(ValueError, match="catchup"):
+        D.sealed_window_freshness({"calendar": {"holdout": d["calendar"]["holdout"]}},
+                                  registry_path=reg)
+
+
+def test_registry_contains_detects_post_seal_deletions():
+    from crypto_trade.tournament.v58 import design as D
+    snap = {"burned": [{"name": "h", "start": "a", "end": "b"}], "organizer_observed_not_sealed": []}
+    live_same = json.loads(json.dumps(snap))
+    assert D.registry_contains(snap, live_same) == []
+    assert any("DELETED" in v for v in D.registry_contains(snap, {"burned": []}))
+    rew = {"burned": [{"name": "h", "start": "a", "end": "Z"}]}
+    assert any("REWRITTEN" in v for v in D.registry_contains(snap, rew))
+    # appends remain legal
+    app = {"burned": snap["burned"] + [{"name": "v57-catchup", "start": "c", "end": "d"}]}
+    assert D.registry_contains(snap, app) == []
+
+
+def test_seal_ledger_chain_is_tamper_evident(tmp_path, monkeypatch):
+    from crypto_trade.tournament.v58 import release as R
+    monkeypatch.setattr(R, "SEAL_LEDGER", str(tmp_path / "ledger.jsonl"))
+    R._ledger_append("id-one", {})
+    R._ledger_append("id-two", {"burned_windows": "x"})
+    R._ledger_append("id-two", {"burned_windows": "x"})  # idempotent
+    lines = (tmp_path / "ledger.jsonl").read_text().splitlines()
+    assert len(lines) == 2
+    R._ledger_verify("id-two")
+    with pytest.raises(ValueError, match="absent"):
+        R._ledger_verify("id-forged")
+    # delete the first line: chain must break (prev != GENESIS at new line 0)
+    (tmp_path / "ledger.jsonl").write_text(lines[1] + "\n")
+    with pytest.raises(ValueError, match="chain broken"):
+        R._ledger_verify("id-two")
+
+
+def test_audit_blocks_lowercase_edition_prose_in_docs():
+    audit = _load("tools/audit_v58_kit.py", "audit3")
+    assert audit.EDITION_DOC.search("the v56 holdout revealed")
+    assert not audit.EDITION_DOC.search("v58 rules")

@@ -126,3 +126,17 @@ per PHASE window on both holdout and catchup; emission tripwires moved to the fu
 payload at every write/return site; kit audit patterns widened then de-false-positive'd;
 no-family legs block under a configured registry. Suite: 110 passed; kit audited clean under
 the new patterns.
+
+
+## Adversarial pass 3 (deleg_88e41c5e) — fixed on top of pass 2
+
+Pass 3 attacked the pass-2 guards and found them self-blocking the field: the team-id tripwire
+hit every real feedback write (payload carries the lane's own id) and the repair-prompt guard
+hit every structural fix cycle. Both now distinguish OWN vs FOREIGN ids (verified by executing
+write_feedback and build_prompt with roster-shaped data). The registry pin that pass 2 "sealed"
+was write-only; it is now enforced end-to-end (snapshot file + sealed digest + live-registry
+containment at reveal), joined by a hash-chained seal ledger that rejects forged self-consistent
+release.json files, and the `synthetic` flag moved inside the sealed identity. Reversed and
+malformed registry entries raise; missing sealed phases raise. Suite: 116 passed; kit re-audited
+clean under the widened doc-prose patterns; tamper vectors (snapshot rewrite, flag flip, forged
+seal) each caught by executed probe, not by argument.

@@ -257,19 +257,25 @@ def ensure_team_hermes_home(team: str, api_key: str) -> Path:
     return home
 
 
-def _guard_prompt(text, where="round prompt"):
-    """Pass-2 HIGH-3c: round prompts must never carry other editions' outcomes, team ids from
-    other lanes, or organizer window knowledge. Phase NAMES are public law; results are not."""
-    import re as _r
-    pat = _r.compile(
-        r"\bV(?!58\b)\d{2}\b|\bv(?!58\b)\d{2}\b|bur" + "ned"
-        r"|\b\d+\s*/\s*\d+\s+(?:books|teams|pass)"
-        r"|(?:holdout|catchup)[^\n]{0,40}[-+]?\d+\.?\d*\s*(?:%|Sharpe)"
-        r"|\bteam-\d+\b"  # cross-lane naming never belongs in a blind prompt
-    )
-    hit = pat.search(text)
+_PROMPT_LEAK = __import__("re").compile(
+    r"\bV(?!58\b)\d{2}\b|\bv(?!58\b)\d{2}\b|bur" + "ned"
+    r"|\b\d+\s*/\s*\d+\s+(?:books|teams|pass)"
+    r"|(?:holdout|catchup)[^\n]{0,40}[-+]?\d+\.?\d*\s*(?:%|Sharpe)"
+)
+_PROMPT_TEAM = __import__("re").compile(r"\bteam-(\d{1,2})\b")
+
+
+def _guard_prompt(text, where="round prompt", own=None):
+    """Pass-2 HIGH-3c (pass-3 corrected): block other editions' outcomes, organizer window
+    knowledge and FOREIGN lane ids. The team's own id appears legitimately in structural repair
+    failures generated about its own lane; scope values never carry ids."""
+    hit = _PROMPT_LEAK.search(text)
     if hit:
         raise AssertionError(f"{where} would leak {hit.group(0)!r}; organizer bug")
+    own_str = str(own) if own else None
+    for m in _PROMPT_TEAM.finditer(text):
+        if own_str is None or m.group(0) != own_str:
+            raise AssertionError(f"{where} would leak cross-lane id {m.group(0)!r}; organizer bug")
 
 
 def build_prompt(
@@ -300,7 +306,7 @@ def build_prompt(
             f"Run `python /work/kit/check_lane.py /work/lane --family {family}` and confirm it prints PREFLIGHT PASSED.\n"
             f"Commit your files cleanly and finish promptly."
         )
-        _guard_prompt(_body)
+        _guard_prompt(_body, own=team)
         return _body
 
     family_obj = next(f for f in templates.STRATEGY_FAMILIES if f.name == family)
@@ -387,7 +393,7 @@ def build_prompt(
         f"`python /work/kit/stress_lab.py /work/lane --full --plateau` (repair any crisis FAIL or brittle parameter!).\n"
         f"When both checks pass and your best round-{number} files are saved in /work/lane, summarize your thesis, implementation, and crisis/plateau results concisely and finish."
     )
-    _guard_prompt(_body2)
+    _guard_prompt(_body2, own=team)
     return _body2
 
 

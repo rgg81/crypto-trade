@@ -103,6 +103,29 @@ and pinned by tests (suite now 110). Durable rules added:
   consumption point, independent of design knobs. No-family legs under a configured mechanism
   registry count as `missing` (blocker), not a free pass.
 
+## Pass-3 hardening (deleg_88e41c5e)
+
+- Tripwires are OWN-ID aware: `after_round._guard_no_leak` and the runner's `_guard_prompt` allow
+  a lane's OWN team id (structural repair failures legitimately name it) and block FOREIGN ids.
+  Pass 3 proved the pass-2 version self-blocked every feedback write — any guard change must be
+  exercised with a real roster-shaped payload, not just poisoned strings.
+- The registry pin is now READ, not write-only: `prepare_release` snapshots the registry bytes
+  into `<release>/registry-snapshot.json` (digest sealed inside the binding), `load_release`
+  re-verifies the snapshot, and both reveal entries refuse to run when the LIVE registry has
+  DELETED or REWRITTEN any snapshotted entry. Appends stay legal (that is how sibling sessions'
+  windows get incorporated).
+- Seal ledger: `private/seal-ledger.jsonl`, append-only and hash-chained (prev-line digest).
+  `load_release` refuses any identity absent from an intact chain — a self-consistent forged
+  release.json is no longer a release. Back this file up like the design freeze receipts.
+- `synthetic` now lives INSIDE the sealed identity and must agree with the design's
+  `evidence_class`; binding carries the true evidence_class for reports (law: stated, not collapsed).
+- Freshness gate fail-closed upgrades: missing sealed phases raise, reversed registry entries
+  raise, non-object entries raise named; `registry_contains(snapshot, live)` is the tamper helper.
+- Kit audit also scans `.md`/`.json` for lowercase edition prose; `_kit_identity` is path- and
+  symlink-sensitive.
+- Ensemble stage-2 legs run the same mechanism registry as teams ("ensemble" IS a registered
+  family); a missing panel blocks them like any book — no special dispensation.
+
 ## Post-reveal
 
 - `exposures.json` records every implementation-identity change, every book measured more or

@@ -414,18 +414,25 @@ def repeated_book(stage, identity):
         return None
 
 
-def _guard_no_leak(text, where):
-    """Pass-2 HIGH-3: scan the COMPLETE composed participant-visible payload at the write site
-    (mid-build prefix checks miss later-appended lines)."""
-    import re as _r
-    pat = _r.compile(
-        r"\bV(?!58\b)\d{2}\b|\bv(?!58\b)\d{2}\b"
-        "|bur" + "ned|post" + "-mortem|REFLEC" + "TION|zero q" + "ualified|survi" + "vors"
-        r"|\bteam-\d+\b"
-    )
-    hit = pat.search(str(text))
+_LEAK_PROSE = __import__("re").compile(
+    r"\bV(?!58\b)\d{2}\b|\bv(?!58\b)\d{2}\b"
+    "|bur" + "ned|post" + "-mortem|REFLEC" + "TION|zero q" + "ualified|survi" + "vors"
+)
+_LEAK_TEAM = __import__("re").compile(r"\bteam-(\d{1,2})\b")
+
+
+def _guard_no_leak(text, where, own=None):
+    """Pass-2 HIGH-3 (pass-3 corrected): scan the COMPLETE composed participant-visible payload
+    at the write site. The lane's OWN team id legitimately appears in its own feedback and in
+    structural repair failures; FOREIGN team ids are the cross-lane leak. Prior-edition prose is
+    blocked unconditionally."""
+    hit = _LEAK_PROSE.search(str(text))
     if hit:
         raise AssertionError(f"participant-visible leak blocked at {where}: {hit.group(0)!r}")
+    own_str = str(own) if own else None
+    for m in _LEAK_TEAM.finditer(str(text)):
+        if own_str is None or m.group(0) != own_str:
+            raise AssertionError(f"cross-lane team id blocked at {where}: {m.group(0)!r}")
 
 
 def write_feedback(
@@ -490,9 +497,9 @@ def write_feedback(
             pass
     destination = lane / (name + ".json")
     _json_body = json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n"
-    _guard_no_leak(_json_body, name + ".json")
+    _guard_no_leak(_json_body, name + ".json", own=team)
     _md_body = render(payload)
-    _guard_no_leak(_md_body, name + ".md")
+    _guard_no_leak(_md_body, name + ".md", own=team)
     destination.write_text(_json_body)
     (lane / (name + ".md")).write_text(_md_body)
     return destination, payload
@@ -625,13 +632,7 @@ def render(payload):
             if (bs := sres.get("block_sign") or {}).get("positive_fraction") is not None
         ]
         if bs_lines:
-            _LEAK = _re.compile(
-                    r"\bV(?!58\b)\d{2}\b|\bv\d{2}\b"
-                    "|bur" + "ned|post" + "-mortem|REFLEC" + "TION|zero q" + "ualified|survi" + "vors"
-                )
-            _joined = "\n".join(lines)
-            if _LEAK.search(_joined):
-                raise RuntimeError(f"lane feedback leak blocked: {_LEAK.search(_joined).group(0)!r}")
+            _guard_no_leak("\n".join(lines), "feedback section", own=payload.get("team"))
             lines += [
                 "## Block sign on bear-signature tapes (P3 — cadence honesty)",
                 "One lucky block cannot carry a cadence of losses; sustained-negative blocks rank poorly even when the tape nets out.",
