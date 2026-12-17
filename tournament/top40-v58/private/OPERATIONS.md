@@ -23,14 +23,17 @@ ships in a kit and never reaches a participant lane.
 - `public_rules` must carry the rally score_weight and ensemble formation policy so the ranking
   criteria are published with the floor (participating books may be ranked below the floor).
 
-## I2/I1 release identity discipline
+## I2/I1 release identity discipline (amended after adversarial review)
 
-- Engine digest excludes `ORGANIZER_REPORTING_MODULES` (currently `v58/mechanism_attribution.py`).
-  A reporting fix therefore no longer invalidates the field ledger or forces release rebuilds.
-- `organizer_tools_digest()` is stamped into every reveal artifact (`v58-artifacts.json`,
-  `_dryrun/artifacts-ok.json`) and into the release binding as `organizer_tools`.
-- Adding a module to the exclusion set requires an amendment commit with a written justification
-  that it never runs inside a lane or a gate.
+- Every src module — including `v58/mechanism_attribution.py` — stays INSIDE the engine digest:
+  it computes gate inputs (`mechanism_consistency`), so it must never be excludable. A fix there
+  re-identifies the engine and MUST be rebuilt + disclosed (V56 chain: 08863d61 -> d746ae3a ->
+  7a1b72ef was correct discipline, just under-documented at the time).
+- `organizer_tools_digest()` covers the organizer TOOL stack (reveal/report scripts under
+  `tools/`). It is NOT part of the release binding or ledger context — tool fixes never
+  invalidate sealed measurements — and IS stamped into every artifact the tools produce
+  (`v58-artifacts.json`, `_dryrun/artifacts-ok.json`). Tool changes are disclosed, not hidden.
+- `ORGANIZER_TOOL_FILES` additions require a justification that the tool never runs in a lane.
 - `prepare_release` is idempotent: identical identity + identical release.json resumes; a
   different payload under the same identity path fails loudly. Never delete a sealed release.
 

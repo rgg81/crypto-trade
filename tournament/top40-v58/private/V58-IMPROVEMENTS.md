@@ -7,15 +7,16 @@ catchup -> paper is unchanged and no direct-to-paper route exists.
 
 ## Implemented
 
-I1 Engine/organizer identity split (the V56 "binding changed" incident)
-- `qualification.py`: `ORGANIZER_REPORTING_MODULES` (currently `v58/mechanism_attribution.py`),
-  `implementation_identity(include_organizer=False)` now returns the ENGINE digest by default;
-  `organizer_tools_digest()` bound separately.
-- `release.py`: release binding carries `organizer_tools` alongside `implementation`.
-- Field ledger context binds engine identity only -> a reporting fix no longer invalidates
-  sealed field measurements.
-- Reveal artifacts stamp the organizer digest (`v58-artifacts.json`, dry-run output).
-- Tests: `test_v58_edition_law.py::test_engine_identity_*`, `test_release_binding_stamps_*`.
+I1 Engine/tool identity split (the V56 "binding changed" incident; AMENDED by adversarial
+review: the first draft excluded `mechanism_attribution.py` from the engine digest — rejected,
+because that module feeds the mechanism_consistency gate and gate inputs must not be excludable).
+- Engine digest = every src module (unchanged coverage), so gate-relevant fixes still re-seal.
+- `organizer_tools_digest()` seals the organizer tool stack (`ORGANIZER_TOOL_FILES` under
+  `tools/`). It is deliberately NOT in the release binding or ledger context: a tool-only fix
+  never invalidates sealed measurements, and never masquerades as an engine change either.
+- Every reveal artifact stamps the tool digest (`v58-artifacts.json`, dry-run/proof outputs).
+- Tests: `test_gate_input_code_is_never_excludable_from_engine_digest`,
+  `test_release_binding_is_tool_invariant`.
 
 I2 Idempotent release build
 - `release.py prepare_release`: same identity + identical `release.json` resumes; different

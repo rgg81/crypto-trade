@@ -27,42 +27,61 @@ ROOT = Path(__file__).resolve().parents[3]
 # ------------------------------------------------------------------ I1 identity split
 
 
-def test_engine_identity_excludes_organizer_reporting_module():
+def test_gate_input_code_is_never_excludable_from_engine_digest():
+    """Adversarial-review amendment: touching mechanism_attribution (gate input) MUST move
+    the engine digest; touching an organizer tool (no lane/gate role) must NOT."""
     from crypto_trade.tournament.v58.qualification import (
-        ORGANIZER_REPORTING_MODULES,
         implementation_identity,
         organizer_tools_digest,
     )
 
-    assert any("v58/mechanism_attribution.py" in rel for rel in ORGANIZER_REPORTING_MODULES)
     engine = implementation_identity()
     total = implementation_identity(include_organizer=True)
-    assert engine != total, "organizer modules must alter only the total-tree digest"
+    assert engine != total, "total digest must fold in the organizer tool stack"
     org1 = organizer_tools_digest()
 
-    # Append a comment to the organizer module: the ENGINE digest must not move; the
-    # organizer digest must. Then restore byte-exactly.
-    module = ROOT / "src/crypto_trade/tournament/v58/mechanism_attribution.py"
-    original = module.read_bytes()
-    try:
-        module.write_bytes(original + b"\n# v58-identity-split-probe\n")
-        assert implementation_identity() == engine
-        assert implementation_identity(include_organizer=True) != total
-        org2 = organizer_tools_digest()
-        assert org2 != org1
-    finally:
-        module.write_bytes(original)
-    assert hashlib.sha256(module.read_bytes()).hexdigest() == hashlib.sha256(original).hexdigest()
+    def _swap(path: Path, suffix: str, checks):
+        original = path.read_bytes()
+        try:
+            path.write_bytes(original + suffix.encode())
+            checks()
+        finally:
+            path.write_bytes(original)
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == hashlib.sha256(original).hexdigest()
+
+    tool = ROOT / "tools/simple/measure_v58.py"
+    eng_before = implementation_identity()
+    _swap(tool, "\n# v58-identity-probe\n", lambda: (
+        _assert_eq(implementation_identity(), eng_before),
+        _assert_ne(implementation_identity(include_organizer=True), total),
+        _assert_ne(organizer_tools_digest(), org1),
+    ))
     assert organizer_tools_digest() == org1
 
+    gate = ROOT / "src/crypto_trade/tournament/v58/mechanism_attribution.py"
+    _swap(gate, "\n# v58-gate-input-probe\n", lambda: _assert_ne(
+        implementation_identity(), engine
+    ))
+    assert implementation_identity() == engine
 
-def test_release_binding_stamps_organizer_digest():
-    src = (ROOT / "src/crypto_trade/tournament/v58/release.py").read_text()
-    assert "organizer_tools=organizer_tools_digest()," in src
+
+def _assert_eq(a, b):
+    assert a == b
+
+
+def _assert_ne(a, b):
+    assert a != b
+
+
+def test_release_binding_is_tool_invariant():
+    rel = (ROOT / "src/crypto_trade/tournament/v58/release.py").read_text()
+    # The release binding seals design+data+engine only: an organizer tool fix must not
+    # re-identify a sealed release. Tool identity travels on ARTIFACTS instead.
+    assert "organizer_tools=" not in rel
     svc = (ROOT / "src/crypto_trade/tournament/v58/service.py").read_text()
-    # The ledger context binds the engine identity only: an organizer report fix must not
-    # invalidate sealed field measurements (the V56 'binding changed' incident).
     assert "organizer_tools=" not in svc.split("self.context = dict(")[1].split(")")[0]
+    tool = (ROOT / "tools/simple/holdout_field_v58.py").read_text()
+    assert "organizer_tools=organizer_tools_digest()" in tool, "artifacts must stamp tool identity"
 
 
 # ------------------------------------------------------------------ I5 rally scoring

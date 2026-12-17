@@ -27,7 +27,7 @@ from .evidence import _read, _write_once
 from .export import verify_kit
 from .paths import private_root
 from .policy import engine_policy
-from .qualification import implementation_identity, integrity_prefix_store, organizer_tools_digest
+from .qualification import implementation_identity, integrity_prefix_store
 from .runtime import ROOT, require_runtime
 
 ARTIFACTS = {"kit", "generation", "exposures", "calibration", "toolchain"}
@@ -247,7 +247,6 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
         configuration=kit["configuration"],
         data=generation["identity"],
         implementation=implementation_identity(),
-        organizer_tools=organizer_tools_digest(),
         classification="synthetic" if design["data"]["evidence_class"] == "synthetic" else "actual_executed",
     )
     artifacts = dict(

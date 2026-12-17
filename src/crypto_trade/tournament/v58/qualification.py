@@ -43,21 +43,25 @@ from .paths import private_root
 from .runtime import ROOT, require_runtime
 
 
-# Organizer reporting modules: they produce organizer-side reports only and never run
-# inside a participant lane or a decision gate. They are excluded from the engine digest
-# (bound separately via organizer_tools_digest) so a reporting fix does not re-identify
-# the frozen engine mid-edition. Adding to this set requires an amendment commit.
-ORGANIZER_REPORTING_MODULES = frozenset(
-    {
-        "src/crypto_trade/tournament/v58/mechanism_attribution.py",
-    }
+# V58 I1 (amended after adversarial review): every src module — including mechanism
+# attribution — stays INSIDE the engine digest, because the attribution panel feeds the
+# mechanism_consistency gate: gate-input code must never be excludable from engine identity.
+# The organizer TOOL stack (reveal/report scripts outside the decision engine) is instead
+# sealed by its own digest, stamped onto every artifact it produces, disclosed on change,
+# and never part of the release binding or the ledger context.
+ORGANIZER_TOOL_FILES = (
+    "tools/simple/holdout_field_v58.py",
+    "tools/simple/deep_dive_v58.py",
+    "tools/simple/measure_v58.py",
+    "tools/simple/report_v58.py",
+    "tools/build_v58_ensemble.py",
 )
 
 
 def organizer_tools_digest():
-    """Digest of the excluded organizer reporting modules, stamped into every report."""
+    """Digest of the organizer reveal/report tool stack, stamped into every artifact."""
     files = {}
-    for rel in sorted(ORGANIZER_REPORTING_MODULES):
+    for rel in ORGANIZER_TOOL_FILES:
         path = ROOT / rel
         if path.is_file():
             files[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -65,21 +69,22 @@ def organizer_tools_digest():
 
 
 def implementation_identity(*, worker=None, policy=None, include_organizer=False):
-    """Frozen implementation digest.
+    """Frozen implementation (engine) digest over every src module + lockfile.
 
-    By default this is the ENGINE digest: organizer reporting modules are excluded so a
-    reporting fix cannot masquerade as an engine change (the V56 lesson: one attribution
-    file re-identified the whole release and forced rebuilds mid-disclosure). The engine
-    digest still covers every decision-path module; pass ``include_organizer=True`` for
-    the total-tree digest used where whole-tree reproducibility is required.
+    With ``include_organizer=True`` the organizer tool stack is folded in for artifacts
+    that must cite whole-machine reproducibility; the default engine digest NEVER changes
+    due to a tool-only fix, because tools do not run inside lanes or gates.
     """
     root = ROOT / "src/crypto_trade"
-    files = {}
-    for path in sorted(root.rglob("*.py")):
-        rel = str(path.relative_to(ROOT))
-        if not include_organizer and rel.replace("\\", "/") in ORGANIZER_REPORTING_MODULES:
-            continue
-        files[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+    files = {
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(root.rglob("*.py"))
+    }
+    if include_organizer:
+        for rel in ORGANIZER_TOOL_FILES:
+            path = ROOT / rel
+            if path.is_file():
+                files[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
     for name in ("uv.lock", "pyproject.toml"):
         files[name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
     for name, expected in loaded.RECORDED.items():
