@@ -62,6 +62,17 @@ ORGANIZER_TOOL_FILES = (
 )
 
 
+BURNED_REGISTRY = "tournament/top40-v58/private/burned_windows.json"
+
+
+def _burned_registry_digest(registry_path=None):
+    """SHA-256 of the burned-window registry file consulted at seal time (pass-2 HIGH-4)."""
+    path = ROOT / (registry_path or BURNED_REGISTRY)
+    if not path.is_file():
+        return None
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def organizer_tools_digest():
     """Digest of the organizer reveal/report tool stack, stamped into every artifact."""
     files = {}
@@ -393,6 +404,10 @@ def evaluate_numerical(
         configuration=digest(configuration),
         data=store.id,
         implementation=implementation_identity(worker=worker, policy=policy),
+        # Pass-2 HIGH-1: the worker/policy-bound implementation digest is not comparable to a
+        # bare call; seal the plain ENGINE digest alongside it so resume checks compare like-for-
+        # like (an engine change moves BOTH fields; a worker-only change moves only implementation).
+        engine=implementation_identity(),
         classification=classification,
     )
     atomic_json(

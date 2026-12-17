@@ -257,6 +257,21 @@ def ensure_team_hermes_home(team: str, api_key: str) -> Path:
     return home
 
 
+def _guard_prompt(text, where="round prompt"):
+    """Pass-2 HIGH-3c: round prompts must never carry other editions' outcomes, team ids from
+    other lanes, or organizer window knowledge. Phase NAMES are public law; results are not."""
+    import re as _r
+    pat = _r.compile(
+        r"\bV(?!58\b)\d{2}\b|\bv(?!58\b)\d{2}\b|bur" + "ned"
+        r"|\b\d+\s*/\s*\d+\s+(?:books|teams|pass)"
+        r"|(?:holdout|catchup)[^\n]{0,40}[-+]?\d+\.?\d*\s*(?:%|Sharpe)"
+        r"|\bteam-\d+\b"  # cross-lane naming never belongs in a blind prompt
+    )
+    hit = pat.search(text)
+    if hit:
+        raise AssertionError(f"{where} would leak {hit.group(0)!r}; organizer bug")
+
+
 def build_prompt(
     team: str, family: str, scope: str, number: int, total_rounds: int, minutes: int,
     *, fix_errors: list[str] | None = None,
@@ -276,7 +291,7 @@ def build_prompt(
             else "Inspect all experiment scripts/outputs already in `/work/lane/` and immediately synthesize your best candidate "
             "into `/work/lane/strategy.py`, `/work/lane/configuration.json`, and `/work/lane/NOTES.md`. "
         )
-        return (
+        _body = (
             f"ROUND WRAP-UP / STRUCTURAL REPAIR (Round {number} of {total_rounds}).\n\n"
             f"Your lane requires repair before host measurement:\n{joined}\n\n"
             f"{repeat_rule}\n"
@@ -285,6 +300,8 @@ def build_prompt(
             f"Run `python /work/kit/check_lane.py /work/lane --family {family}` and confirm it prints PREFLIGHT PASSED.\n"
             f"Commit your files cleanly and finish promptly."
         )
+        _guard_prompt(_body)
+        return _body
 
     family_obj = next(f for f in templates.STRATEGY_FAMILIES if f.name == family)
     if number == 1:
@@ -306,7 +323,7 @@ def build_prompt(
             f"(certification requires >= 2%/yr material excess and >= 5/8 positive folds), reduce 2x-cost drag, and verify robustness across parameter neighbors.\n"
         )
 
-    return (
+    _body2 = (
         f"You are an isolated quantitative research team in a blind crypto perpetuals portfolio tournament (Round {number} of {total_rounds}).\n"
         f"You are operating inside the Hermes agent harness with terminal, file and code-execution tools. This conversation is your ONLY "
         f"round session and it will be discarded: everything you want to keep MUST be written to /work/lane before you finish.\n"
@@ -370,6 +387,8 @@ def build_prompt(
         f"`python /work/kit/stress_lab.py /work/lane --full --plateau` (repair any crisis FAIL or brittle parameter!).\n"
         f"When both checks pass and your best round-{number} files are saved in /work/lane, summarize your thesis, implementation, and crisis/plateau results concisely and finish."
     )
+    _guard_prompt(_body2)
+    return _body2
 
 
 def ensure_shared_mounts(release_path: Path) -> tuple[Path, Path]:

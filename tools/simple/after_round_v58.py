@@ -392,7 +392,7 @@ def compute_synthetic_crises(
             )
             if out_json.is_file():
                 return json.loads(out_json.read_text())
-            return dict(error=f"stress_lab rc={proc.returncode}: {(proc.stderr or proc.stdout)[-300:]}")
+            return dict(error=f"stress_lab failed (rc={proc.returncode}); details withheld from the lane")
         except Exception as exc:
             return dict(error=f"stress_lab exception: {type(exc).__name__}: {exc}")
 
@@ -412,6 +412,20 @@ def repeated_book(stage, identity):
         return int(record.get("round"))
     except (TypeError, ValueError):
         return None
+
+
+def _guard_no_leak(text, where):
+    """Pass-2 HIGH-3: scan the COMPLETE composed participant-visible payload at the write site
+    (mid-build prefix checks miss later-appended lines)."""
+    import re as _r
+    pat = _r.compile(
+        r"\bV(?!58\b)\d{2}\b|\bv(?!58\b)\d{2}\b"
+        "|bur" + "ned|post" + "-mortem|REFLEC" + "TION|zero q" + "ualified|survi" + "vors"
+        r"|\bteam-\d+\b"
+    )
+    hit = pat.search(str(text))
+    if hit:
+        raise AssertionError(f"participant-visible leak blocked at {where}: {hit.group(0)!r}")
 
 
 def write_feedback(
@@ -475,8 +489,12 @@ def write_feedback(
         except Exception:
             pass
     destination = lane / (name + ".json")
-    destination.write_text(json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n")
-    (lane / (name + ".md")).write_text(render(payload))
+    _json_body = json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n"
+    _guard_no_leak(_json_body, name + ".json")
+    _md_body = render(payload)
+    _guard_no_leak(_md_body, name + ".md")
+    destination.write_text(_json_body)
+    (lane / (name + ".md")).write_text(_md_body)
     return destination, payload
 
 

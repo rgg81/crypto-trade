@@ -27,7 +27,7 @@ from .evidence import _read, _write_once
 from .export import verify_kit
 from .paths import private_root
 from .policy import engine_policy
-from .qualification import implementation_identity, integrity_prefix_store
+from .qualification import implementation_identity, integrity_prefix_store, _burned_registry_digest
 from .runtime import ROOT, require_runtime
 
 ARTIFACTS = {"kit", "generation", "exposures", "calibration", "toolchain"}
@@ -223,6 +223,14 @@ def load_release(path):
     artifacts = release["artifacts"]
     identity = release["identity"]
     synthetic = release.get("synthetic", False)
+    # Pass-2 HIGH-2: load_release must ANCHOR the file, not trust it. Recompute the sealed
+    # identity and the design-in-binding equality; a hand-edited release.json (e.g. flipping
+    # evidence_class to escape the burned-window gate) fails here, at every consumer.
+    from .qualification import digest as _digest
+    if _digest(dict(binding=binding, artifacts=artifacts, extension=release.get("extension"))) != identity:
+        raise ValueError("release.json identity does not recompute: file was modified after sealing")
+    if binding.get("design") != _digest(design):
+        raise ValueError("release.json binding.design does not match the embedded design")
     return PreparedRelease(
         path=path,
         root=root,
@@ -255,6 +263,8 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
         configuration=kit["configuration"],
         data=generation["identity"],
         implementation=implementation_identity(),
+        # Pass-2 HIGH-4: pin WHICH burned-window registry authorized this seal.
+        burned_windows=_burned_registry_digest(),
         classification="synthetic" if design["data"]["evidence_class"] == "synthetic" else "actual_executed",
     )
     artifacts = dict(
@@ -303,6 +313,7 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
                     "release.json; investigate provenance before rebuilding (never silently adopted)"
                 )
     release_path.mkdir(parents=True, mode=0o700, exist_ok=True)
+    os.chmod(release_path, 0o700)  # pass-2 LOW: adopted pre-existing dirs get tightened
     atomic_json(release_path / "release.json", release)
     return PreparedRelease(
         path=release_path,

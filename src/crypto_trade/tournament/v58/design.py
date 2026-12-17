@@ -421,38 +421,67 @@ BURNED_WINDOWS_REGISTRY = "tournament/top40-v58/private/burned_windows.json"
 
 
 def sealed_window_freshness(design, registry_path=None):
-    """Adversarial-review C1: refuse to seal or reveal on windows a prior edition already opened.
+    """Pass-2 hardened: refuse to seal or reveal on ranges a prior edition already opened OR on
+    ranges the organizer has been watching in paper (never 'unseen confirmation' if we saw it).
 
-    The registry is organizer-side and append-only; this is the CODE gate that was missing when
-    the V58 draft inherited V56's burned calendar under a stale frozen stamp. Returns the list of
-    offending ranges; callers must fail loudly on a non-empty result.
+    Fail-closed and actionable: a missing registry raises; a burned entry without an end names
+    itself; malformed calendar entries name themselves. Overlap is half-open [start, end).
     """
     import json as _json
-    from datetime import datetime
-    from .runtime import ROOT
+    from datetime import datetime, timezone
     from pathlib import Path as _P
 
-    path = _P(registry_path) if registry_path else ROOT / BURNED_WINDOWS_REGISTRY
+    from .runtime import ROOT
+    from .qualification import BURNED_REGISTRY
+
+    path = _P(registry_path) if registry_path else ROOT / BURNED_REGISTRY
     if not path.is_file():
-        raise ValueError(f"burned-window registry missing at {path}; refusing to assume freshness")
-    burned = _json.loads(path.read_text())["burned"]
+        raise ValueError(f"burned-window registry missing at {path}; cannot prove freshness")
+    reg = _json.loads(path.read_text())
 
-    def _ts(v):
-        return datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    def _ts(v, what):
+        try:
+            dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"burned-window registry: bad timestamp {v!r} for {what}") from exc
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
+    def _win(w, label):
+        if not isinstance(w, dict) or not w.get("start") or not w.get("end"):
+            return None
+        try:
+            return _ts(w["start"], label), _ts(w["end"], label)
+        except ValueError:
+            return None
+
+    now = datetime.now(timezone.utc)
+    cal = design.get("calendar")
+    if not isinstance(cal, dict):
+        raise ValueError("design.calendar must be a dict to check sealed-window freshness")
     offenders = []
-    cal = (design.get("calendar") or {})
     for phase in ("holdout", "catchup"):
-        win = cal.get(phase) or {}
-        if not win.get("start") or not win.get("end"):
+        win = cal.get(phase)
+        if win is None:
             continue
-        a0, a1 = _ts(win["start"]), _ts(win["end"])
-        for b in burned:
-            b0, b1 = _ts(b["start"]), _ts(b["end"])
+        if not isinstance(win, dict) or not win.get("start") or not win.get("end"):
+            raise ValueError(f"design.calendar.{phase} must carry start and end for the freshness gate")
+        a0, a1 = _ts(win["start"], f"calendar.{phase}"), _ts(win["end"], f"calendar.{phase}")
+        for b in reg.get("burned", []):
+            if not b.get("end"):
+                raise ValueError(f"registry burned-entry {b.get('name')!r} lacks end; complete it before sealing")
+            b0, b1 = _ts(b["start"], b["name"]), _ts(b["end"], b["name"])
             if a0 < b1 and b0 < a1:
                 offenders.append(
-                    f"{phase} [{win['start']}..{win['end']}] overlaps burned "
-                    f"{b['name']} of {','.join(b['burned_by'])}"
+                    f"{phase} [{win['start']}..{win['end']}] overlaps BURNED {b['name']} "
+                    f"of {','.join(b.get('burned_by', ['?']))}"
+                )
+        for o in reg.get("organizer_observed_not_sealed", []):
+            o0 = _ts(o["start"], o.get("name", "observed"))
+            o1 = _ts(o["end"], o.get("name", "observed")) if o.get("end") else now
+            if a0 < o1 and o0 < a1:
+                offenders.append(
+                    f"{phase} [{win['start']}..{win['end']}] overlaps organizer-OBSERVED "
+                    f"{o.get('name')} — not unseen confirmation"
                 )
     return offenders
 

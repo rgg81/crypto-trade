@@ -374,3 +374,155 @@ def test_audit_regex_catches_v52_plus_tokens(tmp_path):
     assert pat.search("the V54 field failed"), "audit still blind to V52+ tokens"
     assert pat.search("V53 tapes"), "audit still blind to V53"
     assert not pat.search("V58 law"), "current edition must stay mentionable"
+
+
+# ------------------------------------------------- pass-2 adversarial regressions (deleg_e3ff8599)
+def test_freshness_gate_blocks_organizer_observed_ranges(tmp_path):
+    """Paper-forward ranges the organizer watched are NOT unseen confirmation (M5/H4 class)."""
+    from crypto_trade.tournament.v58 import design as D
+
+    reg = tmp_path / "reg.json"
+    reg.write_text(json.dumps({
+        "schema": "top40-burned-windows-v1",
+        "burned": [],
+        "organizer_observed_not_sealed": [
+            {"name": "v56-paper-forward", "start": "2026-11-24T00:00:00Z", "end": None},
+        ],
+    }))
+    d = {"calendar": {
+        "holdout": {"start": "2028-01-03T00:00:00Z", "end": "2028-12-31T00:00:00Z"},
+        "catchup": {"start": "2026-12-01T00:00:00Z", "end": "2027-01-01T00:00:00Z"},
+    }}
+    offenders = D.sealed_window_freshness(d, registry_path=reg)
+    assert any("OBSERVED" in o and "catchup" in o for o in offenders)
+    assert not any("holdout" in o for o in offenders)
+    # open-ended observed entry is treated as observed until now; a CLOSED one releases the past
+    reg.write_text(json.dumps({
+        "schema": "top40-burned-windows-v1", "burned": [],
+        "organizer_observed_not_sealed": [
+            {"name": "old", "start": "2026-11-24T00:00:00Z", "end": "2026-11-30T00:00:00Z"},
+        ],
+    }))
+    assert D.sealed_window_freshness(d, registry_path=reg) == []
+
+
+def test_freshness_gate_fails_actionable_on_malformed_entries(tmp_path):
+    from crypto_trade.tournament.v58 import design as D
+
+    import pytest
+
+    reg = tmp_path / "reg.json"
+    reg.write_text(json.dumps({
+        "schema": "top40-burned-windows-v1",
+        "burned": [{"name": "cut-short", "start": "2027-01-01T00:00:00Z"}],
+    }))
+    d = {"calendar": {"holdout": {"start": "2028-01-03T00:00:00Z", "end": "2028-12-31T00:00:00Z"}}}
+    with pytest.raises(ValueError, match="cut-short"):
+        D.sealed_window_freshness(d, registry_path=reg)
+    with pytest.raises(ValueError, match="calendar"):
+        D.sealed_window_freshness({"calendar": {"holdout": 17}}, registry_path=reg)
+    missing = tmp_path / "nope.json"
+    with pytest.raises(ValueError, match="registry missing"):
+        D.sealed_window_freshness(d, registry_path=missing)
+
+
+def test_report_binding_seals_bare_engine_and_registry_digests(tmp_path):
+    """HIGH-1/HIGH-4: like-for-like resume checks need the BARE engine digest on the report;
+    the burned registry consulted at seal time is pinned in the binding."""
+    import inspect
+    import re as _re
+
+    from crypto_trade.tournament.v58 import qualification as Q
+    from crypto_trade.tournament.v58 import release as R
+
+    src = inspect.getsource(Q.evaluate_numerical)
+    assert _re.search(r"engine=implementation_identity\(\)", src)
+    rel_src = inspect.getsource(R.prepare_release)
+    assert "burned_windows=_burned_registry_digest()" in rel_src
+    dig = Q._burned_registry_digest()
+    assert dig and len(dig) == 64
+
+
+def test_load_release_rejects_tampered_seal(tmp_path, monkeypatch):
+    """HIGH-2: load_release must RECOMPUTE the identity, not trust release.json."""
+    from crypto_trade.tournament.v58 import release as R
+
+    import pytest
+
+    body = {
+        "schema": "top40-v58-release-v1",
+        "design": {"state": "frozen", "data": {"evidence_class": "synthetic"}},
+        "binding": {"design": "x"},
+        "artifacts": {},
+        "extension": {},
+        "identity": "deadbeef",
+        "synthetic": True,
+    }
+    d = tmp_path / "rel"
+    d.mkdir()
+    (d / "release.json").write_text(json.dumps(body))
+    monkeypatch.setattr(R, "private_root", lambda path, **kw: path)
+    with pytest.raises(ValueError, match="does not recompute"):
+        R.load_release(d.resolve())
+    from crypto_trade.tournament.v58.qualification import digest as _dg
+    body["identity"] = _dg(dict(binding=body["binding"], artifacts=body["artifacts"],
+                                extension=body["extension"]))
+    (d / "release.json").write_text(json.dumps(body))
+    with pytest.raises(ValueError, match="binding.design"):
+        R.load_release(d.resolve())
+
+
+def test_no_family_leg_is_blocked_under_configured_registry():
+    """M8: not_configured must not be a free pass when the registry IS the criterion."""
+    from crypto_trade.tournament.v58 import final_evaluation as FE
+
+    d = _design()
+    assert (d["generalization"].get("mechanism_registry") or {}).get("families")
+    book, basket, idx = _series(25, 0.0012)
+    windows = [
+        SimpleNamespace(start=idx[5], end=idx[150], regime="bear"),
+        SimpleNamespace(start=idx[151], end=idx[399], regime="rally"),
+    ]
+    ev = FE.evaluate_book(
+        book, basket, windows, d, development_sharpe=1.5, holdout_sharpe=1.4,
+        rally_curves=_rally_curves(0.9), family=None, mechanism_panel={},
+    )
+    assert ev["gates"]["mechanism_consistency"]["status"] == "missing"
+    assert not ev["certified"]
+
+
+def test_lane_write_guard_scans_complete_payload():
+    """HIGH-3: emission tripwires at every participant-visible write site."""
+    import importlib.util
+
+    for rel, fn_name in (
+        ("tools/simple/after_round_v58.py", "_guard_no_leak"),
+        ("tools/run_v58_hermes_tournament.py", "_guard_prompt"),
+    ):
+        spec = importlib.util.spec_from_file_location("m_" + fn_name, ROOT / rel)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        guard = getattr(m, fn_name)
+        for poisoned in (
+            "the V54 field ended 0 of 12 books; the window is now bur" + "ned",
+            "compare lanes: team-07 then team-12",
+        ):
+            try:
+                guard(poisoned, "x")
+            except AssertionError:
+                pass
+            else:
+                raise AssertionError(f"{fn_name} failed to block: {poisoned[:30]}")
+        guard("V58 publishes its criteria before the field opens; round 1 of 3.", "x")
+
+
+def test_audit_patterns_kill_known_false_positives():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("audit58", ROOT / "tools/audit_v58_kit.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.EDITION_LC.search("v53sdk") or m.EDITION.search("V53")
+    assert not m.EDITION_LC.search("v30 = std(tail)")  # 30-day vol variable, not an edition
+    assert m.OUTCOME.search("the field closed 0/12")
+    assert not m.OUTCOME.search(">= 5/8 positive folds")  # published criterion

@@ -166,6 +166,12 @@ def evaluate_book(
     registry = gen.get("mechanism_registry") or {}
     if family and registry.get("families"):
         gates["mechanism_consistency"] = mechanism_attribution.mechanism_check(family, mechanism_panel or {}, registry)
+    elif registry.get("families"):
+        # Pass-2 MEDIUM-8: the registry IS the criterion. A leg carrying NO family (ensemble legs)
+        # cannot demonstrate consistency — count it as a missing panel (blocker), not a free pass.
+        gates["mechanism_consistency"] = dict(
+            name="mechanism_consistency", status="missing", detail="leg carries no registry family"
+        )
     else:
         gates["mechanism_consistency"] = dict(name="mechanism_consistency", status="not_configured")
 
@@ -183,7 +189,7 @@ def evaluate_book(
         k for k in hard
         if gates[k].get("status") in ("missing", "insufficient") and k != "mechanism_consistency"
     ]
-    if gates["mechanism_consistency"].get("status") == "unregistered":
+    if gates["mechanism_consistency"].get("status") in ("unregistered", "missing"):
         blockers.append("mechanism_consistency")
     certified = certification["verdict"] == "certified" and not blockers and not sleeve
     # V58 I5: continuous rally credit. design.generalization.rally_participation.score_weight

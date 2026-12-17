@@ -112,3 +112,17 @@ Verdict was BLOCK with 2 critical / 2 high / 4 medium / 4 low; all fixed:
 
 Suite after pass 1: 103 passed. Kit export/verify/audit clean (hardened rules). Draft design
 correctly REFUSED by export until frozen.
+
+
+## Adversarial pass 2 (deleg_e3ff8599) — fixed on top of pass 1
+
+Pass 2 attacked the pass-1 fixes and found real holes; all closed:
+registry-entry robustness + organizer-OBSERVED windows now also disqualify freshness (paper
+forward ranges are not unseen confirmation); `load_release` recomputes the seal (no tamper/
+bypass via evidence_class flips); resume compares like-for-like (sealed `binding.engine` bare
+digest + design + tool + kit + training digests) with lawful STOP semantics instead of an
+impossible equality and an illegal "re-measure" suggestion; sealed-phase evidence is computed
+per PHASE window on both holdout and catchup; emission tripwires moved to the full composed
+payload at every write/return site; kit audit patterns widened then de-false-positive'd;
+no-family legs block under a configured registry. Suite: 110 passed; kit audited clean under
+the new patterns.

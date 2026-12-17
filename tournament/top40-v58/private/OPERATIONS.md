@@ -73,6 +73,36 @@ ships in a kit and never reaches a participant lane.
   `after_round` raises at emission if its composed feedback matches the leak regex, and
   `audit_v58_kit.py` now catches V52+ tokens (regex `\bV(?!58\b)\d{2}\b` + forbidden list).
 
+## Adversarial review record (pass 1 + pass 2)
+
+Pass 1 (deleg_d6024047) and pass 2 (deleg_e3ff8599) both returned BLOCK; every finding was fixed
+and pinned by tests (suite now 110). Durable rules added:
+
+- Burned/observed window gate (`design.sealed_window_freshness`) is CODE, enforced in
+  `prepare_release` AND both reveal entries. Registry: `private/burned_windows.json`
+  (`burned` = once-opened sealed windows, MUST carry `end`; `organizer_observed_not_sealed` =
+  ranges the organizer watched live, e.g. paper desks — null `end` counts as "until now").
+  Fresh windows must avoid BOTH lists. Append v55/v57 (and any sibling session) ranges BEFORE
+  freezing; the registry digest pinned in the release binding proves which state authorized a seal.
+- `load_release` recomputes the sealed identity and the embedded design digest: a hand-edited
+  release.json is detected at every consumer, so no flag flip can bypass the freshness gate.
+- Report/artifact reuse on resume compares the report's OWN sealed fields (binding.engine =
+  bare engine digest, binding.design, organizer_tools, kit/training mount digests). Mismatch =
+  STOP; a burned window is NEVER re-measured across an identity change — disclose and treat the
+  book as measured. Reusing measurements is the rule; silently mixing engines is the crime.
+- Sealed-phase evidence (P2 attribution, P4 capacity, P6 rally, block sign) is computed over the
+  PHASE window being judged (holdout and catchup alike), never the evaluation-scope union.
+- Participant-visible emission tripwires: `after_round._guard_no_leak` scans the COMPLETE
+  feedback.json/feedback.md payload at the write site; `run_v58_hermes_tournament._guard_prompt`
+  scans both prompt return paths (other editions, team ids, outcome fractions, window knowledge).
+  Kit audit now also catches lowercase sdk identifiers, any `team-\d\d`, and field-size outcome
+  fractions — with known false positives (5/8 folds criterion, v30 vol variable) excluded.
+- Engine amendment (b6885a56) held: gate-input src stays engine-sealed; organizer TOOL digest
+  covers reveal/report/feedback writers and is stamped on artifacts, never in the release binding.
+- Composite stage-2 (`formation=composite_fallback`) is barred from sealed lanes at the
+  consumption point, independent of design knobs. No-family legs under a configured mechanism
+  registry count as `missing` (blocker), not a free pass.
+
 ## Post-reveal
 
 - `exposures.json` records every implementation-identity change, every book measured more or

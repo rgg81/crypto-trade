@@ -35,6 +35,13 @@ from deep_dive_v58 import is_robustness_score, select_candidates  # noqa: E402
 from measure_v58 import measure, summarise  # noqa: E402
 
 
+def _phase_window(design, phase: str) -> tuple:
+    """Pass-2 MEDIUM-5: sealed-phase evidence must cover the PHASE being judged, not the union
+    of evaluation_scope. development/holdout/catchup resolve to their frozen calendar windows."""
+    cal = design["calendar"][phase]
+    return pd.Timestamp(cal["start"]), pd.Timestamp(cal["end"])
+
+
 def _stage_dirs(stage_root: Path, release):
     """Frozen kit + training mounts on the organizer machine (P9: the exam is graded by the very
     kit identity the release was built with — never a directory scan that could pick a rebuilt kit)."""
@@ -54,6 +61,20 @@ def _stage_dirs(stage_root: Path, release):
             f" (found {len(trains)}); pass --training explicitly"
         )
     return kit_dir, trains[0]
+
+
+def _kit_identity(kit_dir: Path) -> str:
+    """Identity of the staged participant kit actually used for P2/P4/P6 (pass-2 MEDIUM-6)."""
+    import hashlib as _hl
+    manifest = kit_dir / "manifest.json"
+    if manifest.is_file():
+        return _hl.sha256(manifest.read_bytes()).hexdigest()
+    h = _hl.sha256()
+    for f in sorted(kit_dir.rglob("*")):
+        if f.is_file():
+            h.update(f.name.encode())
+            h.update(f.read_bytes())
+    return h.hexdigest()
 
 
 def _v58_artifacts(lane_dir: Path, target_dir: Path, store, design: dict, kit_dir: Path, training_root: Path, window: tuple | None = None):
@@ -356,7 +377,11 @@ def main(argv):
     deep_path = release_path / "deep-dive" / "candidates.json"
     deep_map: dict[str, dict] = {}
     if deep_path.is_file():
-        for row in json.loads(deep_path.read_text()):
+        try:
+            _deep = json.loads(deep_path.read_text())
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"deep-dive candidates.json is corrupt ({exc}); re-run the deep dive before revealing")
+        for row in _deep:
             deep_map[row["team"]] = row
 
     if args.all_passing and args.all_teams:
@@ -414,10 +439,12 @@ def main(argv):
                     cmd += ["--training", str(args.training)]
                 log = out / f"prefetch-{team}.log"
                 handle = open(log, "ab")
-                proc = subprocess.Popen(cmd, stdout=handle, stderr=subprocess.STDOUT)
-                running.append((team, proc, log, handle))
-                print(f"    prefetch started {team} (log {log.name})", flush=True)
-                time.sleep(3)
+                try:
+                    proc = subprocess.Popen(cmd, stdout=handle, stderr=subprocess.STDOUT)
+                    running.append((team, proc, log, handle))
+                    print(f"    prefetch started {team} (log {log.name})", flush=True)
+                finally:
+                    time.sleep(3)
             try:
                 time.sleep(20)
             except KeyboardInterrupt:
@@ -452,12 +479,12 @@ def main(argv):
     basket_full = None
     scope_windows = None
     kit_dir = training_root = None
-    if args.phase == "catchup":
+    if args.phase in ("holdout", "catchup"):
         kit_dir, training_root = _stage_dirs(Path(args.stage).expanduser(), release)
         if args.training:
             training_root = Path(args.training).expanduser().resolve()
         basket_full = basket_daily_equity(release.store)
-        start, end = _scope_window(design)
+        start, end = _phase_window(design, args.phase)
         basket_scope = basket_full.loc[(basket_full.index >= start) & (basket_full.index < end)]
         basket_scope = basket_scope / basket_scope.iloc[0]
         scope_windows = classify_from_design(basket_scope, design)
@@ -473,8 +500,9 @@ def main(argv):
             print(f"=== Stage-2 blind ensemble QUALIFIED ({leg_names}) -> evaluating on {args.phase}", flush=True)
         else:
             print(
-                f"=== Stage-2 blind ensemble did not meet min_families "
-                f"({len(sel.get('selected') or [])}/{sel['policy']['min_families']})",
+                f"=== Stage-2 blind ensemble not formed "
+                f"(formation={sel.get('formation')}, legs={len(sel.get('selected') or [])}/"
+                f"min_families={sel['policy']['min_families']}); composite stays a diagnostic, never sealed-measured",
                 flush=True,
             )
 
@@ -517,15 +545,16 @@ def main(argv):
             # of mixing two engines' (or two windows') numbers into one field.
             from crypto_trade.tournament.v58.qualification import implementation_identity
             from crypto_trade.tournament.v9.artifacts import digest as _digest
-            rb = (report.get("binding") or {}).get("implementation")
             eng = implementation_identity()
+            rb = (report.get("binding") or {}).get("engine")
             if rb != eng:
                 raise SystemExit(
-                    f"{target}/report.json was measured under implementation {str(rb)[:12]} but the "
-                    f"engine is now {eng[:12]}; move the reveal dir aside, re-measure under one "
-                    "identity, and disclose both in the reveal docs"
+                    f"{target}/report.json was sealed under engine {str(rb)[:12]} but the engine is now "
+                    f"{eng[:12]}. Do NOT re-measure a sealed window across an engine change: STOP, "
+                    "record the identity break in exposures.json, and treat every book measured under "
+                    "the old engine as measured (burned) per organizer law."
                 )
-            if rb is not None and (report.get("binding") or {}).get("design") != _digest(design):
+            if (report.get("binding") or {}).get("design") != _digest(design):
                 raise SystemExit(
                     f"{target}/report.json was sealed against a different design digest; refusing to reuse"
                 )
@@ -577,11 +606,11 @@ def main(argv):
             invalid_reason=summary.get("invalid_reason"),
         )
 
-        if args.phase == "catchup" and basket_full is not None and scope_windows is not None:
+        if basket_full is not None and scope_windows is not None:
             daily_path = target / "cost-1.0" / "daily_returns.csv.gz"
             if daily_path.is_file():
                 book_daily = load_daily(daily_path)
-                start, end = _scope_window(design)
+                start, end = _phase_window(design, args.phase)
                 book_eq = (1.0 + book_daily).cumprod()
                 book_scope = book_eq.loc[(book_eq.index >= start) & (book_eq.index < end)]
                 basket_scope = basket_full.loc[(basket_full.index >= start) & (basket_full.index < end)]
@@ -601,6 +630,16 @@ def main(argv):
                             )
                         if _arts.get("design") != _digest(design):
                             raise SystemExit(f"{art_path} carries a different design digest; refusing to reuse")
+                        if _arts.get("training_sha256") != _kit_identity(training_root):
+                            raise SystemExit(
+                                f"{art_path} was produced against a DIFFERENT training mount; "
+                                "sealed-phase inputs must not mix data versions"
+                            )
+                        if _arts.get("kit_sha256") != _kit_identity(kit_dir):
+                            raise SystemExit(
+                                f"{art_path} was produced by a DIFFERENT staged kit/training mount; "
+                                "sealed-phase P2/P4/P6 inputs must not mix kit versions"
+                            )
                         rally_curves, capacity_curve, mech_panel = (
                             _arts["rally_curves"], _arts["capacity_curve"], _arts["mech_panel"]
                         )
@@ -621,6 +660,9 @@ def main(argv):
                                 organizer_tools=organizer_tools_digest(),
                                 design=_digest(design),
                                 kit=str(kit_dir),
+                                kit_sha256=_kit_identity(kit_dir),
+                                training=str(training_root),
+                                training_sha256=_kit_identity(training_root),
                             ),
                             indent=2, sort_keys=True, default=str) + "\n")
                     ev = final_evaluation.evaluate_book(
@@ -666,7 +708,7 @@ def main(argv):
         return 0
 
     (out / "field.json").write_text(json.dumps(results, indent=2, sort_keys=True, default=str) + "\n")
-    if args.phase == "catchup" and v58_evals:
+    if v58_evals:
         ranked = final_evaluation.rank_field(v58_evals)
         (out / "v58-ranking.json").write_text(
             json.dumps(dict(ranked=ranked, details=v58_evals), indent=2, sort_keys=True, default=str) + "\n"

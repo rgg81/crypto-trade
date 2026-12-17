@@ -70,6 +70,14 @@ FORBIDDEN = {
     "0 survivors": "prior-edition outcome",
 }
 EDITION = re.compile(r"\bV(?!58\b)\d{2}\b")  # any prior edition token; V58 itself is allowed
+# v53sdk-style lowercase identifiers, restricted to the real tournament lineage (v10-v57) and only
+# when glued to an identifier tail; a bare "v30" (30-day vol variable) is NOT an edition mention.
+EDITION_LC = re.compile(r"\bv(?!58)(1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[0-7])[A-Za-z_]")
+TEAM_REF = re.compile(r"\bteam-\d+\b")  # any lane naming (participant-blindness law 1)
+# numeric field/outcome shapes: 3/12, 12/12, 36/36, "3 of 12 books", "0 survivors"
+# field-size fractions only (12-team roster, 36 rounds); 5/8 POSITIVE FOLDS is a published
+# criterion, not an outcome (pass-2 audit FP).
+OUTCOME = re.compile(r"\b\d{1,2}/(?:12|36)\b|\b\d+ of \d+ (?:books|teams|families)\b|0 survi\w*|sealed-window reveal", re.I)
 
 
 def main() -> int:
@@ -101,6 +109,12 @@ def main() -> int:
         except UnicodeDecodeError:
             problems.append(f"{relative}: not UTF-8 text (cannot be reviewed)")
             continue
+        for pat, reason in ((EDITION_LC, "prior-edition lowercase identifier"),
+                            (TEAM_REF, "prior lane naming"),
+                            (OUTCOME, "prior-edition numeric outcome")):
+            m = pat.search(text)
+            if m:
+                problems.append(f"{relative}: {reason}: {m.group(0)!r}")
         for token, reason in FORBIDDEN.items():
             if token in text:
                 problems.append(f"{relative}: contains {token!r} - {reason}")
