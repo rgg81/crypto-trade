@@ -16,6 +16,9 @@ ships in a kit and never reaches a participant lane.
 
 ## Freeze TODO before the field opens
 
+- Run `tools/check_edition_v58.py --design tournament/top40-v58/design.json` to GREEN on the
+  FINAL design (it conformed 2026-12-17 against the draft; re-run after any criteria change).
+
 - The draft `design.json` carries `state=draft` and still lists the V56 (BURNED) holdout/catchup
   calendar. `design.sealed_window_freshness()` + `private/burned_windows.json` are now CODE gates:
   `prepare_release` and the reveal tool REFUSE burned overlaps (synthetic canaries exempt).
@@ -114,9 +117,15 @@ and pinned by tests (suite now 110). Durable rules added:
   re-verifies the snapshot, and both reveal entries refuse to run when the LIVE registry has
   DELETED or REWRITTEN any snapshotted entry. Appends stay legal (that is how sibling sessions'
   windows get incorporated).
-- Seal ledger: `private/seal-ledger.jsonl`, append-only and hash-chained (prev-line digest).
-  `load_release` refuses any identity absent from an intact chain — a self-consistent forged
-  release.json is no longer a release. Back this file up like the design freeze receipts.
+- Seal ledger: `private/seal-ledger.jsonl`, append-only, hash-chained, flock-serialized.
+  `load_release` requires the identity inside an INTACT PREFIX (a fork after our seal does not
+  lock the edition out; a break before it does; torn final lines self-repair on next append).
+  HONEST SCOPE (pass-4 F3): the chain is ACCIDENT-DETECTING, not adversary-proof — anyone with
+  write access can extend or regenerate it. The real witnesses are EXTERNAL: `git add` the ledger
+  after every seal (it is tracked), and keep an off-box copy like the freeze receipts.
+- Synthetic canaries (pass-4 F5): the exemption applies ONLY to fixture generations. If the
+  design's data identity appears in the burned/observed registry, `sealed_window_authority`
+  refuses even a `synthetic` design — no laundering real burned windows through a canary label.
 - `synthetic` now lives INSIDE the sealed identity and must agree with the design's
   `evidence_class`; binding carries the true evidence_class for reports (law: stated, not collapsed).
 - Freshness gate fail-closed upgrades: missing sealed phases raise, reversed registry entries

@@ -446,14 +446,6 @@ def sealed_window_freshness(design, registry_path=None):
             raise ValueError(f"burned-window registry: bad timestamp {v!r} for {what}") from exc
         return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
-    def _win(w, label):
-        if not isinstance(w, dict) or not w.get("start") or not w.get("end"):
-            return None
-        try:
-            return _ts(w["start"], label), _ts(w["end"], label)
-        except ValueError:
-            return None
-
     now = datetime.now(timezone.utc)
     cal = design.get("calendar")
     if not isinstance(cal, dict):
@@ -504,6 +496,39 @@ def sealed_window_freshness(design, registry_path=None):
                     f"{name} — not unseen confirmation"
                 )
     return offenders
+
+
+def registry_generations(registry_path=None) -> set:
+    """Generations that appear in the burned/observed registry — their sealed windows are REAL
+    data; canaries may not rehearse over them (pass-3 F5)."""
+    import json as _json
+    from pathlib import Path as _P
+    from .qualification import BURNED_REGISTRY
+    from .runtime import ROOT
+    path = _P(registry_path) if registry_path else ROOT / BURNED_REGISTRY
+    if not path.is_file():
+        return set()
+    reg = _json.loads(path.read_text())
+    return {e.get("generation") for key in ("burned", "organizer_observed_not_sealed")
+            for e in reg.get(key, []) if e.get("generation")}
+
+
+def sealed_window_authority(design, registry_path=None):
+    """Single entry both real seals and canaries consult. Real designs must avoid burned and
+    observed ranges outright; a SYNTHETIC canary is exempt from freshness ONLY while it runs a
+    fixture generation — pointing a canary at a registry generation's real burned windows to
+    skip the gate is itself a violation (pass-4 F5)."""
+    evidence_class = ((design.get("data") or {}).get("evidence_class") or "")
+    if evidence_class == "synthetic":
+        gen = (design.get("data") or {}).get("identity")
+        if gen and gen in registry_generations(registry_path):
+            raise ValueError(
+                "SYNTHETIC CANARY OVER REAL SEALED GENERATION — the synthetic exemption is for "
+                "fixture calendars on fixture data, not for waiving burned-window gates with real "
+                f"data ({str(gen)[:12]} appears in the burned/observed registry)"
+            )
+        return []
+    return sealed_window_freshness(design, registry_path=registry_path)
 
 
 def registry_contains(snapshot: dict, live: dict) -> list:

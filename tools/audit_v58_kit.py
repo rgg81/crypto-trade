@@ -77,6 +77,11 @@ TEAM_REF = re.compile(r"\bteam-\d+\b")  # any lane naming (participant-blindness
 # lowercase prose edition mentions in DOCS ("the v56 holdout revealed...") — code files keep the
 # glued-identifier rule so v30-style variables don't false-fire (pass-3 LOW).
 EDITION_DOC = re.compile(r"\bv(?!58\b)\d{2}\b")
+# in CODE files the bare pattern false-fires on variables (v30 vol); require edition PROSE there
+EDITION_PROSE = re.compile(
+    r"\bv(?!58\b)\d{2}\b\s+(?:field|holdout|catchup|edition|books?|revealed|closed|rounds?|design|era)",
+    re.I,
+)
 # numeric field/outcome shapes: 3/12, 12/12, 36/36, "3 of 12 books", "0 survivors"
 # field-size fractions only (12-team roster, 36 rounds); 5/8 POSITIVE FOLDS is a published
 # criterion, not an outcome (pass-2 audit FP).
@@ -113,6 +118,7 @@ def main() -> int:
             problems.append(f"{relative}: not UTF-8 text (cannot be reviewed)")
             continue
         doc_checks = [(EDITION_LC, "prior-edition lowercase identifier"),
+                      (EDITION_PROSE, "prior-edition prose in code"),
                       (TEAM_REF, "prior lane naming"),
                       (OUTCOME, "prior-edition numeric outcome")]
         if path.suffix in {".md", ".json"}:

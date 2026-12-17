@@ -216,28 +216,33 @@ def load_release(path):
     if not release_file.exists():
         raise ValueError("release.json not found")
     release, _ = _read(release_file.parent, release_file.name)
-    if release.get("schema") != "top40-v58-release-v1":
-        raise ValueError("not a V14 release")
-    root = private_root(path, synthetic=release.get("synthetic", False))
+    if not isinstance(release, dict) or release.get("schema") != "top40-v58-release-v1":
+        raise ValueError("not a V58 release")
+    missing = [k for k in ("design", "binding", "artifacts", "identity") if k not in release]
+    if missing:
+        raise ValueError(f"release.json missing required keys: {missing}")
     design = release["design"]
     binding = release["binding"]
     artifacts = release["artifacts"]
     identity = release["identity"]
     synthetic = release.get("synthetic", False)
-    # Pass-2 HIGH-2: load_release must ANCHOR the file, not trust it. Recompute the sealed
-    # identity and the design-in-binding equality; a hand-edited release.json (e.g. flipping
-    # evidence_class to escape the burned-window gate) fails here, at every consumer.
+    # Pass-2 HIGH-2 / pass-4 F9: ANCHOR the file BEFORE any filesystem or design use; a
+    # hand-edited release.json (identity, design, or synthetic flag) fails here first.
     from .qualification import digest as _digest
     if _digest(dict(binding=binding, artifacts=artifacts, extension=release.get("extension"),
-                    synthetic=release.get("synthetic", False))) != identity:
+                    synthetic=synthetic)) != identity:
         raise ValueError("release.json identity does not recompute: file was modified after sealing")
     if binding.get("design") != _digest(design):
         raise ValueError("release.json binding.design does not match the embedded design")
-    if bool(release.get("synthetic", False)) != (
-        (design.get("data") or {}).get("evidence_class") == "synthetic"
-    ):
+    ec = (design.get("data") or {}).get("evidence_class")
+    if bool(synthetic) != (ec == "synthetic"):
         raise ValueError("release synthetic flag contradicts the sealed design evidence_class")
-    _ledger_verify(identity)  # pass-3 MEDIUM-6: only ledger-recorded seals are real
+    if binding.get("evidence_class") not in (None, ec):
+        raise ValueError("binding.evidence_class disagrees with the sealed design (pass-4 F9)")
+    if synthetic and binding.get("classification") == "actual_executed":
+        raise ValueError("synthetic release carries actual_executed classification")
+    root = private_root(path, synthetic=synthetic)
+    _ledger_verify(identity, binding)
     if binding.get("burned_windows"):
         snap_path = path / "registry-snapshot.json"
         if not snap_path.is_file():
@@ -271,56 +276,89 @@ def _ledger_lines():
 
 
 def _ledger_append(identity, binding):
-    """Append-only, hash-chained seal ledger (pass-3 MEDIUM-6). Deleting or reordering a sealed
-    release line breaks the chain and is detectable at every later load."""
+    """Append-only, hash-chained seal ledger (pass-3 MEDIUM-6; pass-4 F2 hardened). Serialized
+    with flock; a torn FINAL line (crash mid-append) is repaired by rewriting the valid prefix,
+    so a half-written seal can never lock out the edition. Mid-history breaks still raise."""
+    import fcntl
     import hashlib as _hl
 
-    lines = _ledger_lines()
-    prev = _hl.sha256(lines[-1].encode()).hexdigest() if lines else "GENESIS"
-    seen = set()
-    for ln in lines:
-        try:
-            seen.add(json.loads(ln)["identity"])
-        except (json.JSONDecodeError, KeyError):
-            raise ValueError(f"seal ledger line corrupt: {ln[:80]}")
-    if identity in seen:
-        return  # idempotent rebuild: this seal is already recorded
-    line = json.dumps(dict(prev=prev, identity=identity,
-                           burned_windows=binding.get("burned_windows"),
-                           sealed_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
-                      sort_keys=True)
     path = _ledger_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a") as fh:
+    with open(path, "a+") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        fh.seek(0)
+        raw = [ln for ln in fh.read().splitlines() if ln.strip()]
+        prev = "GENESIS"
+        valid = []
+        for ln in raw:
+            try:
+                rec = json.loads(ln)
+            except json.JSONDecodeError:
+                break
+            if rec.get("prev") != prev:
+                raise ValueError(f"seal ledger chain broken at line {len(valid)}; investigate "
+                                 "before sealing anything new")
+            valid.append(ln)
+            prev = _hl.sha256(ln.encode()).hexdigest()
+        if len(valid) < len(raw):
+            if len(valid) != len(raw) - 1:
+                raise ValueError("multiple corrupt seal ledger tail lines; manual recovery required")
+            fh.seek(0)
+            fh.truncate()
+            if valid:
+                fh.write("\n".join(valid) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        seen = {json.loads(ln).get("identity") for ln in valid}
+        if identity in seen:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+            return  # idempotent rebuild: already recorded
+        line = json.dumps(dict(prev=prev, identity=identity,
+                               burned_windows=binding.get("burned_windows"),
+                               sealed_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+                          sort_keys=True)
+        fh.seek(0, 2)
         fh.write(line + "\n")
         fh.flush()
         os.fsync(fh.fileno())
+        fcntl.flock(fh, fcntl.LOCK_UN)
 
 
-def _ledger_verify(identity):
-    """The load-time anchor: the identity must exist in an INTACT ledger chain."""
+def _ledger_verify(identity, binding=None):
+    """Load-time anchor (pass-4 hardened). The identity must sit in an INTACT chain PREFIX: a
+    fork/corruption AFTER our own seal does not retroactively invalidate it (no edition-wide
+    lockout); one BEFORE or OVER it fails closed. The recorded burned_windows must match the
+    binding pin. Accident-detecting, NOT adversary-proof: anyone who can append can extend the
+    chain — the external witness is git history/off-box backups of this file."""
     import hashlib as _hl
 
     lines = _ledger_lines()
     if not lines:
         raise ValueError(f"release {identity[:12]} sealed without a seal ledger; refusing to load")
     prev = "GENESIS"
-    found = False
+    found_rec = None
     for i, ln in enumerate(lines):
         try:
             rec = json.loads(ln)
         except json.JSONDecodeError as exc:
+            if i == len(lines) - 1:
+                break  # torn tail after everything checked: tolerated; repaired on next append
             raise ValueError(f"seal ledger line {i} corrupt ({exc}); ledger was edited") from exc
         if rec.get("prev") != prev:
+            if found_rec is not None:
+                break  # divergence after our seal: our lineage is intact
             raise ValueError(f"seal ledger chain broken at line {i}: entries were deleted/reordered")
         if rec.get("identity") == identity:
-            found = True
+            found_rec = rec
         prev = _hl.sha256(ln.encode()).hexdigest()
-    if not found:
+    if found_rec is None:
         raise ValueError(
             f"release identity {identity[:12]} is absent from the seal ledger: a forged or "
             "self-consistent regenerated release.json is NOT a sealed release"
         )
+    if binding is not None and "burned_windows" in found_rec:
+        if found_rec.get("burned_windows") != binding.get("burned_windows"):
+            raise ValueError("seal ledger's burned_windows pin disagrees with the release binding")
 
 
 def _registry_snapshot_bytes():
@@ -334,12 +372,10 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
     design = validate_design(design)
     # C1 (adversarial review): no edition may be sealed on a burned window. Synthetic canaries
     # run on fixture calendars and are exempt; every real release must pass the registry check.
-    if design["data"]["evidence_class"] != "synthetic":
-        from .design import sealed_window_freshness
-
-        offenders = sealed_window_freshness(design)
-        if offenders:
-            raise ValueError("SEALED WINDOW BURNED — refusing to build release:\n  " + "\n  ".join(offenders))
+    from .design import sealed_window_authority
+    offenders = sealed_window_authority(design)
+    if offenders:
+        raise ValueError("SEALED WINDOW BURNED — refusing to build release:\n  " + "\n  ".join(offenders))
     synthetic = design["data"]["evidence_class"] == "synthetic"
     root_base = ROOT / "tournament/top40-v58/private/canaries" if synthetic else ROOT / "state/top40v58"
     root = private_root(root_base / digest(design), synthetic=synthetic)
@@ -397,7 +433,11 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
                     f"release {release_path} already sealed with DIFFERENT content; refusing to overwrite"
                 )
         else:
-            foreign = sorted(str(x.name) for x in release_path.iterdir())
+            # pass-4 F1: registry-snapshot.json left by a crash between snapshot-write and
+            # release.json is OUR OWN partial seal — the rebuild below rewrites it
+            # deterministically. Anything else remains a hard stop.
+            foreign = sorted(str(x.name) for x in release_path.iterdir()
+                             if x.name != "registry-snapshot.json")
             if foreign:
                 raise FileExistsError(
                     f"release dir {release_path} holds unreleased material {foreign[:6]} with no "
@@ -411,6 +451,10 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
     snap = _registry_snapshot_bytes()
     if snap is not None and binding.get("burned_windows"):
         snap_path = release_path / "registry-snapshot.json"
+        # pass-4 F7: snapshot must BE the bytes the binding digested; a registry append in the
+        # middle of this seal aborts before anything is written — the operator re-runs.
+        if hashlib.sha256(snap).hexdigest() != binding["burned_windows"]:
+            raise ValueError("registry changed mid-seal; nothing was written — re-run the build")
         if snap_path.exists():
             if snap_path.read_bytes() != snap:
                 raise ValueError("registry-snapshot.json differs from the live registry mid-seal")

@@ -140,3 +140,19 @@ release.json files, and the `synthetic` flag moved inside the sealed identity. R
 malformed registry entries raise; missing sealed phases raise. Suite: 116 passed; kit re-audited
 clean under the widened doc-prose patterns; tamper vectors (snapshot rewrite, flag flip, forged
 seal) each caught by executed probe, not by argument.
+
+
+## Adversarial pass 4 (deleg_14a4d4b8) — fixed on top of pass 3
+
+Pass 4 proved the pass-3 guards hold (own-vs-foreign, registry gates end-to-end through the real
+CLI) and broke the seal machinery's edges instead: crash-residue snapshot files were counted as
+"unreleased material" (killing I2 resume — now whitelisted as our own partial seal); a forked or
+torn ledger line locked out EVERY load_release (now flock-serialized, prefix-intact semantics,
+self-repairing tail); the registry pin had a mid-seal TOCTOU (now digest-verified before writing);
+the synthetic flag waived BOTH gates unconditionally (now only for FIXTURE generations — canaries
+over registry-listed real data are refused); the ledger's advertised forgery resistance was
+overclaimed (OPERATIONS now: accident-detecting, external git witness is the proof); audit catches
+lowercase edition prose inside .py too ("v56 holdout" — without the v30 variable false positive);
+guards widened to team id shapes (case/space/3-digit) and organizer filesystem paths. The edition
+preflight `check_edition_v58.py` was itself red (asserted the old min_families=3) — corrected to
+the V58 law (2) and executed to GREEN. Suite: 121 passed; kit re-audited clean.

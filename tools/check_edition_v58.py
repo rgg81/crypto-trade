@@ -33,7 +33,9 @@ def main() -> int:
     assert validated["evaluation"]["thresholds"]["maximum_absolute_net_exposure"] == 0.45
     assert validated["generalization"]["signal_test"]["vol_matched"] is True
     assert validated["generalization"]["signal_test"]["groups"] == 24
-    assert validated["generalization"]["stage2_ensemble"]["min_families"] == 3
+    # V58 I6: family threshold must be REACHABLE for a 12-team field; 2 is the edition law
+    # (a 3-family blind stage-2 stayed hypothetical in the previous edition).
+    assert validated["generalization"]["stage2_ensemble"]["min_families"] == 2
 
     # 2. 1-to-1 family <-> RESEARCH_SCOPES alignment check
     teams = [a["team"] for a in validated["roster"]["assignments"]]

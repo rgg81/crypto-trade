@@ -418,7 +418,12 @@ _LEAK_PROSE = __import__("re").compile(
     r"\bV(?!58\b)\d{2}\b|\bv(?!58\b)\d{2}\b"
     "|bur" + "ned|post" + "-mortem|REFLEC" + "TION|zero q" + "ualified|survi" + "vors"
 )
-_LEAK_TEAM = __import__("re").compile(r"\bteam-(\d{1,2})\b")
+_LEAK_TEAM = __import__("re").compile(r"\b[Tt]eam[- _]?\d{1,3}\b")
+# organizer filesystem knowledge never belongs in a lane payload (pass-4 F9)
+_LEAK_PATH = __import__("re").compile(
+    r"/home/roberto|\.top40v58-stage|crypto-trade-data|calibration-[0-9a-f]{12}"
+    r"|private/kit|release/[0-9a-f]{64}"
+)
 
 
 def _guard_no_leak(text, where, own=None):
@@ -429,6 +434,9 @@ def _guard_no_leak(text, where, own=None):
     hit = _LEAK_PROSE.search(str(text))
     if hit:
         raise AssertionError(f"participant-visible leak blocked at {where}: {hit.group(0)!r}")
+    path_hit = _LEAK_PATH.search(str(text))
+    if path_hit:
+        raise AssertionError(f"organizer path leak blocked at {where}: {path_hit.group(0)!r}")
     own_str = str(own) if own else None
     for m in _LEAK_TEAM.finditer(str(text)):
         if own_str is None or m.group(0) != own_str:

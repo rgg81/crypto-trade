@@ -391,9 +391,9 @@ def main(argv):
     if args.all_passing and args.all_teams:
         raise SystemExit("--all-passing and --all-teams conflict; pick one")
     # C1 (adversarial review): refuse to reveal on burned windows — registry-checked, not memo-based.
-    if args.phase in ("holdout", "catchup") and design["data"]["evidence_class"] != "synthetic":
-        from crypto_trade.tournament.v58.design import sealed_window_freshness
-        offenders = sealed_window_freshness(design)
+    if args.phase in ("holdout", "catchup"):
+        from crypto_trade.tournament.v58.design import sealed_window_authority
+        offenders = sealed_window_authority(design)
         if offenders:
             raise SystemExit("SEALED WINDOW BURNED — refusing to reveal:\n  " + "\n  ".join(offenders))
         # pass-3 HIGH: prove the registry is still append-only relative to this seal's snapshot

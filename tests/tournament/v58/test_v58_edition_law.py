@@ -642,3 +642,82 @@ def test_audit_blocks_lowercase_edition_prose_in_docs():
     audit = _load("tools/audit_v58_kit.py", "audit3")
     assert audit.EDITION_DOC.search("the v56 holdout revealed")
     assert not audit.EDITION_DOC.search("v58 rules")
+
+
+# ------------------------------------------------- pass-4 adversarial regressions (deleg_14a4d4b8)
+def test_canary_over_real_sealed_generation_is_refused(tmp_path):
+    """F5: the synthetic exemption is for FIXTURE data, not a gate waiver over real windows."""
+    from crypto_trade.tournament.v58 import design as D
+
+    reg = tmp_path / "reg.json"
+    reg.write_text(json.dumps({
+        "burned": [{"name": "h", "start": "2025-07-21T00:00:00Z", "end": "2026-07-20T00:00:00Z",
+                    "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0"}],
+    }))
+    canary = {
+        "data": {"evidence_class": "synthetic",
+                 "identity": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0"},
+        "calendar": {"holdout": {"start": "2025-07-21T00:00:00Z", "end": "2026-07-20T00:00:00Z"},
+                     "catchup": {"start": "2026-07-27T00:00:00Z", "end": "2026-11-24T00:00:00Z"}},
+    }
+    with pytest.raises(ValueError, match="CANARY OVER REAL"):
+        D.sealed_window_authority(canary, registry_path=reg)
+    # a fixture-generation canary with a fixture calendar stays exempt
+    fixture = json.loads(json.dumps(canary))
+    fixture["data"]["identity"] = "0" * 64
+    assert D.sealed_window_authority(fixture, registry_path=reg) == []
+
+
+def test_seal_ledger_fork_and_torn_tail_do_not_lock_out(tmp_path, monkeypatch):
+    """F2: divergence AFTER our seal tolerated; torn final line repaired on next append."""
+    from crypto_trade.tournament.v58 import release as R
+
+    ledger = tmp_path / "ledger.jsonl"
+    monkeypatch.setattr(R, "SEAL_LEDGER", str(ledger))
+    R._ledger_append("id-1", {"burned_windows": "w1"})
+    R._ledger_append("id-2", {"burned_windows": "w2"})
+    lines = ledger.read_text().splitlines()
+    # a WRONG-prev tail simulates a fork or an out-of-order append
+    ledger.write_text("\n".join(lines) + "\n" + '{"prev": "bogus", "identity": "id-3"}\n')
+    R._ledger_verify("id-2", {"burned_windows": "w2"})  # sealed before divergence: still trusted
+    with pytest.raises(ValueError, match="chain broken"):
+        R._ledger_verify("id-3", {})  # the forked seal itself is untrusted
+    # torn final line (crash mid-append): verify tolerates tail, append repairs it
+    ledger.write_text("\n".join(lines) + "\n" + '{"prev": "a', )
+    R._ledger_verify("id-2", {"burned_windows": "w2"})
+    R._ledger_append("id-4", {})
+    R._ledger_verify("id-4", {})
+    recs = [json.loads(ln) for ln in ledger.read_text().splitlines()]
+    assert [r["identity"] for r in recs] == ["id-1", "id-2", "id-4"]
+
+
+def test_ledger_verify_checks_burned_pin(tmp_path, monkeypatch):
+    """F9: the ledger line's registry pin must agree with the release binding."""
+    from crypto_trade.tournament.v58 import release as R
+    monkeypatch.setattr(R, "SEAL_LEDGER", str(tmp_path / "ledger.jsonl"))
+    R._ledger_append("id-1", {"burned_windows": "REAL-PIN"})
+    with pytest.raises(ValueError, match="pin disagrees"):
+        R._ledger_verify("id-1", {"burned_windows": "OTHER-PIN"})
+
+
+def test_guards_widen_without_breaking_own_lane(tmp_path):
+    """F8/F9: looser team shapes + organizer-path class, own-lane traffic untouched."""
+    ar = _load("tools/simple/after_round_v58.py", "ar4")
+    for foreign in ("Team-11 curve", "team 11", "team-107 notes"):
+        with pytest.raises(AssertionError):
+            ar._guard_no_leak(foreign, "x", own="team-07")
+    for path_leak in ("/home/roberto/crypto-trade/state/x", "under .top40v58-stage/run",
+                      "gen crypto-trade-data store", "calibration-" + "0" * 12):
+        with pytest.raises(AssertionError):
+            ar._guard_no_leak(path_leak, "x", own="team-07")
+    ar._guard_no_leak("run python /work/kit/check_lane.py /work/lane as team-07", "x", own="team-07")
+    run = _load("tools/run_v58_hermes_tournament.py", "run4")
+    with pytest.raises(AssertionError):
+        run._guard_prompt("inspect team 11 results", own="team-07")
+
+
+def test_audit_edition_prose_pattern_hits_py_without_var_false_positive():
+    audit = _load("tools/audit_v58_kit.py", "audit4")
+    assert audit.EDITION_PROSE.search("# the v56 holdout revealed nothing")
+    assert not audit.EDITION_PROSE.search("v30 = std(tail)")
+    assert not audit.EDITION_PROSE.search("v58 field rules")
