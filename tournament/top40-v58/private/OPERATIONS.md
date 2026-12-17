@@ -133,6 +133,10 @@ and pinned by tests (suite now 110). Durable rules added:
   HONEST SCOPE (pass-4 F3): the chain is ACCIDENT-DETECTING, not adversary-proof — anyone with
   write access can extend or regenerate it. The real witnesses are EXTERNAL: `git add` the ledger
   after every seal (it is tracked), and keep an off-box copy like the freeze receipts.
+  RECOVERY (pass-5 F3): a torn final line self-repairs on the next append; a well-formed but
+  divergent TAIL line (fork) is re-linked — identity kept, original quarantined to
+  `seal-ledger.jsonl.rejected`, never silently dropped. Anything deeper: restore the ledger from
+  git history (it is tracked) or the off-box copy, then re-run. Ledger and archive are 0600.
 - Synthetic canaries (pass-4 F5): the exemption applies ONLY to fixture generations. If the
   design's data identity appears in the burned/observed registry, `sealed_window_authority`
   refuses even a `synthetic` design — no laundering real burned windows through a canary label.

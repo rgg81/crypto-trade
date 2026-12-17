@@ -23,9 +23,23 @@ from crypto_trade.tournament.v58 import (  # noqa: E402
 )
 
 
-def main() -> int:
+_DESIGN_OVERRIDE = None
+
+
+def main(argv=None) -> int:
+    import argparse
+    global _DESIGN_OVERRIDE
+    ap = argparse.ArgumentParser(prog="check-edition-v58")
+    ap.add_argument("--design", default=None,
+                    help="path to design.json (default: tournament/top40-v58/design.json)")
+    args, _rest = ap.parse_known_args(argv)
+    if args.design:
+        _DESIGN_OVERRIDE = args.design
     # 1. Design schema & V58 contract check
-    design = json.loads((ROOT / "tournament/top40-v58/design.json").read_text())
+    design_path = Path(_DESIGN_OVERRIDE) if _DESIGN_OVERRIDE else ROOT / "tournament/top40-v58/design.json"
+    if not design_path.is_absolute():
+        design_path = ROOT / design_path
+    design = json.loads(design_path.read_text())
     validated = v58_design.validate_design(design, require_frozen=False)
     assert validated["execution"]["book_limits"]["max_stop"] <= 0.18
     assert validated["execution"]["book_limits"]["min_stop"] >= 0.03

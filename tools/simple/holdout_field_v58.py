@@ -397,8 +397,14 @@ def main(argv):
         # legitimately observes forward data (paper desks), and a live re-check would reject the
         # edition's own sealed windows. Live-registry freshness is enforced once, at seal time.
         from crypto_trade.tournament.v58.design import sealed_window_authority
-        offenders = sealed_window_authority(
-            design, registry_path=Path(args.release) / "registry-snapshot.json")
+        # pass-5 F4: reveal-time authority honours a disclosed fixed-benchmark design; the
+        # canary-over-real check stays a SEAL-time concern (prepare_release), so the snapshot
+        # copy here cannot be a canary. Registry problems are lawful refusals, not tracebacks.
+        try:
+            offenders = sealed_window_authority(
+                design, registry_path=Path(args.release) / "registry-snapshot.json")
+        except (ValueError, FileNotFoundError) as exc:
+            raise SystemExit(f"SEALED WINDOW AUTHORITY UNPROVABLE for {args.phase}: {exc}")
         if offenders:
             raise SystemExit("SEALED WINDOW AUTHORITY VIOLATED — the registry state that "
                              "authorized this seal already covered it; refusing to reveal:\n  "

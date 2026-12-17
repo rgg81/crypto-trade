@@ -421,9 +421,28 @@ _LEAK_PROSE = __import__("re").compile(
 _LEAK_TEAM = __import__("re").compile(r"\b[Tt]eam[- _]?\d{1,3}\b")
 # organizer filesystem knowledge never belongs in a lane payload (pass-4 F9)
 _LEAK_PATH = __import__("re").compile(
-    r"/home/roberto|\.top40v58-stage|crypto-trade-data|calibration-[0-9a-f]{12}"
-    r"|private/kit|release/[0-9a-f]{64}"
+    r"/home/roberto|/mnt/[a-z]/|\.top40v58-stage|crypto-trade-data|calibration-[0-9a-f]{12}"
+    r"|private/kit|release/[0-9a-f]{64}|state/top40v58/|top40-v58/private/"
 )
+
+
+_HOST_PATH = __import__("re").compile(r"/(?:home|mnt)/[^\s\"'\]]+")
+_STAGE_DIR = __import__("re").compile(r"\.top40v\d{2}-stage(?:/[^\s\"'\]]*)?")
+_LEAK_TEAM_CAPS = __import__("re").compile(r"\bTEAM[- _]\d{1,3}\b")
+
+
+def _host_neutral(obj):
+    """pass-5 F1: organizer-side stress reports embed resolved HOST paths (lane=str(resolve())).
+    Participant-visible payloads must carry the lane NAME, never the host filesystem. Neutralize
+    at the producer; the _LEAK_PATH guard below stays as the second layer."""
+    if isinstance(obj, str):
+        obj = _STAGE_DIR.sub("stage", obj)
+        return _HOST_PATH.sub(lambda m: "/" + m.group(0).rstrip("/").rsplit("/", 1)[-1], obj)
+    if isinstance(obj, list):
+        return [_host_neutral(v) for v in obj]
+    if isinstance(obj, dict):
+        return {k: _host_neutral(v) for k, v in obj.items()}
+    return obj
 
 
 def _guard_no_leak(text, where, own=None):
@@ -438,7 +457,7 @@ def _guard_no_leak(text, where, own=None):
     if path_hit:
         raise AssertionError(f"organizer path leak blocked at {where}: {path_hit.group(0)!r}")
     own_str = str(own) if own else None
-    for m in _LEAK_TEAM.finditer(str(text)):
+    for m in list(_LEAK_TEAM.finditer(str(text))) + list(_LEAK_TEAM_CAPS.finditer(str(text))):
         if own_str is None or m.group(0) != own_str:
             raise AssertionError(f"cross-lane team id blocked at {where}: {m.group(0)!r}")
 
@@ -868,6 +887,9 @@ def main(argv):
         severities=args.stress_severity,
         draw=args.stress_draw,
     )
+    # pass-5 F1: strip host filesystem identity from the organizer-side stress report before it
+    # can enter any participant-visible payload (second layer: _LEAK_PATH guard at write sites).
+    synthetic_crises = _host_neutral(synthetic_crises)
     # Persist V58 metadata beside report.json so final reports & pre-holdout selection read structural + WF + synthetic crises.
     meta_sidecar = out / "v58_meta.json"
     meta_sidecar.write_text(

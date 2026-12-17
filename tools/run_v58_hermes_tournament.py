@@ -262,7 +262,7 @@ _PROMPT_LEAK = __import__("re").compile(
     r"|\b\d+\s*/\s*\d+\s+(?:books|teams|pass)"
     r"|(?:holdout|catchup)[^\n]{0,40}[-+]?\d+\.?\d*\s*(?:%|Sharpe)"
 )
-_PROMPT_TEAM = __import__("re").compile(r"\b[Tt]eam[- _]?\d{1,3}\b")
+_PROMPT_TEAM = __import__("re").compile(r"\b[Tt]eam[- _]?\d{1,3}\b|\bTEAM[- _]\d{1,3}\b")
 
 
 def _guard_prompt(text, where="round prompt", own=None):

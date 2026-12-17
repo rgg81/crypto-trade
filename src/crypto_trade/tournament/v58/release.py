@@ -290,25 +290,53 @@ def _ledger_append(identity, binding):
         raw = [ln for ln in fh.read().splitlines() if ln.strip()]
         prev = "GENESIS"
         valid = []
-        for ln in raw:
+        dropped = []
+        rewrote = False
+        for i, ln in enumerate(raw):
             try:
                 rec = json.loads(ln)
             except json.JSONDecodeError:
                 break
             if rec.get("prev") != prev:
-                raise ValueError(f"seal ledger chain broken at line {len(valid)}; investigate "
-                                 "before sealing anything new")
+                last = i == len(raw) - 1
+                if not (last and isinstance(rec, dict) and rec.get("identity")):
+                    raise ValueError(
+                        f"seal ledger chain broken at line {i} "
+                        f"(identity {str(rec.get('identity'))[:12] if isinstance(rec, dict) else '?'}); "
+                        "entries were deleted/reordered — recover by restoring the ledger from git "
+                        "history (it is tracked) or an off-box copy, then re-run")
+                # pass-5 F3: a well-formed LAST line with a foreign prev is a forked append
+                # (e.g. a pre-flock writer). Re-link it: identity and pin are kept verbatim,
+                # only the prev pointer is corrected; the original line is archived, never lost.
+                rec = dict(rec, prev=prev, relinked_at=time.strftime(
+                    "%Y-%m-%dT%H:%M:%SZ", time.gmtime()), relinked_from=raw[i])
+                ln = json.dumps(rec, sort_keys=True)
+                dropped.append("RELINK:" + raw[i])
+                valid.append(ln)
+                prev = _hl.sha256(ln.encode()).hexdigest()
+                rewrote = True
+                break  # re-linked tail is the new chain head
             valid.append(ln)
             prev = _hl.sha256(ln.encode()).hexdigest()
         if len(valid) < len(raw):
             if len(valid) != len(raw) - 1:
-                raise ValueError("multiple corrupt seal ledger tail lines; manual recovery required")
+                raise ValueError("multiple corrupt seal ledger tail lines; recover from git "
+                                 "history or an off-box copy, then re-run")
+            dropped.append("TORN:" + raw[len(valid)])
+            rewrote = True
+        if rewrote:  # persist the repaired/re-linked prefix before appending
             fh.seek(0)
             fh.truncate()
             if valid:
                 fh.write("\n".join(valid) + "\n")
             fh.flush()
             os.fsync(fh.fileno())
+        if dropped:  # never silently: quarantine what the repair removed/re-linked
+            rej = path.with_name(path.name + ".rejected")
+            with open(rej, "a") as rf:
+                rf.write("\n".join(dropped) + "\n")
+            os.chmod(rej, 0o600)
+        os.chmod(path, 0o600)
         seen = {json.loads(ln).get("identity") for ln in valid}
         if identity in seen:
             fcntl.flock(fh, fcntl.LOCK_UN)

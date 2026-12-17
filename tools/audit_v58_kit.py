@@ -79,8 +79,14 @@ TEAM_REF = re.compile(r"\bteam-\d+\b")  # any lane naming (participant-blindness
 EDITION_DOC = re.compile(r"\bv(?!58\b)\d{2}\b")
 # in CODE files the bare pattern false-fires on variables (v30 vol); require edition PROSE there
 EDITION_PROSE = re.compile(
-    r"\bv(?!58\b)\d{2}\b\s+(?:field|holdout|catchup|edition|books?|revealed|closed|rounds?|design|era)",
+    r"\bv(?!58\b)\d{2}\b\s+(?:field|holdout|catchup|edition|books?|revealed|closed|rounds?|"
+    r"design|era|outcomes?|results?|reports?|survivors?|disclosed|final)",
     re.I,
+)
+# organizer-side identifiers and macros naming a dead edition are organizer knowledge (pass-5 F7)
+EDITION_CODEID = re.compile(
+    r"(?:calibrate|paper|holdout|after_round|build|export|check_edition|run|audit)_v(?!58\b)\d{2}\b"
+    r"|\bV(?!58\b)\d{2}_[A-Z]{3,}\b"
 )
 # numeric field/outcome shapes: 3/12, 12/12, 36/36, "3 of 12 books", "0 survivors"
 # field-size fractions only (12-team roster, 36 rounds); 5/8 POSITIVE FOLDS is a published
@@ -119,6 +125,7 @@ def main() -> int:
             continue
         doc_checks = [(EDITION_LC, "prior-edition lowercase identifier"),
                       (EDITION_PROSE, "prior-edition prose in code"),
+                      (EDITION_CODEID, "prior-edition code identifier/macro"),
                       (TEAM_REF, "prior lane naming"),
                       (OUTCOME, "prior-edition numeric outcome")]
         if path.suffix in {".md", ".json"}:

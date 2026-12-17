@@ -662,10 +662,21 @@ def test_canary_over_real_sealed_generation_is_refused(tmp_path):
     }
     with pytest.raises(ValueError, match="CANARY OVER REAL"):
         D.sealed_window_authority(canary, registry_path=reg)
-    # a fixture-generation canary with a fixture calendar stays exempt
+    # pass-5 F2 law: a fixture canary is exempt only on a FIXTURE calendar. Identity pinned to
+    # the registry generation raises; a fresh id measuring registry ranges still refuses;
+    # unpinned canaries are rejected outright.
     fixture = json.loads(json.dumps(canary))
     fixture["data"]["identity"] = "0" * 64
+    fixture["calendar"]["holdout"] = {"start": "2027-01-01T00:00:00Z", "end": "2027-06-01T00:00:00Z"}
     assert D.sealed_window_authority(fixture, registry_path=reg) == []
+    overlap = json.loads(json.dumps(canary))
+    overlap["data"]["identity"] = "0" * 64
+    offenders = D.sealed_window_authority(overlap, registry_path=reg)
+    assert offenders and "BURNED" in offenders[0]  # callers refuse on non-empty offenders
+    unpinned = json.loads(json.dumps(canary))
+    unpinned["data"].pop("identity")
+    with pytest.raises(ValueError, match="fixture data identity"):
+        D.sealed_window_authority(unpinned, registry_path=reg)
 
 
 def test_seal_ledger_fork_and_torn_tail_do_not_lock_out(tmp_path, monkeypatch):
@@ -754,3 +765,63 @@ def test_reuse_disclosure_shape_and_class_caps():
     d["data"]["evidence_class"] = "unseen_confirmation"
     with pytest.raises(Exception, match="retrospective_screening"):
         validate_design(d)
+
+
+# ------------------------------------------------- pass-5 adversarial regressions (deleg_49bff470)
+def test_host_neutral_rescues_real_stress_shape(tmp_path, monkeypatch):
+    """F1: real organizer-side stress reports carry host paths; producer neutralizes, the write
+    guard still catches anything that slips through."""
+    ar = _load("tools/simple/after_round_v58.py", "ar5")
+    rep = {"lane": "/home/roberto/.top40v58-stage/3766c1c6/abcdef/lane",
+           "crises": [{"lane_curve": "/mnt/d/data/lane/x.py", "verdict": "PASS"}]}
+    clean = ar._host_neutral(rep)
+    assert "/home/" not in json.dumps(clean) and "/mnt/" not in json.dumps(clean)
+    ar._guard_no_leak(json.dumps(clean), "feedback.json", own="team-07")
+    with pytest.raises(AssertionError):
+        ar._guard_no_leak(json.dumps(rep), "feedback.json", own="team-07")
+
+
+def test_ledger_fork_relink_continues_and_quarantines(tmp_path, monkeypatch):
+    """F3: a valid-JSON divergent TAIL line is re-linked (identity kept, original archived),
+    never a permanent block on future seals."""
+    import hashlib
+    from crypto_trade.tournament.v58 import release as R
+    ledger = tmp_path / "led.jsonl"
+    monkeypatch.setattr(R, "SEAL_LEDGER", str(ledger))
+    R._ledger_append("id-A", {"burned_windows": "wA"})
+    forked = json.dumps({"prev": "deadbeef", "identity": "id-F", "burned_windows": None},
+                        sort_keys=True)
+    ledger.write_text(ledger.read_text() + forked + "\n")
+    R._ledger_append("id-B", {"burned_windows": "wB"})
+    lines = ledger.read_text().splitlines()
+    recs = [json.loads(x) for x in lines]
+    assert [r["identity"] for r in recs] == ["id-A", "id-F", "id-B"]
+    assert recs[1]["relinked_from"] == forked
+    assert recs[2]["prev"] == hashlib.sha256(lines[1].encode()).hexdigest()
+    assert "RELINK:" in (tmp_path / "led.jsonl.rejected").read_text()
+    R._ledger_verify("id-B", {"burned_windows": "wB"})
+
+
+def test_caps_team_and_path_classes_blocked():
+    ar = _load("tools/simple/after_round_v58.py", "ar5b")
+    for leak in ("TEAM-07 lane", "see state/top40v58/releases", "under /mnt/c/work/lane",
+                 "tournament/top40-v58/private/ledger"):
+        with pytest.raises(AssertionError):
+            ar._guard_no_leak(leak, "feedback.json", own="team-07")
+    run = _load("tools/run_v58_hermes_tournament.py", "run5")
+    with pytest.raises(AssertionError):
+        run._guard_prompt("TEAM-11 numbers", own="team-07")
+
+
+def test_audit_codeid_pattern():
+    audit = _load("tools/audit_v58_kit.py", "audit5")
+    for hit in ("calibrate_v54(plan)", "paper_v56.py", "V56_REVEALED = True"):
+        assert audit.EDITION_CODEID.search(hit), hit
+    assert not audit.EDITION_CODEID.search("calibrate_v58(x)")
+    assert not audit.EDITION_CODEID.search("sdk_v98")  # unknown future id stays out of scope
+
+
+def test_check_edition_honours_design_arg():
+    import pathlib as _pl
+    src = (_pl.Path(__file__).parents[3] / "tools/check_edition_v58.py").read_text()
+    assert "--design" in src and "_DESIGN_OVERRIDE" in src

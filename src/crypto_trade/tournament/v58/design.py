@@ -508,7 +508,16 @@ def registry_generations(registry_path=None) -> set:
     path = _P(registry_path) if registry_path else ROOT / BURNED_REGISTRY
     if not path.is_file():
         return set()
-    reg = _json.loads(path.read_text())
+    try:
+        reg = _json.loads(path.read_text())
+    except _json.JSONDecodeError as exc:
+        raise ValueError(f"burned-window registry is not valid JSON ({path}): {exc}") from exc
+    if not isinstance(reg, dict):
+        raise ValueError(f"burned-window registry must be a JSON object ({path})")
+    for key in ("burned", "organizer_observed_not_sealed"):
+        for i, e in enumerate(reg.get(key) or []):
+            if not isinstance(e, dict):
+                raise ValueError(f"burned-window registry entry {key}[{i}] is not an object")
     return {e.get("generation") for key in ("burned", "organizer_observed_not_sealed")
             for e in reg.get(key, []) if e.get("generation")}
 
@@ -521,13 +530,21 @@ def sealed_window_authority(design, registry_path=None):
     evidence_class = ((design.get("data") or {}).get("evidence_class") or "")
     if evidence_class == "synthetic":
         gen = (design.get("data") or {}).get("identity")
-        if gen and gen in registry_generations(registry_path):
+        # pass-5 F2: an anonymous canary (no pinned data identity) is not checkable at all —
+        # require the fixture identity, then pin it against the registry generations.
+        if not isinstance(gen, str) or len(gen) != 64:
+            raise ValueError("synthetic design must pin a 64-hex fixture data identity "
+                             "(unpin­ned canaries cannot be proven fixture data)")
+        if gen in registry_generations(registry_path):
             raise ValueError(
                 "SYNTHETIC CANARY OVER REAL SEALED GENERATION — the synthetic exemption is for "
                 "fixture calendars on fixture data, not for waiving burned-window gates with real "
-                f"data ({str(gen)[:12]} appears in the burned/observed registry)"
+                f"data ({gen[:12]} appears in the burned/observed registry)"
             )
-        return []
+        # pass-5 F2 (B3/B10): even a fresh-id canary may not MEASURE registry-listed ranges —
+        # child generations of the same store and organizer-observed paper-forward tape are
+        # still real, known outcomes. Fixture calendars (synthetic.py uses 2000-era dates) pass.
+        return sealed_window_freshness(design, registry_path=registry_path)
     disclosure = (design.get("calendar") or {}).get("reuse_disclosure")
     if isinstance(disclosure, dict) and disclosure.get("policy") == "fixed_cross_edition_benchmark":
         # Organizer-declared fixed benchmark (user law 2026-12-17): same division as V55-V57;
