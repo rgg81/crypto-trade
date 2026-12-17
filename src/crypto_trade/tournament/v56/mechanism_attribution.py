@@ -97,8 +97,9 @@ def weekly_features(store, design: dict) -> pd.DataFrame:
     windows = classify_from_design(basket, design)
     lab = pd.Series(index=feats.index, data="neutral", dtype=object)
     for win in windows:
-        lo, hi = pd.Timestamp(win["start"]), pd.Timestamp(win["end"])
-        lab[(lab.index >= lo) & (lab.index < hi)] = win["regime"]
+        get = (lambda k: win[k]) if isinstance(win, dict) else (lambda k: getattr(win, k))
+        lo, hi = pd.Timestamp(get("start")), pd.Timestamp(get("end"))
+        lab[(lab.index >= lo) & (lab.index < hi)] = str(get("regime"))
     feats["regime"] = lab
     return feats
 
