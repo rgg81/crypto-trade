@@ -12,6 +12,7 @@ best book AND ``ensemble-stage2`` ONCE over the sealed holdout and catch-up.
 from __future__ import annotations
 
 import argparse
+from datetime import timezone
 import hashlib
 import json
 import subprocess
@@ -55,7 +56,7 @@ def _stage_dirs(stage_root: Path, release):
     return kit_dir, trains[0]
 
 
-def _v58_artifacts(lane_dir: Path, target_dir: Path, store, design: dict, kit_dir: Path, training_root: Path):
+def _v58_artifacts(lane_dir: Path, target_dir: Path, store, design: dict, kit_dir: Path, training_root: Path, window: tuple | None = None):
     """Rally participation curves (P6), capacity curve (P4) and mechanism attribution panel (P2)."""
     import importlib
 
@@ -90,7 +91,10 @@ def _v58_artifacts(lane_dir: Path, target_dir: Path, store, design: dict, kit_di
     print("    P2 mechanism attribution panel (sealed-window positions x regime panel)", flush=True)
     from crypto_trade.tournament.v58 import mechanism_attribution as MA
 
-    panel = MA.attribution_panel(Path(target_dir), store, design)
+    # L3 (adversarial review): the P2 panel must attribute the PHASE WINDOW being judged,
+    # not the book lifetime, and the dry run passes its visible window explicitly so the
+    # shadow run is window-bounded by code, not by convention.
+    panel = MA.attribution_panel(Path(target_dir), store, design, window=window)
     return rr.get("rally_curves") or {}, (cap.get("capacity_curve") or {}), panel
 
 
@@ -133,7 +137,18 @@ def prepare_stage2_blind_ensemble(
     selection_path = release_path / "stage2" / "selection.json"
     lane_dir = release_path / "stage2" / "ensemble-stage2" / "lane"
     if selection_path.is_file() and (lane_dir / "strategy.py").is_file():
-        return json.loads(selection_path.read_text()), lane_dir
+        cached = json.loads(selection_path.read_text())
+        # H1 (adversarial review): a cached blind selection must belong to THIS design, and only
+        # a genuine blind stage-2 may enter the sealed field (L2: a composite_fallback is a
+        # labeled organizer diagnostic, never a leg evaluated on sealed phases).
+        from crypto_trade.tournament.v9.artifacts import digest as _digest
+        if cached.get("design") != _digest(design):
+            raise SystemExit(
+                "stage2/selection.json under this release was built for a DIFFERENT design; refusing to reuse"
+            )
+        if cached.get("formation") != "blind_stage2":
+            return cached, None
+        return cached, lane_dir
 
     cand_rows = []
     is_series: dict[str, pd.Series] = {}
@@ -161,9 +176,13 @@ def prepare_stage2_blind_ensemble(
 
     selection = select_blind_ensemble_legs(cand_rows, is_series, design)
     selection_path.parent.mkdir(parents=True, exist_ok=True)
-    selection_path.write_text(json.dumps(selection, indent=2, sort_keys=True, default=str) + "\n")
-
-    if not selection.get("qualified"):
+    from crypto_trade.tournament.v9.artifacts import digest as _digest
+    selection_path.write_text(
+        json.dumps(dict(selection, design=_digest(design)), indent=2, sort_keys=True, default=str) + "\n"
+    )
+    # L2 (adversarial review): only a formed blind stage-2 may be measured on sealed phases;
+    # a composite_fallback stays a labeled organizer diagnostic artifact.
+    if not selection.get("qualified") or selection.get("formation") != "blind_stage2":
         return selection, None
 
     legs = []
@@ -257,7 +276,8 @@ def _dry_run_artifacts(args, release, design, is_release_path, out, chosen, fami
             .get("phases", {}).get("development", {}).get("net_sharpe") or 0.0
         )
         rally_curves, capacity_curve, mech_panel = _v58_artifacts(
-            lane, report_dir, release.store, design, kit_dir, training_root
+            lane, report_dir, release.store, design, kit_dir, training_root,
+            window=(start, end),
         )
         book_daily = load_daily(daily_path)
         book_eq = (1.0 + book_daily).cumprod()
@@ -339,6 +359,14 @@ def main(argv):
         for row in json.loads(deep_path.read_text()):
             deep_map[row["team"]] = row
 
+    if args.all_passing and args.all_teams:
+        raise SystemExit("--all-passing and --all-teams conflict; pick one")
+    # C1 (adversarial review): refuse to reveal on burned windows — registry-checked, not memo-based.
+    if args.phase in ("holdout", "catchup") and design["data"]["evidence_class"] != "synthetic":
+        from crypto_trade.tournament.v58.design import sealed_window_freshness
+        offenders = sealed_window_freshness(design)
+        if offenders:
+            raise SystemExit("SEALED WINDOW BURNED — refusing to reveal:\n  " + "\n  ".join(offenders))
     chosen = select_candidates(is_release_path, include_failed=args.all_teams)
     if not chosen:
         raise SystemExit("no candidates found in release/simple/")
@@ -386,17 +414,35 @@ def main(argv):
                     cmd += ["--training", str(args.training)]
                 log = out / f"prefetch-{team}.log"
                 handle = open(log, "ab")
-                running.append((team, subprocess.Popen(cmd, stdout=handle, stderr=subprocess.STDOUT), log))
+                proc = subprocess.Popen(cmd, stdout=handle, stderr=subprocess.STDOUT)
+                running.append((team, proc, log, handle))
                 print(f"    prefetch started {team} (log {log.name})", flush=True)
                 time.sleep(3)
-            time.sleep(20)
+            try:
+                time.sleep(20)
+            except KeyboardInterrupt:
+                for team, proc, log, handle in running:
+                    proc.terminate()
+                for team, proc, log, handle in running:
+                    try:
+                        proc.wait(timeout=30)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                    handle.close()
+                print("=== prefetch interrupted; children stopped; re-run the same command to resume ===", flush=True)
+                return 130
             still = []
-            for team, proc, log in running:
+            for entry in running:
+                team, proc, log, handle = entry
                 if proc.poll() is None:
-                    still.append((team, proc, log))
-                elif proc.returncode != 0:
-                    failures.append((team, proc.returncode, log))
+                    still.append(entry)
+                else:
+                    handle.close()
+                    if proc.returncode != 0:
+                        failures.append((team, proc.returncode, log))
             running = still
+        for entry in running:
+            entry[3].close()
         if failures:
             for team, code, log in failures:
                 print(f"    PREFETCH FAILED {team} rc={code} log={log}", flush=True)
@@ -466,7 +512,31 @@ def main(argv):
         target = out / team / "report"
         if (target / "report.json").is_file():
             report = json.loads((target / "report.json").read_text())
+            # H1 (adversarial review): cached measurements are reused ONLY when sealed under the
+            # current engine identity and the requested phase; stale evidence fails loudly instead
+            # of mixing two engines' (or two windows') numbers into one field.
+            from crypto_trade.tournament.v58.qualification import implementation_identity
+            rb = (report.get("binding") or {}).get("implementation")
+            eng = implementation_identity()
+            if rb != eng:
+                raise SystemExit(
+                    f"{target}/report.json was measured under implementation {str(rb)[:12]} but the "
+                    f"engine is now {eng[:12]}; move the reveal dir aside, re-measure under one "
+                    "identity, and disclose both in the reveal docs"
+                )
+            if report.get("phase") != args.phase:
+                raise SystemExit(
+                    f"{target}/report.json is phase={report.get('phase')!r} but --phase={args.phase!r}; "
+                    "wrong --out directory for this phase"
+                )
         else:
+            if target.exists() and any(target.iterdir()):
+                # M2 (adversarial review): crashed residue blocks measure()'s fresh-root rule.
+                # Preserve it under a new name (never delete) and re-measure cleanly.
+                stamp = pd.Timestamp.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                partial = target.parent / f"report.partial-{stamp}"
+                target.rename(partial)
+                print(f"    note: partial crashed evidence preserved at {partial}", flush=True)
             print(f"=== {team} r{number} [{family}] on {args.phase}", flush=True)
             report = measure(str(release_path), lane, target, phase=args.phase)
 
@@ -516,13 +586,24 @@ def main(argv):
                     art_path = target / "v58-artifacts.json"
                     if art_path.is_file():
                         _arts = json.loads(art_path.read_text())
+                        from crypto_trade.tournament.v58.qualification import organizer_tools_digest
+                        from crypto_trade.tournament.v9.artifacts import digest as _digest
+                        # H1: the tool/design stamps written with the cache must match current.
+                        if _arts.get("organizer_tools") != organizer_tools_digest():
+                            raise SystemExit(
+                                f"{art_path} was produced by a DIFFERENT organizer tool stack; "
+                                "refusing to reuse sealed-phase artifacts across tool changes"
+                            )
+                        if _arts.get("design") != _digest(design):
+                            raise SystemExit(f"{art_path} carries a different design digest; refusing to reuse")
                         rally_curves, capacity_curve, mech_panel = (
                             _arts["rally_curves"], _arts["capacity_curve"], _arts["mech_panel"]
                         )
-                        print("    V58 artifacts reused from cache (resume)", flush=True)
+                        print("    V58 artifacts reused from cache (identity-checked resume)", flush=True)
                     else:
                         rally_curves, capacity_curve, mech_panel = _v58_artifacts(
-                            lane, target, release.store, design, kit_dir, training_root
+                            lane, target, release.store, design, kit_dir, training_root,
+                            window=(start, end),
                         )
                         from crypto_trade.tournament.v58.qualification import organizer_tools_digest
                         art_path.write_text(json.dumps(
@@ -533,6 +614,8 @@ def main(argv):
                                 # I1: organizer reporting stack identity travels with every artifact,
                                 # separate from the engine binding that sealed the measurement.
                                 organizer_tools=organizer_tools_digest(),
+                                design=_digest(design),
+                                kit=str(kit_dir),
                             ),
                             indent=2, sort_keys=True, default=str) + "\n")
                     ev = final_evaluation.evaluate_book(

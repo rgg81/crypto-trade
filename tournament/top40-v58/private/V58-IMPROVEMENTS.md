@@ -76,3 +76,39 @@ Public criteria
   V56 windows) and seal them in the shared generation; run `tools/calibrate_v58.py`, rebind
   `design.json`, rebuild kits, `check_edition_v58`, provision runtime, receipts.
 - Determinism proof + shadow dry run per `private/OPERATIONS.md` before any reveal.
+
+## Adversarial pass 1 (delegated review) — findings and fixes
+
+Verdict was BLOCK with 2 critical / 2 high / 4 medium / 4 low; all fixed:
+
+- C1: draft design claimed `state=frozen` while inheriting V56's BURNED calendar and citing
+  post-reveal knowledge. Fixed: design -> `state=draft`; new append-only registry
+  `private/burned_windows.json`; `design.sealed_window_freshness()` gate WIRED INTO
+  `prepare_release` and the reveal tool (real releases only; synthetic exempt). Registry +
+  gate tests included.
+- C2/H2: prior-edition outcome prose ("V54 closed with zero qualified books...", "V53: 36/36",
+  "burned 2025-26 window", "V54 lesson" in lane feedback) was shipping in participant-visible
+  artifacts. Fixed: all six surfaces rewritten to criteria-only prose; `after_round` now RAISES
+  at emission on a leak match; `audit_v58_kit.py` EDITION regex generalized to any `V\d\d`
+  except V58 and FORBIDDEN extended to v52..v57 + outcome tokens. Kit re-exported + audited
+  clean with the hardened rules.
+- H1/M2: reveal resume trusted cached files by existence only. Fixed: cached report.json must
+  match current engine identity AND requested phase; artifact cache validates organizer_tools +
+  design digests; stage-2 selection validates design digest; crashed partials are renamed
+  `report.partial-<utc>` (never deleted) so measure()'s fresh-root rule still allows resume.
+- M1: `prepare_release` could silently adopt a foreign-content directory without release.json;
+  dead elif branch removed. Now: identical json resumes, different json raises, foreign files
+  raise.
+- M3: `ORGANIZER_TOOL_FILES` extended to the full organizer stack incl. the lane-feedback writer
+  (`after_round_v58.py`), `final_report_v58.py`, `build_v58_release.py`, `audit_v58_kit.py`.
+- M4: an INSUFFICIENT rally gate (curves present, no qualifying rung) now blocks certification —
+  non-participation is exactly what the floor is for.
+- L1: NaN captures are coerced to 0 credit (they previously poisoned min()/clip into full AUC).
+- L2: the sealed field only accepts `formation=blind_stage2`; a composite_fallback is materialized
+  as a diagnostic artifact but NEVER measured on sealed phases (independent of design flags).
+- L3: `attribution_panel` accepts an explicit `window`; both call sites pass it (reveal = phase
+  scope, dry run = development window), so P2 attributes the phase judged, and the shadow run is
+  window-bounded by code, not convention. New `_as_utc` coerces naive/aware timestamps.
+
+Suite after pass 1: 103 passed. Kit export/verify/audit clean (hardened rules). Draft design
+correctly REFUSED by export until frozen.

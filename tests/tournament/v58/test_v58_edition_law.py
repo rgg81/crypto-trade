@@ -276,3 +276,101 @@ def test_draft_design_carries_v58_knobs():
     from crypto_trade.tournament.v58 import design as D
 
     D.validate_design(d)  # schema accepts the new optional keys
+
+
+# ---------------------------------------------------- adversarial pass 1: fix-regression tests
+
+
+def test_burned_window_registry_blocks_the_draft_calendar():
+    """C1: the V58 draft inherits V56's burned windows — the code gate must say so."""
+    from crypto_trade.tournament.v58 import design as D
+
+    offenders = D.sealed_window_freshness(_design())
+    assert offenders, "burned holdout/catchup ranges must be detected, not memo-based"
+    assert any("holdout" in o for o in offenders) and any("catchup" in o for o in offenders)
+    fresh = json.loads(json.dumps(_design()))
+    fresh["calendar"]["holdout"] = {"start": "2027-01-01T00:00:00Z", "end": "2027-12-31T00:00:00Z"}
+    fresh["calendar"]["catchup"] = {"start": "2028-01-01T00:00:00Z", "end": "2028-04-01T00:00:00Z"}
+    assert D.sealed_window_freshness(fresh) == []
+
+
+def test_draft_design_is_not_frozen():
+    d = _design()
+    assert d["state"] == "draft", "a design citing post-reveal knowledge must not claim frozen"
+
+
+def test_insufficient_rally_curves_block_certification():
+    """M4: curves present but no qualifying rung = non-participation, not a silent pass."""
+    from crypto_trade.tournament.v58 import final_evaluation as FE
+
+    spec = {"minimum_capture_rate": 0.15, "minimum_basket_upside": 0.30}
+    gate = FE._rally_check({"synth_broad_momentum_rally": {}}, spec)
+    assert gate["status"] == "insufficient"
+    book, basket, idx = _series(41, 0.0012)
+    windows = [
+        SimpleNamespace(start=idx[5], end=idx[100], regime="bear"),
+        SimpleNamespace(start=idx[101], end=idx[399], regime="rally"),
+    ]
+    ev = FE.evaluate_book(
+        book, basket, windows, _design(), development_sharpe=1.5, holdout_sharpe=1.4,
+        rally_curves={"synth_broad_momentum_rally": {"r1": {"basket_gross": 0.10, "capture_2x": 0.5}}},
+    )
+    assert ev["gates"]["rally_participation"]["status"] == "insufficient"
+    assert "rally_participation" in ev["blockers"] and not ev["certified"]
+
+
+def test_nan_captures_get_zero_credit_not_perfect_credit():
+    """L1: NaN must not poison min()/clip into full AUC."""
+    from crypto_trade.tournament.v58 import final_evaluation as FE
+
+    spec = {"minimum_capture_rate": 0.15, "minimum_basket_upside": 0.30, "score_weight": 0.6}
+    nan_curves = {
+        "synth_broad_momentum_rally": {
+            "r1": {"basket_gross": 0.45, "capture_2x": float("nan")},
+            "r2": {"basket_gross": 0.50, "capture_2x": 0.01},
+        }
+    }
+    gate = FE._rally_check(nan_curves, spec)
+    assert gate["status"] == "failed"
+    assert gate["per_tape"]["synth_broad_momentum_rally"]["worst_capture_2x"] == 0.0
+    assert 0.0 <= gate["rally_capture_auc"] <= 0.2
+
+
+def test_tool_digest_covers_lane_feedback_writer():
+    """M3: the participant-feedback composer is part of the sealed tool stack."""
+    from crypto_trade.tournament.v58.qualification import ORGANIZER_TOOL_FILES
+
+    joined = " ".join(ORGANIZER_TOOL_FILES)
+    assert "after_round_v58.py" in joined
+    assert "final_report_v58.py" in joined
+
+
+def test_participant_surface_carries_no_prior_edition_outcome_prose():
+    """C2: kit-bound texts and lane feedback templates must not cite burned-outcome history."""
+    import re
+
+    leak = re.compile(r"\bV(?!58\b)\d{2}\b|burned|zero qualified|0 survivors|post-mortem")
+    for rel in (
+        "tournament/top40-v58/PARTICIPANT-RULES.md",
+        "tournament/top40-v58/PARTICIPANT-WORKFLOW.md",
+        "tournament/top40-v58/PARTICIPANT-API.md",
+        "tournament/top40-v58/STRATEGY-TEMPLATE.py",
+        "src/crypto_trade/tournament/v58/stress_lab.py",
+        "tools/simple/after_round_v58.py",
+    ):
+        text = (ROOT / rel).read_text()
+        hit = leak.search(text)
+        assert hit is None, f"{rel} leaks prior-edition outcome prose: {hit.group(0) if hit else ''!r} @ ...{text[max(0,hit.start()-60):hit.start()+60] if hit else ''}"
+
+
+def test_audit_regex_catches_v52_plus_tokens(tmp_path):
+    """H2: the hardened audit must fail a kit carrying a modern edition token."""
+    import re
+
+    src = (ROOT / "tools/audit_v58_kit.py").read_text()
+    m = re.search(r'EDITION = re\.compile\(r"(.+?)"\)', src)
+    assert m, "EDITION regex missing from audit"
+    pat = re.compile(m.group(1))
+    assert pat.search("the V54 field failed"), "audit still blind to V52+ tokens"
+    assert pat.search("V53 tapes"), "audit still blind to V53"
+    assert not pat.search("V58 law"), "current edition must stay mentionable"

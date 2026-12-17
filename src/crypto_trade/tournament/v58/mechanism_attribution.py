@@ -153,11 +153,21 @@ def _weekly_book_pnl(report_dir: Path, store, feats: pd.DataFrame, *, week0=None
     return pnl
 
 
+def _as_utc(ts) -> pd.Timestamp:
+    """Coerce naive-or-aware inputs to UTC without pandas' aware+tz-argument error."""
+    ts = pd.Timestamp(ts)
+    return ts.tz_convert("UTC") if ts.tzinfo is not None else ts.tz_localize("UTC")
+
+
 def attribution_panel(report_dir: Path, store, design: dict, *, window: tuple | None = None) -> dict:
-    """P&L split by funding sign, dispersion tercile, liquidity tercile and regime label."""
+    """P&L split by funding sign, dispersion tercile, liquidity tercile and regime label.
+
+    ``window`` (start, end) bounds attribution to the PHASE being judged; None keeps lifetime
+    accounting for legacy callers.
+    """
     feats = weekly_features(store, design)
-    week0 = _monday_floor([pd.Timestamp(window[0], tz="UTC")])[0] if window else None
-    week1 = _monday_floor([pd.Timestamp(window[1], tz="UTC")])[0] if window else None
+    week0 = _monday_floor([_as_utc(window[0])])[0] if window else None
+    week1 = _monday_floor([_as_utc(window[1])])[0] if window else None
     pnl = _weekly_book_pnl(Path(report_dir), store, feats, week0=week0, week1=week1)
     if pnl.empty:
         return dict(status="insufficient", reason="no position-week P&L could be reconstructed")

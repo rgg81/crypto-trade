@@ -28,6 +28,18 @@ FORBIDDEN = {
     "team-0": "a team identity",
     "calibration-": "a calibration run name",
     "top40v51": "a prior edition",
+    "top40-v52": "a prior edition",
+    "top40v52": "a prior edition",
+    "top40-v53": "a prior edition",
+    "top40v53": "a prior edition",
+    "top40-v54": "a prior edition",
+    "top40v54": "a prior edition",
+    "top40-v55": "a prior edition",
+    "top40v55": "a prior edition",
+    "top40-v56": "a prior edition",
+    "top40v56": "a prior edition",
+    "top40-v57": "a prior edition",
+    "top40v57": "a prior edition",
     "top40-v51": "a prior edition",
     "top40v50": "a prior edition",
     "top40-v50": "a prior edition",
@@ -48,8 +60,16 @@ FORBIDDEN = {
     "V36-REFLECTION": "organizer post-mortem document",
     "NEXT-EDITION": "organizer improvement blueprint",
     "research_ledger": "the organizer ledger",
+    "V57-REFLECTION": "organizer post-mortem document",
+    "V56-REFLECTION": "organizer post-mortem document",
+    "V56-HOLDOUT": "sealed-window reveal document",
+    "V55-REFLECTION": "organizer post-mortem document",
+    "burned": "sealed-window disclosure",
+    "post-mortem": "organizer outcome narrative",
+    "zero qualified": "prior-edition outcome",
+    "0 survivors": "prior-edition outcome",
 }
-EDITION = re.compile(r"\bV(1[0-9]|2[0-9]|3[0-9]|4[0-9]|5[01])\b")
+EDITION = re.compile(r"\bV(?!58\b)\d{2}\b")  # any prior edition token; V58 itself is allowed
 
 
 def main() -> int:

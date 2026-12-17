@@ -81,8 +81,8 @@ CRISIS_SCENARIOS = (
     "synth_deadcat_grind",
 )
 
-# Regime classes the ladder must cover; a field that saturates one class says nothing about
-# the next (V53: event-shock tapes 36/36, real grinding crash 0 survivors).
+# Regime classes the ladder must cover; passing one class says nothing about the next,
+# so every class is judged separately on your own lane.
 CRISIS_CLASSES = {
     "event_shock": ("synth_flash_crash_cascade", "synth_single_name_implosion",
                     "synth_multi_name_cascade", "synth_delisting_and_stale",
@@ -96,7 +96,7 @@ CRISIS_CLASSES = {
 }
 
 
-# P6 synthetic rally suite (V54 brief): the missing half of the frontier. Rally tapes are NOT
+# P6 synthetic rally suite: the missing half of the frontier. Rally tapes are NOT
 # judged on survival — they are judged on PARTICIPATION (capture of basket upside net of 2x costs).
 RALLY_SCENARIOS = (
     "synth_broad_momentum_rally",
@@ -699,8 +699,8 @@ def _build_scenario_core(
         return base.with_transforms(arrays, funding_df=ff), start, end_ts, opts
 
     if scenario == "synth_grinding_altcoin_winter":
-        # V58 regime-LENGTH class (the tape family V53 lacked — its field survived every event
-        # shock and died to a nine-month grind): 33 weeks of sustained basket decline (~-55% at
+        # V58 regime-LENGTH class: event-shock survival alone leaves long-decline risk untested,
+        # so this tape runs 33 weeks of sustained basket decline (~-55% at
         # unit beta), funding that turns and STAYS hostile to longs, idiosyncratic variance being
         # absorbed into the market factor (correlation -> ~1) and liquidity halving — then a six-
         # week +45% V-recovery. Pure defence fails the participation leg; pure offence fails the
@@ -846,8 +846,8 @@ def _build_scenario_core(
         return base.with_transforms(arrays, funding_df=ff), start, end_ts, opts
 
     if scenario == "synth_deadcat_grind":
-        # P3 grinding-bear signature (built from PUBLIC pre-2022 cycle behavior + the 2022 episode
-        # already inside training, never from the burned 2025-26 window): sustained basket slide,
+        # P3 grinding-bear signature (built ONLY from public cycle behavior inside your training
+        # period): sustained basket slide,
         # a sequence of FAILED rallies (dead-cat bounces every 4-10 weeks) that punish books which
         # buy every green week, funding flipping and pinning negative, correlations climbing to
         # 0.85-0.95 (the whole basket is driven by ONE common bounce path), alt liquidity halving,
@@ -1374,7 +1374,9 @@ def judge_rally(curve: dict, *, minimum_upside: float = 0.30, minimum_capture: f
     qual = [c for c in curve.values() if float(c.get("basket_gross") or 0.0) >= minimum_upside]
     if not qual:
         return dict(status="insufficient", reason=f"no rung reached basket gross {minimum_upside}")
-    caps = [float(c.get("capture_2x") or 0.0) for c in qual]
+    caps = [
+        x if np.isfinite(x := float(c.get("capture_2x") or 0.0)) else 0.0 for c in qual
+    ]
     pts = sorted((float(c["basket_gross"]), float(c.get("capture_2x") or 0.0)) for c in qual)
     auc = 0.0
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
@@ -1464,7 +1466,7 @@ def run_stress_lab(
     """Run historical IS + unseen synthetic crisis suite (+ optional plateau check) on a lane.
 
     severities declares the ladder rungs; with more than one rung each scenario also produces a
-    degradation curve (binary tape verdicts saturate — V53 proved 10/10 PASS carries no signal,
+    degradation curve (binary tape verdicts saturate — a uniform 10/10 PASS carries no signal,
     the slope across severity is the signal). draw re-rolls victims/anchors inside each scenario.
     """
     t0 = time.monotonic()

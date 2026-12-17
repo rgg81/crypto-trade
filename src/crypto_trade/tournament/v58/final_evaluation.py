@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -28,7 +30,9 @@ def _rally_check(rally_curves: dict | None, spec: dict) -> dict:
         if not qual:
             per_tape[name] = dict(status="insufficient")
             continue
-        caps = [float(c.get("capture_2x") or 0.0) for c in qual]
+        caps = [
+            x if math.isfinite(x := float(c.get("capture_2x") or 0.0)) else 0.0 for c in qual
+        ]  # L1 (adversarial review): NaN captures are measurement failures -> 0 credit, never poison
         worst = min(caps)
         per_tape[name] = dict(
             status="passed" if worst >= float(spec["minimum_capture_rate"]) else "failed",
@@ -173,9 +177,11 @@ def evaluate_book(
     # An unregistered family fails its check outright; a missing ARTIFACT when the design
     # configured the gate is also a blocker (the organizer pipeline must supply it). Family-less
     # calls (unit-level) stay non-blocking because lane admission already enforces declaration.
+    # M4 (adversarial review): an INSUFFICIENT rally gate (curves present but no qualifying rung
+    # ever reached) is non-participation, exactly what the floor exists to catch — it blocks too.
     blockers += [
         k for k in hard
-        if gates[k].get("status") == "missing" and k != "mechanism_consistency"
+        if gates[k].get("status") in ("missing", "insufficient") and k != "mechanism_consistency"
     ]
     if gates["mechanism_consistency"].get("status") == "unregistered":
         blockers.append("mechanism_consistency")

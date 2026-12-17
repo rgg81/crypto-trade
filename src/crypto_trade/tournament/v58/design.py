@@ -417,6 +417,46 @@ def _validate_generalization(value, *, frozen):
         raise ValueError("freeze the generalization criteria with provenance before feedback")
 
 
+BURNED_WINDOWS_REGISTRY = "tournament/top40-v58/private/burned_windows.json"
+
+
+def sealed_window_freshness(design, registry_path=None):
+    """Adversarial-review C1: refuse to seal or reveal on windows a prior edition already opened.
+
+    The registry is organizer-side and append-only; this is the CODE gate that was missing when
+    the V58 draft inherited V56's burned calendar under a stale frozen stamp. Returns the list of
+    offending ranges; callers must fail loudly on a non-empty result.
+    """
+    import json as _json
+    from datetime import datetime
+    from .runtime import ROOT
+    from pathlib import Path as _P
+
+    path = _P(registry_path) if registry_path else ROOT / BURNED_WINDOWS_REGISTRY
+    if not path.is_file():
+        raise ValueError(f"burned-window registry missing at {path}; refusing to assume freshness")
+    burned = _json.loads(path.read_text())["burned"]
+
+    def _ts(v):
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+
+    offenders = []
+    cal = (design.get("calendar") or {})
+    for phase in ("holdout", "catchup"):
+        win = cal.get(phase) or {}
+        if not win.get("start") or not win.get("end"):
+            continue
+        a0, a1 = _ts(win["start"]), _ts(win["end"])
+        for b in burned:
+            b0, b1 = _ts(b["start"]), _ts(b["end"])
+            if a0 < b1 and b0 < a1:
+                offenders.append(
+                    f"{phase} [{win['start']}..{win['end']}] overlaps burned "
+                    f"{b['name']} of {','.join(b['burned_by'])}"
+                )
+    return offenders
+
+
 def validate_design(value, *, require_frozen=False):
     value = copy.deepcopy(value)
     _keys(value, draft_design(), "V14 design")

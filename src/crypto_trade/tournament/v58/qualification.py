@@ -54,7 +54,11 @@ ORGANIZER_TOOL_FILES = (
     "tools/simple/deep_dive_v58.py",
     "tools/simple/measure_v58.py",
     "tools/simple/report_v58.py",
+    "tools/simple/after_round_v58.py",
+    "tools/simple/final_report_v58.py",
     "tools/build_v58_ensemble.py",
+    "tools/build_v58_release.py",
+    "tools/audit_v58_kit.py",
 )
 
 

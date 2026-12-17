@@ -1,0 +1,44 @@
+{
+  "schema": "top40-burned-windows-v1",
+  "purpose": "Sealed windows that prior editions have already opened and revealed. NO future edition may use an overlapping range as its holdout or catchup window. append-only: adding entries is allowed, removing is forbidden.",
+  "burned": [
+    {
+      "name": "holdout",
+      "start": "2025-07-21T00:00:00Z",
+      "end": "2026-07-20T00:00:00Z",
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "burned_by": [
+        "top40-v52",
+        "top40-v54",
+        "top40-v56"
+      ],
+      "note": "same range opened by three editions; V56 outcomes publicly disclosed 2026-12-17"
+    },
+    {
+      "name": "catchup",
+      "start": "2026-07-27T00:00:00Z",
+      "end": "2026-11-24T00:00:00Z",
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "burned_by": [
+        "top40-v52",
+        "top40-v54",
+        "top40-v56"
+      ]
+    }
+  ],
+  "organizer_observed_not_sealed": [
+    {
+      "name": "v54-paper-forward",
+      "start": "2026-11-24T00:00:00Z",
+      "end": null,
+      "note": "paper desks watched daily by the organizer; avoid as sealed material"
+    },
+    {
+      "name": "v56-paper-forward",
+      "start": "2026-11-24T00:00:00Z",
+      "end": null,
+      "note": "paper desks watched daily by the organizer; avoid as sealed material"
+    }
+  ],
+  "todo": "v55/v57 belong to other sessions; their owners must append their sealed ranges here."
+}

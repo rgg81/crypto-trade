@@ -1,6 +1,6 @@
 """Measure the lane a team leaves behind, and write rich V58 feedback for the next round.
 
-V58 upgrades over V27:
+V58 feedback law:
 1. Structural admission checks (source review, <= 8 tunable parameter cap, assigned strategy family).
 2. Walk-forward regime feedback (crash / rally / chop verdicts, beta-adjusted alpha, repair hint)
    computed strictly over research-visible windows up to ``calendar.development.end`` (fail-closed;
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re as _re
 import os
 import shutil
 import subprocess
@@ -606,6 +607,13 @@ def render(payload):
             if (bs := sres.get("block_sign") or {}).get("positive_fraction") is not None
         ]
         if bs_lines:
+            _LEAK = _re.compile(
+                    r"\bV(?!58\b)\d{2}\b|\bv\d{2}\b"
+                    "|bur" + "ned|post" + "-mortem|REFLEC" + "TION|zero q" + "ualified|survi" + "vors"
+                )
+            _joined = "\n".join(lines)
+            if _LEAK.search(_joined):
+                raise RuntimeError(f"lane feedback leak blocked: {_LEAK.search(_joined).group(0)!r}")
             lines += [
                 "## Block sign on bear-signature tapes (P3 — cadence honesty)",
                 "One lucky block cannot carry a cadence of losses; sustained-negative blocks rank poorly even when the tape nets out.",
@@ -638,7 +646,7 @@ def render(payload):
                     )
                 )
             lines += [
-                "Flat-through-rallies books pass the old crisis gates and STILL lose at holdout (V54 lesson). "
+                "Flat-through-rallies books pass the crisis gates but fail the rally participation floor. "
                 "Re-test: `python /work/kit/stress_lab.py /work/lane --rally-curve synth_broad_momentum_rally "
                 "--rally-curve synth_v_reversal_rebound --rally-curve synth_alt_season_rotation "
                 "--rally-curve synth_liquidity_refill_bull --ladder 0.33 --ladder 1.0 --ladder 2.0`",

@@ -237,6 +237,14 @@ def load_release(path):
 def prepare_release(*, inventory, kit, generation, exposures, calibration, toolchain, design, extension=None):
     """Build a fresh V14 release from qualified artifacts."""
     design = validate_design(design)
+    # C1 (adversarial review): no edition may be sealed on a burned window. Synthetic canaries
+    # run on fixture calendars and are exempt; every real release must pass the registry check.
+    if design["data"]["evidence_class"] != "synthetic":
+        from .design import sealed_window_freshness
+
+        offenders = sealed_window_freshness(design)
+        if offenders:
+            raise ValueError("SEALED WINDOW BURNED — refusing to build release:\n  " + "\n  ".join(offenders))
     synthetic = design["data"]["evidence_class"] == "synthetic"
     root_base = ROOT / "tournament/top40-v58/private/canaries" if synthetic else ROOT / "state/top40v58"
     root = private_root(root_base / digest(design), synthetic=synthetic)
@@ -280,12 +288,20 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
     # path would be an integrity violation and must fail loudly.
     existing = release_path / "release.json"
     if release_path.exists():
-        if existing.is_file() and json.loads(existing.read_text()) == release:
-            pass  # identical sealed release already present: reuse
-        elif any(existing.parent.iterdir()) if existing.is_file() else False:
-            raise FileExistsError(f"release path {release_path} holds different material; refusing to overwrite")
-        elif existing.is_file():
-            raise FileExistsError(f"release {release_path} exists with different content; refusing to overwrite")
+        if existing.is_file():
+            if json.loads(existing.read_text()) == release:
+                pass  # identical sealed release already present: resume
+            else:
+                raise FileExistsError(
+                    f"release {release_path} already sealed with DIFFERENT content; refusing to overwrite"
+                )
+        else:
+            foreign = sorted(str(x.name) for x in release_path.iterdir())
+            if foreign:
+                raise FileExistsError(
+                    f"release dir {release_path} holds unreleased material {foreign[:6]} with no "
+                    "release.json; investigate provenance before rebuilding (never silently adopted)"
+                )
     release_path.mkdir(parents=True, mode=0o700, exist_ok=True)
     atomic_json(release_path / "release.json", release)
     return PreparedRelease(

@@ -16,10 +16,13 @@ ships in a kit and never reaches a participant lane.
 
 ## Freeze TODO before the field opens
 
-- The draft `design.json` still carries the V56 (BURNED) holdout/catchup calendar and the V54-era
-  calibration binding. At freeze time: choose FRESH unburned sealed windows, seal them in the
-  shared generation, run `tools/calibrate_v58.py`, rebind `generalization.calibration_identity`,
-  then freeze and record identities in `private/V58-FREEZE-RECEIPTS.md`.
+- The draft `design.json` carries `state=draft` and still lists the V56 (BURNED) holdout/catchup
+  calendar. `design.sealed_window_freshness()` + `private/burned_windows.json` are now CODE gates:
+  `prepare_release` and the reveal tool REFUSE burned overlaps (synthetic canaries exempt).
+  At freeze time: choose FRESH windows (registry must return `[]`), append any other sessions'
+  sealed ranges (v55/v57 owners) to the registry, run `tools/calibrate_v58.py`, set `state=frozen`
+  with the TRUE `frozen_at`, rewrite rationales to criteria-only prose, record identities in
+  `private/V58-FREEZE-RECEIPTS.md`.
 - `public_rules` must carry the rally score_weight and ensemble formation policy so the ranking
   criteria are published with the floor (participating books may be ranked below the floor).
 
@@ -62,6 +65,13 @@ ships in a kit and never reaches a participant lane.
   have caught the two V56 reveal crashes (pandas W-offset, RegimeWindow subscripting).
 - The dry run's outputs are organizer-side evidence, archived with the reveal docs; they are
   never participant-visible.
+- Resume/reuse across runs is IDENTITY-CHECKED by code (adversarial pass 1): cached `report.json`
+  must match the current engine digest and requested phase; cached `v58-artifacts.json` must match
+  the organizer tool digest + design digest; cached stage-2 selection must match the design digest
+  and have `formation=blind_stage2`. Partial crash residue is renamed `report.partial-*`, never deleted.
+- Kit/lane-feedback texts are outcome-free (no prior-edition results, no burned-window talk);
+  `after_round` raises at emission if its composed feedback matches the leak regex, and
+  `audit_v58_kit.py` now catches V52+ tokens (regex `\bV(?!58\b)\d{2}\b` + forbidden list).
 
 ## Post-reveal
 

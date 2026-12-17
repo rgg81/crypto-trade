@@ -43,10 +43,10 @@ Regimes are classified on 13-week basket blocks (`crash`: net `<= -15%` or drawd
 - **Mandatory Powered Signal Test**: Certification requires a field-adjusted (`alpha / 12`) `24`-block beta-neutralized alpha lower bound `> 0`, annualized risk-adjusted alpha `>= 2%/yr`, non-negative overall book return, AND non-negative alpha in down-market blocks.
 - **Preflight**: Run BOTH `python /work/kit/check_lane.py /work/lane --family <your_family>` AND `python /work/kit/stress_lab.py /work/lane --full --plateau` before concluding every round.
 
-## 5. V58 Generalization Laws (P1–P9) — what changed vs V54 and why
-V54 closed with zero qualified books: gates selected caution, IS rank proved non-predictive, and every
-certified book failed the rally half of the frontier. V58 freezes the following law set BEFORE the
-field; it is not tuned to rescue any specific book.
+## 5. V58 Generalization Laws (P1–P9)
+The following law set is frozen BEFORE the field and is not tuned to rescue any specific book.
+Development in prior editions showed that crisis-survival alone does not generalize; the laws
+below state what V58 requires, evaluated only against YOUR OWN lane's published curves.
 
 - **P1 Nested sealed folds**: research feedback only ever runs on designated research fold layers.
   Sealed qualification folds are invisible until the layer opens; after-round feedback never exposes
@@ -63,8 +63,7 @@ field; it is not tuned to rescue any specific book.
   (`1.0/0.5/0.25` of the 10%-of-3h-volume cap). Books that lose their edge when depth halves rank
   below books that keep it. Self-check: `python /work/kit/stress_lab.py /work/lane --full --capacity`.
 - **P5 Materiality floor**: certification now requires annualized net return `>= 3%` on the sealed
-  layer, in addition to the powered signal test. A statistically-significant flat book is not a
-  strategy (V54 lesson: safety without materiality = flat).
+  layer, in addition to the powered signal test. A statistically-significant flat book is not a strategy: safety without materiality is not alpha.
 - **P6 Rally participation floor**: on the 4-tape synthetic rally suite (`synth_broad_momentum_rally`,
   `synth_v_reversal_rebound`, `synth_alt_season_rotation`, `synth_liquidity_refill_bull`) across a
   severity ladder, every rung whose basket gross upside is `>= +30%` must be captured at `>= 15%`
