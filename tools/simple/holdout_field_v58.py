@@ -392,10 +392,17 @@ def main(argv):
         raise SystemExit("--all-passing and --all-teams conflict; pick one")
     # C1 (adversarial review): refuse to reveal on burned windows — registry-checked, not memo-based.
     if args.phase in ("holdout", "catchup"):
-        from crypto_trade.tournament.v58.design import sealed_window_authority
-        offenders = sealed_window_authority(design)
+        # pass-5 (self-caught): reveal-time authority is the SEAL-TIME registry snapshot pinned
+        # in the release, not the live registry — between seal and reveal the organizer
+        # legitimately observes forward data (paper desks), and a live re-check would reject the
+        # edition's own sealed windows. Live-registry freshness is enforced once, at seal time.
+        from crypto_trade.tournament.v58.design import sealed_window_freshness
+        offenders = sealed_window_freshness(
+            design, registry_path=Path(args.release) / "registry-snapshot.json")
         if offenders:
-            raise SystemExit("SEALED WINDOW BURNED — refusing to reveal:\n  " + "\n  ".join(offenders))
+            raise SystemExit("SEALED WINDOW AUTHORITY VIOLATED — the registry state that "
+                             "authorized this seal already covered it; refusing to reveal:\n  "
+                             + "\n  ".join(offenders))
         # pass-3 HIGH: prove the registry is still append-only relative to this seal's snapshot
         # (load_release already verified the snapshot matches the sealed digest).
         from crypto_trade.tournament.v58.design import registry_contains
