@@ -1,0 +1,21 @@
+{
+ "entries": [
+  {
+   "description": "Historical Binance USD-M generation consumed by every retrospective edition through 2026-11-24, including the top40-v52 end-to-end run and the top40-v54 holdout+catchup reveal (2026-12-15, V54-HOLDOUT-REVEAL.md). V56 claims retrospective_screening with an evaluation contract identical to V52 (calendar, folds, gates, costs): holdout (2025-07-21..2026-07-20) and catchup (2026-07-27..2026-11-24) are strictly blind to V56 participants but are organizer-known and double-revealed; no V56 qualification claim may rest on them as fresh confirmation \u2014 forward paper is the certification tier.",
+   "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+   "period": {
+    "end": "2026-11-24T00:00:00Z",
+    "start": "2021-10-04T00:00:00Z"
+   }
+  }
+ ],
+ "schema": "top40-v56-exposures-v1",
+ "disclosures": [
+  {
+   "date": "2026-12-17",
+   "event": "V56 holdout + catchup windows revealed (organizer-authorized, one-shot)",
+   "detail": "holdout measured once per book under release 47ca09fa (impl 08863d61); catchup measured under final release 7cf20095 (impl 7a1b72ef) after two organizer-tool crashes in mechanism_attribution (src edits 3b13ea62, 3d1a67a2; one-file diff, no decision-path change). team-01 catchup measured 3x (deterministic re-derivation after attempt-1 artifacts were deleted during cleanup); all other books measured once. Both windows are now burned for V56 and cannot certify anything as fresh.",
+   "verdict": "holdout: 1/12 pass (team-12 r3); catchup: 0/12 pass; certification inconclusive field-wide; stage-2 blind ensemble below min_families (1/3)"
+  }
+ ]
+}
