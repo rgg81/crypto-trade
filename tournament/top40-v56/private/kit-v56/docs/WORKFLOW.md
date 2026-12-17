@@ -1,0 +1,41 @@
+# Top 40 V56 Participant Research Workflow
+
+1. **Start from your lane**:
+   - Round 1: copy `/work/kit/templates/strategy.py` and `/work/kit/templates/configuration.json` into `/work/lane/`.
+   - Rounds 2–3: inspect `/work/lane/previous-round/feedback.md` first — pay close attention to **2x-cost performance**, **bear-fold resilience (`fold-1..fold-3`)**, **`|net|` and `|net|/gross`**, **walk-forward regime feedback**, and your **round-over-round risk delta** (never inflate volatility/drawdown to chase a single window!).
+2. **Design for all-weather survival BEFORE tuning**:
+   - Stay strictly inside your assigned strategy family and `<= 8` tunable parameters.
+   - Build both layers of risk control into your baseline from Minute 1:
+     - Layer 1: volatility-adaptive position stops (`stop_from_vol(..., limits=ctx.limits)` within `[0.03, 0.18]`).
+     - Layer 2: `drawdown_risk_scale(ctx.account)` + `dual_window_vol(...)` + `enforce_exposure_limits(..., ctx.limits)` (plus optional `factor_health_scale(...)` and `crash_de_risk_scale(...)` for regime breaks and crash spikes).
+   - **Test unseen market conditions, not just the historical 2022–2024 tape!** The training window contains mostly recovery/rally quarters; run the shipped **Market-Condition & Crisis Stress Lab** early and often:
+     ```bash
+     python /work/kit/stress_lab.py /work/lane --fast
+     python /work/kit/stress_lab.py /work/lane --full --plateau
+     ```
+   - `stress_lab.py` runs an engine-aligned coupled replay (`1x` & `2x` costs, 3h delay, intrabar stops, funding, 15% governor, equal-weight ablation) PLUS **10 unseen synthetic disasters**: prolonged multi-quarter bear (`-55%/yr`), flash-crash alt cascades (`-30%` to `-50%`), violent V-bottom whipsaw (`-30% -> +55% -> -25%`), extended fee-draining chop, adverse funding inversion & short squeezes, `3x`-cost liquidity drought (`6h` delay), sign-flipped bear-mirrored tape, `-40%` delisting / 24h stale-bar faults, a single-name governance implosion (FTT-style: slow leak, `-85%` 36h waterfall, hostile funding, liquidity evaporation), and a multi-name collapse cascade (LUNA/USTC-style: three `-90%` cliffs weeks apart, market-wide contagion legs, broken names go untradeable).
+3. **Commit early, stress-test thoroughly**:
+   - Write working `/work/lane/strategy.py` and `/work/lane/configuration.json` early in the round and verify with BOTH:
+     ```bash
+     python /work/kit/check_lane.py /work/lane --family <your_assigned_family>
+     python /work/kit/stress_lab.py /work/lane --full --plateau
+     ```
+   - `check_lane.py` verifies AST hygiene, parameter count (`<= 8`), family match, `|net| <= 0.45`, `|net|/gross <= 0.50`, stop bounds `[0.03, 0.18]`, effective breadth `>= 12`, and a 2-shock local stress canary.
+4. **Spend the remaining clock on future-proof robustness, not curve-fitting**:
+   - Fix any `FAIL`/`WARN` crisis scenarios across all three classes — event shocks, regime-length tapes (prolonged bear, grinding altcoin winter, carry unwind, mirrored bear), and path structure (whipsaw, chop, liquidity crunch, dominance rotation) — and eliminate any brittle parameter flagged by `--plateau` (`+-20%` perturbation). A book that only defends (flat during rallies) or only survives 1.0x severity will rank poorly.
+   - Re-run `check_lane.py` and `stress_lab.py --full --plateau --severity 1.5` after your final edit so your lane is guaranteed clean and crisis-tested across the severity ladder when the round closes.
+
+5. **V56 frontier testing (mandatory before committing)**:
+   - Rally participation is now a hard floor (P6). Run the rally curve on every candidate:
+     ```bash
+     python /work/kit/stress_lab.py /work/lane --rally-curve synth_broad_momentum_rally --rally-curve synth_v_reversal_rebound --rally-curve synth_alt_season_rotation --rally-curve synth_liquidity_refill_bull --ladder 0.33 --ladder 1.0 --ladder 2.0 --json /work/lane/rally.json
+     ```
+     Every rung with `basket_gross >= 0.30` needs `capture_2x >= 0.15`. The shipped trend template
+     FAILS this floor on breadth tapes — do not assume a momentum book passes by default.
+   - Capacity (P4): `python /work/kit/stress_lab.py /work/lane --fast --capacity` — check the
+     `capacity_curve` sharpe decay; rank-relevant.
+   - Mechanism (P2): your family's declared mechanism will be certified against your realized P&L
+     attribution (funding share / dispersion tercile / persistent-move share / rally share). Design
+     so the mechanism you claim is the mechanism that PAYS.
+   - Use research-layer folds only (P1): sealed folds are invisible until they open; treat sealed-layer
+     numbers in any tool output as absent, not as zero.

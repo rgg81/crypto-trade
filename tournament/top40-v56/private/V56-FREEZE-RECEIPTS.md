@@ -102,3 +102,10 @@ blocker law in final evaluation.
   desk-gate ExecCondition, PYTHONDONTWRITEBYTECODE=1. Paper authority: no real orders,
   no capital. Forward store extended additively (2026-11-24 -> present), sealed
   generation bytes untouched.
+
+## Worktree cleanup (2026-12-17)
+Superseded releases 47ca09fa/8f27885a/7cf20095 deleted after `diff -rq` proved every
+evidence tree (simple/holdout/catchup/deep-dive/stage2) byte-identical to the copies under
+paper-active release 1f37332a; unique field evidence (ledger, field.log, manifests,
+team-01 2nd-measure JSONs) archived to private/archive/*.tar.gz (88 KB). Post-trim paper
+cycle: parity PASS both desks, 567 h forward. 5.7 G -> 2.2 G.
