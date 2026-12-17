@@ -27,8 +27,9 @@ in V56-FREEZE-RECEIPTS.md.
    Consequence: team-01 catchup measured 3× (disclosed), two extra release rebuilds,
    ~5 h of wall time. Root cause: the holdout tool's catchup artifact path had never
    executed against real data — the 85-test suite stubbed the store. LAW for V57: every
-   sealed-window tool gets one full dry run on shadow artifacts (real store + synthetic
-   or displaced-window report dirs) BEFORE the release is built, same stage as deep-dive.
+   sealed-window tool gets one full dry run on shadow artifacts (real store READ-ONLY +
+   synthetic or displaced-window report dirs; organizer-side only; never produces a
+   participant-visible artifact) BEFORE the release is built, same stage as deep-dive.
 2. Identity granularity: implementation_identity() hashes every .py under
    src/crypto_trade, so an organizer REPORTING fix re-identifies the ENGINE. V57: split
    into engine_digest (decision paths; frozen at field start, any change = new edition)
@@ -43,20 +44,26 @@ in V56-FREEZE-RECEIPTS.md.
 
 ## Design findings for V57 criteria (frozen before the field, per the law)
 
-1. Make rally participation a scored objective, not just a floor. Books know their own
-   capture curves; the after-round feedback named the deficit but not the pass path.
-   V57: publish the exact participation ladder required (own-curve only, blind-safe) and
-   score capture continuously in the ranker so partial credit breaks ties honestly.
+1. Make rally participation a scored objective, not just a boolean floor — within the
+   published criteria only. Every pass-path signal a team receives must be its OWN lane
+   curve (already blind-safe, as the kit ships it) measured against the floors already
+   public in GENERALIZATION.md. Nothing derived from organizer tape calibration, the
+   sealed windows, or other teams' lanes may ever cross into participant feedback.
+   V57: score capture continuously in the ranker so partial credit breaks ties honestly.
 2. Reconsider what the ensemble clause means. min_families=3 has never formed (V54 0/12,
    V56 1/3). Either give the ensemble lane its own reachable qualification (correlation-
    based leg selection) or state plainly that "composite" is an organizer hypothesis, not
    a team-achievable deliverable.
 3. Sealed windows are structurally exhausted (V56 opened knowing both were double-burned
-   from V54's reveal). V57 should minimize further one-shot burns: shorter sealed phase,
-   earlier and WIDER paper admission — stand up paper desks for the top-3 IS books (not
-   only gate-passers) so forward evidence accrues on multiple families simultaneously.
-   Forward paper is the certification tier; V56's 24h of desk runtime already extended
-   the honest sample past any window we could seal.
+   from V54's reveal) — but the answer is NOT to shrink, skip, or shortcut them. Standing
+   law (Roberto, 2026-12-17): do not touch the data windows; the classification ladder
+   stays whole — IS gates → holdout → catchup → paper only for books that cleared the
+   sealed phases. Teams remain blind throughout: no organizer feedback to a team may
+   carry anything derived from sealed-window data, and no export carries organizer
+   material. New windows for V57 must come only from future data appended additively to
+   the shared generation lineage — never re-opened, never tuned around what V54/V56
+   revealed. Paper desks run on live-forward hours regardless of how far a book got;
+   selection stays inside the frozen ladder.
 4. Keep as-is: blind starts, exposures ledger, frozen-criteria law, honest route failures,
    staged kit/runtime/release chain, deep-dive-before-reveal, one-thread determinism.
 
