@@ -8,7 +8,17 @@ ships in a kit and never reaches a participant lane.
 
 1. Real Binance data; teams start blind; no data leakage ever.
 2. Sealed windows (holdout, catchup) are opened once, by explicit user authorization, and are
-   then burned. Never shorten, skip, retune, or re-open them. Nothing window-derived or
+   then burned. Never shorten, skip, retune, or re-open them.
+   ORGANIZER DECISION 2026-12-17: this lineage reuses ONE fixed data division across editions
+   (training 2021-10-04->2024-07-08, development 2024-07-15->2025-06-30, holdout
+   2025-07-21->2026-07-20, catchup 2026-07-27->2026-11-24 on generation 3766c1c6...), declared by
+   `calendar.reuse_disclosure` in the design. "Burned" then means: the same edition may never
+   re-open its own seal, and no report may claim unseen confirmation over organizer-known tape
+   (evidence class is code-capped at retrospective_screening when a disclosure is present).
+   The inviolable core the user protects is PARTICIPANT BLINDNESS: sealed-phase bars and every
+   prior edition's grades/lanes must never reach a V58 lane (kit audit, emission guards, mount
+   isolation, registry snapshot). Each edition opens holdout then catchup once, in order, blind
+   books only. Nothing window-derived or
    organizer-side reaches a participant: own-lane curves against published criteria only.
 3. Classification ladder stays complete: IS -> holdout -> catchup -> paper. No direct-to-paper
    route exists in this codebase and none may be added.

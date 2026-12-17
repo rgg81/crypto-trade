@@ -156,3 +156,16 @@ lowercase edition prose inside .py too ("v56 holdout" — without the v30 variab
 guards widened to team id shapes (case/space/3-digit) and organizer filesystem paths. The edition
 preflight `check_edition_v58.py` was itself red (asserted the old min_families=3) — corrected to
 the V58 law (2) and executed to GREEN. Suite: 121 passed; kit re-audited clean.
+
+## Organizer decision 2026-12-17 — fixed cross-edition division
+
+User directive: keep the SAME data division as previous editions ("don't change it"); the law is
+"don't cheat or leak data — let the teams build their strategies without knowing the future data".
+Implementation: `calendar.reuse_disclosure` (policy fixed_cross_edition_benchmark) in design.json;
+`sealed_window_authority` honours it (undisclosed reuse of registry windows still refuses, and a
+canary over a registry generation still raises); `validate_design` refuses any evidence class
+above retrospective_screening under a disclosure; the reveal tool evaluates authority against the
+release's registry snapshot so forward observation between seal and reveal cannot void a legal
+seal. Suite: 124 passed; check-edition-v58 GREEN. Field meaning: V58 books are graded blind on the
+known-hard 2025-26 tape (same ruler as V55/V56/V57 — results are edition-comparable), never as
+"unseen confirmation".

@@ -721,3 +721,36 @@ def test_audit_edition_prose_pattern_hits_py_without_var_false_positive():
     assert audit.EDITION_PROSE.search("# the v56 holdout revealed nothing")
     assert not audit.EDITION_PROSE.search("v30 = std(tail)")
     assert not audit.EDITION_PROSE.search("v58 field rules")
+
+
+# ----------------------------------------------------- fixed-benchmark reuse (organizer law 2026-12-17)
+def _reuse_design():
+    import json
+    from pathlib import Path
+    return json.loads((Path(__file__).parents[3] / "tournament/top40-v58/design.json").read_text())
+
+
+def test_disclosed_fixed_benchmark_passes_authority():
+    from crypto_trade.tournament.v58.design import sealed_window_authority, validate_design
+    d = _reuse_design()
+    validate_design(d)
+    assert sealed_window_authority(d) == []
+
+
+def test_undisclosed_same_windows_still_refused():
+    from crypto_trade.tournament.v58.design import sealed_window_authority
+    d = _reuse_design()
+    d["calendar"].pop("reuse_disclosure")
+    assert len(sealed_window_authority(d)) == 2  # holdout + catchup burned by V56 lineage
+
+
+def test_reuse_disclosure_shape_and_class_caps():
+    from crypto_trade.tournament.v58.design import validate_design
+    d = _reuse_design()
+    d["calendar"]["reuse_disclosure"]["policy"] = "whatever"
+    with pytest.raises(Exception, match="fixed_cross_edition_benchmark"):
+        validate_design(d)
+    d = _reuse_design()
+    d["data"]["evidence_class"] = "unseen_confirmation"
+    with pytest.raises(Exception, match="retrospective_screening"):
+        validate_design(d)

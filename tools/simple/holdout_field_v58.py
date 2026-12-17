@@ -396,8 +396,8 @@ def main(argv):
         # in the release, not the live registry — between seal and reveal the organizer
         # legitimately observes forward data (paper desks), and a live re-check would reject the
         # edition's own sealed windows. Live-registry freshness is enforced once, at seal time.
-        from crypto_trade.tournament.v58.design import sealed_window_freshness
-        offenders = sealed_window_freshness(
+        from crypto_trade.tournament.v58.design import sealed_window_authority
+        offenders = sealed_window_authority(
             design, registry_path=Path(args.release) / "registry-snapshot.json")
         if offenders:
             raise SystemExit("SEALED WINDOW AUTHORITY VIOLATED — the registry state that "

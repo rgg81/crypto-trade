@@ -528,6 +528,16 @@ def sealed_window_authority(design, registry_path=None):
                 f"data ({str(gen)[:12]} appears in the burned/observed registry)"
             )
         return []
+    disclosure = (design.get("calendar") or {}).get("reuse_disclosure")
+    if isinstance(disclosure, dict) and disclosure.get("policy") == "fixed_cross_edition_benchmark":
+        # Organizer-declared fixed benchmark (user law 2026-12-17): same division as V55-V57;
+        # participant blindness is what the law protects, and validate_design caps the evidence
+        # class at retrospective_screening. Registry entries stay burned — they are the ledger of
+        # what the organizer already knows, not a bar on re-grading new blind books on it.
+        if ((design.get("data") or {}).get("evidence_class") or "") != "retrospective_screening":
+            raise ValueError("fixed_cross_edition_benchmark reuse requires evidence_class "
+                             "retrospective_screening")
+        return []
     return sealed_window_freshness(design, registry_path=registry_path)
 
 
@@ -632,6 +642,7 @@ def validate_design(value, *, require_frozen=False):
     _validate_generalization(value["generalization"], frozen=frozen)
     calendar = value["calendar"]
     if calendar is not None:
+        _disc = calendar.pop("reuse_disclosure", None)  # validated right after the exact-keys check
         _keys(
             calendar,
             {
@@ -644,6 +655,26 @@ def validate_design(value, *, require_frozen=False):
             },
             "calendar",
         )
+        # Organizer law (2026-12-17): this lineage reuses ONE fixed data division across editions.
+        # Integrity is participant blindness — the division's sealed phases must never appear in
+        # any lane's visible data. The disclosure records that prior-edition outcomes are
+        # organizer-known, which CAPS the evidence class at retrospective_screening; the hard
+        # machine-enforced requirement stays: no future/sealed bars in participant surfaces.
+        disc = _disc
+        if disc is not None:
+            calendar["reuse_disclosure"] = _disc
+            _keys(disc, {"policy", "since_edition", "organizer_note"}, "calendar.reuse_disclosure")
+            if disc["policy"] != "fixed_cross_edition_benchmark":
+                raise ValueError("calendar.reuse_disclosure.policy must be fixed_cross_edition_benchmark")
+            for _k in ("since_edition", "organizer_note"):
+                if not isinstance(disc[_k], str) or not disc[_k].strip():
+                    raise ValueError(f"calendar.reuse_disclosure.{_k} must be a non-empty string")
+            if not isinstance(value.get("data"), dict) or \
+                    value["data"].get("evidence_class") != "retrospective_screening":
+                raise ValueError(
+                    "reused benchmark windows cannot carry unseen-confirmation evidence: a design "
+                    "with calendar.reuse_disclosure must declare evidence_class "
+                    "retrospective_screening")
         _integer(calendar["label_horizon_days"], "label horizon")
         _integer(calendar["maturity_gap_days"], "maturity gap", minimum=0)
         if calendar["maturity_gap_days"] < calendar["label_horizon_days"]:
