@@ -678,6 +678,7 @@ def main(argv):
                             window=(start, end),
                         )
                         from crypto_trade.tournament.v58.qualification import organizer_tools_digest
+                        from crypto_trade.tournament.v9.artifacts import digest as _digest
                         art_path.write_text(json.dumps(
                             dict(
                                 rally_curves=rally_curves,
