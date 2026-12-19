@@ -1,0 +1,476 @@
+"""Tests specifically covering all 8 V61 architectural upgrades from the V36 post-mortem."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from crypto_trade.tournament.v61 import (
+    design as D,
+    ensemble,
+    generalization,
+    regimes,
+    sdk_risk_v61,
+    signal_test,
+    templates,
+    walkforward,
+)
+from crypto_trade.tournament.v9.policy import BookLimits
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def _equity_from_returns(rets, start="2024-01-01"):
+    idx = pd.date_range(start, periods=len(rets) + 1, freq="D", tz="UTC")
+    return pd.Series(np.cumprod(1.0 + np.asarray(rets, dtype=float)), index=idx[1:])
+
+
+# 1. Fixed regime classifier: net +60% bull quarter with -27% intra-quarter dip MUST be 'rally', not 'crash'
+def test_v61_regime_classifier_does_not_mislabel_bull_quarter_as_crash():
+    # 91d quarter: surges +80%, dips -27%, recovers to +60% net
+    r_rally = [0.02] * 30 + [-0.015] * 21 + [0.012] * 40
+    # 91d quarter: sustained bear -35%
+    r_crash = [-0.0047] * 91
+    # 91d quarter: sideways -4% with modest dip
+    r_chop = [0.004] * 30 + [-0.006] * 30 + [0.0005] * 31
+    basket = _equity_from_returns(r_rally + r_crash + r_chop)
+    windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
+    assert [w.regime for w in windows] == ["rally", "crash", "chop"]
+
+
+# 2. Vol-scaled rally participation: an 8%-vol book earning +4% in a +60% 75%-vol rally PASSES
+def test_v61_vol_scaled_rally_capture_is_feasible_for_low_vol_books():
+    rng = np.random.default_rng(49)
+    # 91-day +60% rally at ~75% annualized vol
+    basket_r = rng.normal(0.0055, 0.039, 91)
+    # 8%-vol book earning +4% over the same rally (raw capture ~6.7%, vol-scaled capture ~60%)
+    book_r = 0.08 * basket_r + 0.0001
+    basket = _equity_from_returns(basket_r)
+    book = _equity_from_returns(book_r)
+    windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
+    assert windows[0].regime == "rally"
+    budget = regimes.RiskBudget(rally_vol_capture_fraction=0.25, rally_min_return=0.0)
+    verdicts = regimes.regime_gates(book, basket, windows, budget)
+    assert verdicts[0]["passed"]
+    assert verdicts[0]["vol_scaled_capture"] >= 0.25
+
+
+# 3. Anti-over-leverage walk-forward feedback never pushes high-DD or high-|net|/gross books to add beta
+def test_v61_walkforward_hint_brakes_instead_of_chasing_beta_when_risk_tight():
+    rng = np.random.default_rng(7)
+    basket_r = rng.normal(0.006, 0.035, 91)
+    book_r = rng.normal(-0.0005, 0.008, 91)  # negative in rally
+    basket = _equity_from_returns(basket_r)
+    book = _equity_from_returns(book_r)
+    windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
+    fb = walkforward.walk_forward_feedback(
+        book, basket, windows, regimes.RiskBudget(), visible_end=basket.index[-1],
+        net_exposure=0.40, declared_net_ratio=0.46,
+    )
+    assert "RISK BRAKE PRIORITY" in fb["repair_hint"]
+    assert "Do NOT add directional beta" in fb["repair_hint"]
+
+
+# 4. Two-layer risk SDK: drawdown_risk_scale, dual_window_vol, enforce_exposure_limits
+def test_v61_two_layer_risk_sdk_helpers():
+    a0 = type("A", (), {"equity": 97000.0, "high_water": 100000.0, "halted": False})()
+    a1 = type("A", (), {"equity": 93500.0, "high_water": 100000.0, "halted": False})()
+    a2 = type("A", (), {"equity": 89000.0, "high_water": 100000.0, "halted": False})()
+    assert sdk_risk_v61.drawdown_risk_scale(a0, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(1.0)
+    assert sdk_risk_v61.drawdown_risk_scale(a1, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(0.60)
+    assert sdk_risk_v61.drawdown_risk_scale(a2, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(0.20)
+
+    # enforce_exposure_limits trims heavy long side to satisfy BOTH |net| <= 0.45 and |net|/gross <= 0.48
+    syms = [f"S{i:02d}" for i in range(20)]
+    raw = pd.Series([0.04] * 16 + [-0.01] * 4, index=syms)  # gross=0.68, net=+0.60, ratio=0.88!
+    proj = sdk_risk_v61.enforce_exposure_limits(raw, BookLimits(min_stop=0.03, max_stop=0.18))
+    gross = float(proj.abs().sum())
+    net = abs(float(proj.sum()))
+    assert net <= 0.45 + 1e-6
+    assert net / gross <= 0.48 + 1e-6
+
+
+# 5. Split net_exposure (|sum(w)|) and net_to_gross_ratio (|sum(w)|/sum(|w|)) gates
+def test_v61_split_net_and_net_ratio_gates():
+    base_report = dict(
+        maximum_hourly_drawdown=0.06,
+        worst_day_return=-0.02,
+        active_hour_fraction=0.95,
+        decisions=50,
+        invalid_decisions=0,
+        halted=False,
+        ruined=False,
+        annualized_one_way_turnover=12.0,
+        annualized_fill_cost_fraction=0.01,
+        maximum_symbol_gross_share=0.15,
+        mean_effective_breadth=18.0,
+        maximum_absolute_net_exposure=0.35,  # passes <= 0.45
+        maximum_declared_net_exposure=0.75,  # fails <= 0.50 net_to_gross_ratio!
+        market_beta=0.05,
+        maximum_underwater_hours=500,
+        net_sharpe=1.2,
+        uncertainty=None,
+    )
+    thresholds = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())["evaluation"]["thresholds"]
+    verdict = generalization.numerical_gates(base_report, thresholds, require_inference=False, require_point=False)
+    assert verdict["checks"]["net_exposure"] is True
+    assert verdict["checks"]["net_to_gross_ratio"] is False
+    assert "net_to_gross_ratio" in verdict["failures"]
+
+
+# 6. Powered 24-block beta-neutralized signal test + down-regime floor + passive-beta rejection
+def test_v61_vol_matched_signal_test_certifies_low_vol_alpha_and_blocks_bull_only():
+    rng = np.random.default_rng(49)
+    # 720 days (~2y, matching V61 eval scope) alternating 60-day bull & bear blocks at 75% annualized vol
+    idx = pd.date_range("2024-01-01", periods=720, freq="D", tz="UTC")
+    blocks = []
+    for i in range(12):
+        mu = 0.005 if i % 2 == 0 else -0.005
+        blocks.append(rng.normal(mu, 0.039, 60))
+    basket = pd.Series(np.concatenate(blocks), index=idx)
+
+    # True all-weather 8%-vol strategy: steady +20%/yr alpha independent of basket direction
+    all_weather = pd.Series(rng.normal(0.00055, 0.0042, 720), index=idx)
+    res_good = signal_test.pooled_signal_test(
+        all_weather, basket, groups=24, field_denominator=12, vol_matched=True, require_down_regime_nonnegative=True
+    )
+    assert res_good["verdict"] == "certified"
+    assert res_good["down_regime_mean_excess"] >= 0.0
+    assert abs(res_good["beta"]) < 0.05
+
+    # Passive long-only OR short-only buy-and-hold at 8% vol MUST NOT certify (alpha == 0 identically)
+    for scale in (0.11, -0.11, 1.0):
+        res_passive = signal_test.pooled_signal_test(
+            basket * scale, basket, groups=24, field_denominator=12, vol_matched=True, require_down_regime_nonnegative=True
+        )
+        assert res_passive["verdict"] != "certified"
+
+    # Bull-only strategy: strong in up blocks, negative in down blocks -> must NOT certify
+    bull_only_vals = []
+    for i in range(12):
+        mu = 0.0020 if i % 2 == 0 else -0.0008
+        bull_only_vals.append(rng.normal(mu, 0.0030, 60))
+    bull_only = pd.Series(np.concatenate(bull_only_vals), index=idx)
+    res_bull = signal_test.pooled_signal_test(
+        bull_only, basket, groups=24, field_denominator=12, vol_matched=True, require_down_regime_nonnegative=True
+    )
+    assert res_bull["verdict"] != "certified"
+
+
+# 7. Zero-hindsight blind Stage-2 multi-family ensemble selection
+def test_v61_blind_stage2_ensemble_selects_uncorrelated_certified_families_only():
+    rng = np.random.default_rng(49)
+    idx = pd.date_range("2022-07-11", periods=1000, freq="D", tz="UTC")
+    s1 = pd.Series(rng.normal(0.0005, 0.004, 1000), index=idx)
+    s2 = pd.Series(rng.normal(0.0004, 0.004, 1000), index=idx)
+    s3 = pd.Series(rng.normal(0.0004, 0.004, 1000), index=idx)
+    s4_corr = s1 * 0.95 + pd.Series(rng.normal(0.0, 0.0005, 1000), index=idx)  # highly correlated with s1!
+    s5_dup = pd.Series(rng.normal(0.0003, 0.004, 1000), index=idx)
+
+    candidates = [
+        dict(team="team-01", round=1, family="trend", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.5),
+        dict(team="team-02", round=2, family="neutral_relative_value", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.4),
+        dict(team="team-03", round=1, family="carry", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.3),
+        dict(team="team-04", round=1, family="regime_gated_mean_reversion", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.2),
+        dict(team="team-06", round=1, family="trend", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.1),
+        dict(team="team-05", round=1, family="convex_vol_breakout", is_passed=True, ablation_certified=True, stresses_passed=False, is_rank_score=2.0),  # failed stresses!
+    ]
+    is_returns = {
+        "team-01": s1,
+        "team-02": s2,
+        "team-03": s3,
+        "team-04": s4_corr,
+        "team-06": s5_dup,
+        "team-05": s2,
+    }
+    design = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    # This test pins the 3-family formation path regardless of the draft's min_families.
+    design["generalization"]["stage2_ensemble"]["min_families"] = 3
+    sel = ensemble.select_blind_ensemble_legs(candidates, is_returns, design)
+    assert sel["qualified"] is True
+    assert sel["formation"] == "blind_stage2"
+    chosen_teams = [r["team"] for r in sel["selected"]]
+    assert chosen_teams == ["team-01", "team-02", "team-03"]
+    assert all(abs(sel["weights"][t] - 1.0 / 3.0) < 1e-9 for t in chosen_teams)
+    rejected_map = {r["team"]: r["reasons"] for r in sel["rejected"]}
+    assert "stresses_not_passed" in rejected_map["team-05"]
+    assert any("family_already_represented" in r for r in rejected_map["team-06"])
+    assert any("is_corr_with_team-01" in r for r in rejected_map["team-04"])
+
+
+# 8. V61 design.json itself validates cleanly and carries all 5 redesigned families
+def test_v61_design_json_validates_and_is_clean_draft():
+    raw = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    validated = D.validate_design(raw, require_frozen=(raw.get("state") == "frozen"))
+    assert validated["edition"] == "top40-v61"
+    assert validated["state"] in ("draft", "frozen")
+    if validated["state"] == "frozen":
+        assert isinstance(validated["calibration"], str) and len(validated["calibration"]) == 64
+    assert tuple(validated["generalization"]["families"]) == templates.FAMILY_NAMES
+
+
+# 9. All-Auto 12-team roster (alibaba token-plan `auto` / max, Hermes transport) covers all 5 families
+def test_v61_all_auto_roster_covers_every_family():
+    from collections import Counter
+
+    from crypto_trade.tournament.v61 import models as M, policy as P
+
+    raw = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    validated = D.validate_design(raw, require_frozen=False)
+    assignments = validated["roster"]["assignments"]
+    assert len(assignments) == 12
+    # Organizer token-economy directive: all twelve teams run token-plan `auto`; every id must
+    # resolve in the family registry.
+    assert Counter(a["model"] for a in assignments) == Counter({"auto": 12})
+    for a in assignments:
+        assert a["provider"] == "alibaba"
+        assert a["transport"] == "hermes"
+        assert a["reasoning_effort"] == "max"
+        assert M.for_model(a["model"]).model == a["model"]
+    assert M.for_model("auto").key == "auto"
+    assert P.engine_policy(validated, team="team-01").agents.model == "auto"
+    assert P.engine_policy(validated, team="team-12").agents.researcher_effort == "max"
+
+    fam_map = templates.assign_families([a["team"] for a in assignments])
+    for fam in templates.FAMILY_NAMES:
+        teams_in_fam = [a["team"] for a in assignments if fam_map[a["team"]] == fam]
+        assert len(teams_in_fam) >= 2, f"{fam} has fewer than 2 teams"
+
+
+# 10. t61sdk causal risk & crisis helpers pass static source_review with 0 findings and behave causally
+def test_v61_sdk_risk_and_crisis_helpers_pass_source_review():
+    from crypto_trade.tournament.v9 import source_review as SR
+    from crypto_trade.tournament.v61 import sdk_risk_v61 as R
+
+    src = (
+        "from t61sdk import (\n"
+        "    Book, Position, crash_de_risk_scale, drawdown_risk_scale,\n"
+        "    dual_window_vol, enforce_exposure_limits, factor_health_scale,\n"
+        ")\n"
+        "def build_strategy(cfg):\n"
+        "    class S:\n"
+        "        def decide(self, ctx):\n"
+        "            _ = drawdown_risk_scale(ctx.account)\n"
+        "            _ = factor_health_scale([0.01, -0.02, -0.01, -0.02])\n"
+        "            _ = crash_de_risk_scale(ctx.bars('close', hours=720))\n"
+        "            return Book(())\n"
+        "    return S()\n"
+    )
+    findings = SR.review(src, asset_names=(), sdk_package="t61sdk")
+    assert findings == []
+
+    # Causal behavior checks
+    assert R.factor_health_scale([0.02, 0.03, 0.02, 0.03, 0.02, 0.02]) > 0.90
+    assert R.factor_health_scale([-0.02, -0.03, -0.02, -0.03, -0.02, -0.02], floor=0.30) < 0.40
+    idx = pd.date_range("2023-01-01", periods=720, freq="1h", tz="UTC")
+    calm = pd.Series(100.0 * np.exp(np.linspace(0.0, 0.05, 720)), index=idx)
+    crash = calm.copy()
+    crash.iloc[-168:] *= np.exp(np.linspace(0.0, -0.25, 168))
+    assert R.crash_de_risk_scale(calm) >= 0.95
+    assert R.crash_de_risk_scale(crash, min_scale=0.35) <= 0.45
+
+
+# 11. Combinatorial Stage-2 selector overcomes correlated anchor & accepts basket_signal_certified
+def test_v61_combinatorial_stage2_overcomes_correlated_anchor():
+    rng = np.random.default_rng(52)
+    idx = pd.date_range("2022-07-11", periods=1000, freq="D", tz="UTC")
+    base = pd.Series(rng.normal(0.0004, 0.004, 1000), index=idx)
+    f1 = pd.Series(rng.normal(0.0004, 0.004, 1000), index=idx)
+    f2 = pd.Series(rng.normal(0.0004, 0.004, 1000), index=idx)
+    f3 = pd.Series(rng.normal(0.0004, 0.004, 1000), index=idx)
+    anchor = (f1 + f2 + f3) / 1.5 + base * 0.25
+
+    candidates = [
+        dict(team="team-07", round=3, family="neutral_relative_value", is_passed=True, ablation_certified=True, basket_signal_certified=True, stresses_passed=True, is_rank_score=3.0),
+        # team-12 certified via basket_signal_certified (not strict ablation CI) — V61 must qualify it!
+        dict(team="team-12", round=3, family="neutral_relative_value", is_passed=True, ablation_certified=False, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.4),
+        dict(team="team-01", round=3, family="trend", is_passed=True, ablation_certified=True, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.5),
+        dict(team="team-03", round=3, family="carry", is_passed=True, ablation_certified=False, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.2),
+    ]
+    is_returns = {"team-07": anchor, "team-12": f1, "team-01": f2, "team-03": f3}
+    design = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    # Pins the 3-family combinatorial path explicitly (draft design may carry a lower floor).
+    design["generalization"]["stage2_ensemble"]["min_families"] = 3
+    sel = ensemble.select_blind_ensemble_legs(candidates, is_returns, design)
+    assert sel["qualified"] is True
+    assert sel["formation"] == "blind_stage2"
+    assert set(r["team"] for r in sel["selected"]) == {"team-12", "team-01", "team-03"}
+
+
+# 12. Pre-holdout is_robustness_score penalizes synthetic crisis fragility
+def test_v61_is_robustness_score_penalizes_crisis_fragility():
+    import sys
+    sys.path.insert(0, str(ROOT / "tools/simple"))
+    from deep_dive_v61 import is_robustness_score
+
+    rep = {
+        "scenarios": {
+            "cost-2.0": {
+                "full_path": {"net_sharpe": 1.8, "maximum_hourly_drawdown": 0.05},
+                "phases": {"development": {"net_sharpe": 1.6}},
+                "folds": {"fold-1": {"net_sharpe": 1.2}, "fold-2": {"net_sharpe": 1.4}, "fold-3": {"net_sharpe": 1.3}},
+            }
+        }
+    }
+    healthy_meta = {
+        "synthetic_crises": {
+            "crisis_summary": {"failed": 0, "max_crisis_dd": 0.06},
+            "crises": {
+                "synth_prolonged_bear": {"sharpe": 0.8},
+                "synth_whipsaw_v_reversal": {"sharpe": 0.4},
+                "synth_mirrored_bear_tape": {"sharpe": 0.5},
+                "synth_flash_crash_cascade": {"sharpe": 0.2},
+            },
+        }
+    }
+    fragile_meta = {
+        "synthetic_crises": {
+            "crisis_summary": {"failed": 2, "max_crisis_dd": 0.18},
+            "crises": {
+                "synth_prolonged_bear": {"sharpe": -2.0},
+                "synth_whipsaw_v_reversal": {"sharpe": -1.5},
+                "synth_mirrored_bear_tape": {"sharpe": -1.8},
+                "synth_flash_crash_cascade": {"sharpe": -2.2},
+            },
+        }
+    }
+    s_ok = is_robustness_score(rep, healthy_meta)
+    s_bad = is_robustness_score(rep, fragile_meta)
+    assert s_ok > s_bad + 2.0
+
+
+# 13. stress_lab.py is exported cleanly in kit-v61 with zero organizer leakage
+def test_v61_kit_exports_clean_stress_lab(tmp_path, monkeypatch):
+    from crypto_trade.tournament.v61 import export as E
+
+    monkeypatch.setattr(E, "require_runtime", lambda: None)
+    d = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    kit_dir = tmp_path / "kit-v61"
+    kit_id = E.export_kit(kit_dir, design=d, synthetic=True)
+    assert E.verify_kit(kit_dir, design=d) == kit_id
+    lab = kit_dir / "stress_lab.py"
+    assert lab.is_file()
+    txt = lab.read_text()
+    assert "crypto_trade" not in txt
+    assert "synth_prolonged_bear" in txt
+    assert "synth_flash_crash_cascade" in txt
+    assert "synth_whipsaw_v_reversal" in txt
+    assert "synth_single_name_implosion" in txt
+    assert "synth_multi_name_cascade" in txt
+
+
+# 14. V61 coin-crash scenario builders: victim destruction, untradeable windows, funding hostility,
+#     untouched bystanders, and bit-exact determinism — on a self-contained synthetic tape.
+def _tiny_tape():
+    import sys
+    import types
+
+    if "t14data" not in sys.modules:
+        stub_data = types.ModuleType("t14data")
+        stub_data.BAR_FIELDS = (
+            "open", "high", "low", "close", "volume",
+            "quote_volume", "taker_buy_volume", "taker_buy_quote_volume",
+        )
+        stub_data.TrainingData = object
+        sys.modules["t14data"] = stub_data
+    if "t61sdk" not in sys.modules:
+        stub_sdk = types.ModuleType("t61sdk")
+
+        # V61 stress_lab builds its replay limits object at module import; the stub must be
+        # constructible for import-only tests (the tape builders never validate a book).
+        class _Any:
+            def __init__(self, *a, **k):
+                self.__dict__.update(k)
+
+        for name in ("Book", "BookLimits", "Member", "make_valid", "stop_from_vol"):
+            setattr(stub_sdk, name, _Any)
+        setattr(stub_sdk, "validate_book", lambda *a, **k: [])
+        sys.modules["t61sdk"] = stub_sdk
+    import pandas as pd
+
+    from crypto_trade.tournament.v61 import stress_lab as SL
+
+    hours = pd.date_range("2021-10-04", "2024-07-07 23:00:00", freq="h", tz="UTC")
+    symbols = tuple(f"SYM{i:02d}USDT" for i in range(12))
+    H, S = len(hours), len(symbols)
+    arrays = {
+        "open": np.full((H, S), 100.0),
+        "high": np.full((H, S), 101.0),
+        "low": np.full((H, S), 99.0),
+        "close": np.full((H, S), 100.0),
+        "volume": np.full((H, S), 1_000.0),
+        "quote_volume": np.full((H, S), 100_000.0),
+        "taker_buy_volume": np.full((H, S), 500.0),
+        "taker_buy_quote_volume": np.full((H, S), 50_000.0),
+    }
+    start = pd.Timestamp("2024-01-08T00:00:00Z")
+    funding = pd.DataFrame(
+        {
+            "funding_time": list(pd.date_range(start, hours[-1], freq="8h")),
+            "symbol": "SYM00USDT",
+            "rate": 0.0001,
+        }
+    )
+    funding = pd.concat(
+        [funding.assign(symbol=s) for s in symbols], ignore_index=True
+    )
+    membership = pd.DataFrame(
+        {
+            "week": [start] * len(symbols),
+            "symbol": list(symbols),
+            "rank": list(range(1, len(symbols) + 1)),
+            "median_quote_volume": [1e6] * len(symbols),
+        }
+    )
+    notices = pd.DataFrame(columns=["announced_at", "symbol", "kind"])
+    return SL._MarketTape(hours, symbols, arrays, funding, membership, notices)
+
+
+def test_v61_single_name_implosion_builder():
+    base = _tiny_tape()
+    SL = __import__("crypto_trade.tournament.v61.stress_lab", fromlist=["x"])
+    tape, s0, s1, _opts = SL.build_synthetic_scenario(base, "synth_single_name_implosion")
+    c = tape.arrays["close"]
+    i0 = int(tape.hours.searchsorted(s0))
+    i1 = int(tape.hours.searchsorted(s1))
+    col = base.sym_to_col["SYM07USDT"]  # rank-8 member = victim
+    bystander = base.sym_to_col["SYM00USDT"]
+    victim_end = float(c[i1 - 1, col])
+    assert abs(victim_end - 100.0 * 0.92 * 0.15) < 1e-6
+    assert abs(float(c[i1 - 1, bystander]) - 100.0) < 1e-9
+    assert float(tape.arrays["volume"][i1 - 1, col]) < 100.0
+    assert float(tape.arrays["volume"][i1 - 1, bystander]) == 1000.0
+    # funding turns hostile (+50 bps/8h) for the victim in the crash window
+    fr = tape.funding_matrix[i0:i1, col]
+    assert float(np.max(fr)) >= 0.0005
+    assert float(np.max(tape.funding_matrix[i0:i1, bystander])) == pytest.approx(0.0001)
+
+
+def test_v61_multi_name_cascade_builder():
+    base = _tiny_tape()
+    SL = __import__("crypto_trade.tournament.v61.stress_lab", fromlist=["x"])
+    tape, s0, s1, _opts = SL.build_synthetic_scenario(base, "synth_multi_name_cascade")
+    c = tape.arrays["close"]
+    i0 = int(tape.hours.searchsorted(s0))
+    i1 = int(tape.hours.searchsorted(s1))
+    victims = [base.sym_to_col[s] for s in ("SYM03USDT", "SYM07USDT", "SYM11USDT")]
+    for col in victims:
+        seg = c[i0:i1, col]
+        nan_frac = float(np.mean(np.isnan(seg)))
+        assert 0.01 < nan_frac < 0.20, "one-week untradeable outage expected per victim"
+        finite = seg[np.isfinite(seg)]
+        assert float(finite[-1]) <= 10.0 + 1e-6, "victim must end at or below -90% incl. contagion"
+    bystander = base.sym_to_col["SYM00USDT"]
+    # three contagion legs of -15% each land on the untouched basket
+    assert float(c[i1 - 1, bystander]) == pytest.approx(100.0 * 0.85**3 * 0.85**0, rel=1e-6) or \
+        float(c[i1 - 1, bystander]) < 100.0 * 0.62
+    # determinism: identical arrays on rebuild
+    tape2 = SL.build_synthetic_scenario(base, "synth_multi_name_cascade")[0]
+    assert np.array_equal(
+        np.nan_to_num(tape.arrays["close"], nan=-7.0),
+        np.nan_to_num(tape2.arrays["close"], nan=-7.0),
+    )

@@ -1,0 +1,331 @@
+"""V61 mechanism tests: regime scorecard gates, block sign test, all-auto roster design
+invariants, stress-lab severity ladder + draws, and the median-of-blocks deep-dive ranker.
+
+All tests are fast and self-contained (no data mount, no kit directory, no engine replay).
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from crypto_trade.tournament.v61 import design as D, generalization
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from test_v61_upgrades import _tiny_tape  # shared synthetic tape fixture (stubbed kit modules)
+
+
+# ---------------------------------------------------------------- block sign reliability
+
+def _daily(start, days, value):
+    idx = pd.date_range(start, periods=days, freq="D", tz="UTC")
+    return pd.Series([value] * days, index=idx)
+
+
+def test_block_sign_pass_majority_and_drops_short_tail():
+    rule = {"block_weeks": 13, "minimum_positive_fraction": 0.6}
+    period = {"start": "2025-07-21T00:00:00Z", "end": "2026-07-21T00:00:00Z"}
+    daily = pd.concat([
+        _daily("2025-07-21", 91, 0.001),
+        _daily("2025-10-20", 91, 0.001),
+        _daily("2026-01-19", 91, -0.001),
+        _daily("2026-04-19", 91, 0.001),
+        _daily("2026-07-19", 2, 0.001),   # trailing stub inside window edge
+    ])
+    out = generalization.block_sign_reliability(daily, period=period, rule=rule)
+    assert out["status"] == "passed"
+    assert out["positive_blocks"] >= out["blocks"] * 0.6
+
+
+def test_block_sign_fails_minority_positive():
+    rule = {"block_weeks": 13, "minimum_positive_fraction": 0.6}
+    period = {"start": "2025-07-21T00:00:00Z", "end": "2026-07-21T00:00:00Z"}
+    daily = pd.concat([
+        _daily("2025-07-21", 91, 0.001),
+        _daily("2025-10-20", 91, -0.001),
+        _daily("2026-01-19", 91, -0.001),
+        _daily("2026-04-19", 91, -0.001),
+    ])
+    out = generalization.block_sign_reliability(daily, period=period, rule=rule)
+    assert out["status"] == "failed"
+
+
+def test_block_sign_requires_majority_rule():
+    with pytest.raises(ValueError):
+        generalization.block_sign_reliability(
+            _daily("2025-07-21", 400, 0.001),
+            period={"start": "2025-07-21T00:00:00Z", "end": "2026-07-21T00:00:00Z"},
+            rule={"block_weeks": 13, "minimum_positive_fraction": 0.5},
+        )
+
+
+# ---------------------------------------------------------------- scorecard gate
+
+_STRUCTURAL = {"checks": {"drawdown": True, "worst_day": True}, "failures": [], "status": "passed"}
+_SIGN_PASS = {"status": "passed", "positive_blocks": 4, "blocks": 4,
+              "minimum_positive_fraction": 0.6}
+
+
+def test_scorecard_gate_all_pass_carries_details():
+    card = {"status": "passed", "failures": [], "windows": [{"start": "2025-07-21",
+            "end": "2025-10-20", "regime": "chop", "passed": True}]}
+    out = generalization.scorecard_gate(_STRUCTURAL, card, _SIGN_PASS,
+                                        concentration={"best_block": 2})
+    assert out["status"] == "passed"
+    assert out["model"] == "regime_scorecard"
+    # details ride on PASS too (ranker needs the block table)
+    assert out["scorecard_detail"]["windows"]
+    assert out["sign_detail"]["positive_blocks"] == 4
+    assert out["concentration"] == {"best_block": 2}
+
+
+def test_scorecard_gate_prefixes_card_and_sign_failures():
+    card = {"status": "failed", "failures": ["crash block 2025-10:dd"], "windows": []}
+    sign = {"status": "failed", "positive_blocks": 2, "blocks": 5,
+            "minimum_positive_fraction": 0.6}
+    out = generalization.scorecard_gate(_STRUCTURAL, card, sign)
+    assert out["status"] == "failed"
+    assert "scorecard:crash block 2025-10:dd" in out["failures"]
+    assert any(f.startswith("sign_test:2/5") for f in out["failures"])
+
+
+# ---------------------------------------------------------------- design invariants
+
+def _frozen_design():
+    return json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+
+
+def _cal_dates(cal, name):
+    block = cal[name]
+    if isinstance(block, dict):
+        return str(block["start"])[:10], str(block["end"])[:10]
+    return str(block[0])[:10], str(block[1])[:10]
+
+
+def test_design_frozen_calendar_and_scorecard_gates():
+    validated = D.validate_design(_frozen_design(), require_frozen=False)
+    cal = validated["calendar"]
+    assert _cal_dates(cal, "training") == ("2021-10-04", "2024-07-08")
+    assert _cal_dates(cal, "holdout")[0] == "2025-07-21"
+    assert _cal_dates(cal, "catchup")[1] == "2026-11-24"
+    for name in ("development", "holdout", "catchup"):
+        gate = validated["evaluation"]["phase_gates"][name]
+        assert gate["model"] == "regime_scorecard"
+        assert gate["minimum_net_sharpe"] is None
+        assert gate["require_inference"] is False
+        assert gate["sign_test"]["block_weeks"] == 13
+    th = validated["evaluation"]["thresholds"]
+    assert th["crisis_fold_ids"] == ["fold-1", "fold-2", "fold-3"]
+    assert float(th["crisis_fold_maximum_drawdown"]) <= 0.10
+    assert Counter(a["model"] for a in validated["roster"]["assignments"]) == Counter({"auto": 12})
+
+
+def test_design_scorecard_rejects_absolute_hurdles():
+    raw = _frozen_design()
+    raw["evaluation"]["phase_gates"]["holdout"]["minimum_net_sharpe"] = 0.5
+    with pytest.raises(ValueError, match="forbid absolute Sharpe"):
+        D.validate_design(raw, require_frozen=False)
+
+
+def test_design_scorecard_rejects_ci_inference():
+    raw = _frozen_design()
+    raw["evaluation"]["phase_gates"]["holdout"]["require_inference"] = True
+    with pytest.raises(ValueError, match="forbid absolute Sharpe"):
+        D.validate_design(raw, require_frozen=False)
+
+
+def test_design_crisis_fold_ids_must_exist():
+    raw = _frozen_design()
+    raw["evaluation"]["thresholds"]["crisis_fold_ids"] = ["fold-99"]
+    with pytest.raises(ValueError):
+        D.validate_design(raw, require_frozen=False)
+
+
+def test_design_sign_rule_requires_majority():
+    raw = _frozen_design()
+    raw["evaluation"]["phase_gates"]["development"]["sign_test"][
+        "minimum_positive_fraction"] = 0.5
+    with pytest.raises(ValueError, match="majority-positive"):
+        D.validate_design(raw, require_frozen=False)
+
+
+# ---------------------------------------------------------------- stress lab v2
+
+def test_stress_scenarios_and_classes_are_complete():
+    _tiny_tape()  # registers t14data/t61sdk stubs before the lab import (order-safe with paper)
+    from crypto_trade.tournament.v61 import stress_lab as SL
+
+    assert len(SL.CRISIS_SCENARIOS) == 15  # + P3 synth_deadcat_grind (V61)
+    covered = set().union(*SL.CRISIS_CLASSES.values())
+    assert covered == set(SL.CRISIS_SCENARIOS)
+    assert set(SL.RALLY_SCENARIOS).isdisjoint(SL.CRISIS_SCENARIOS)
+    assert set().union(*SL.RALLY_CLASSES.values()) == set(SL.RALLY_SCENARIOS)
+
+
+def test_stress_severity_ladder_deepens_and_is_deterministic():
+    base = _tiny_tape()
+    from crypto_trade.tournament.v61 import stress_lab as SL
+
+    name = "synth_grinding_altcoin_winter"
+    t1a, s0, s1, _ = SL.build_synthetic_scenario(base, name)
+    t1b = SL.build_synthetic_scenario(base, name)[0]
+    assert np.array_equal(t1a.arrays["close"], t1b.arrays["close"], equal_nan=True)
+
+    def depth(tape):
+        b = base.arrays["close"]
+        s = tape.arrays["close"]
+        m = np.isfinite(b) & np.isfinite(s) & (b > 0) & (s > 0)
+        return float(np.max(np.abs(np.log(s[m] / b[m]))))
+
+    d1 = depth(t1a)
+    d15 = depth(SL.build_synthetic_scenario(base, name, severity=1.5)[0])
+    d20 = depth(SL.build_synthetic_scenario(base, name, severity=2.0)[0])
+    assert d1 < d15 < d20
+
+
+def test_stress_draw_reshuffles_victims_and_onsets():
+    base = _tiny_tape()
+    from crypto_trade.tournament.v61 import stress_lab as SL
+
+    for name in ("synth_single_name_implosion", "synth_grinding_altcoin_winter"):
+        t_none = SL.build_synthetic_scenario(base, name)[0].arrays["close"]
+        differs = any(
+            not np.array_equal(
+                t_none,
+                SL.build_synthetic_scenario(base, name, draw=d)[0].arrays["close"],
+                equal_nan=True,
+            )
+            for d in (1, 2, 3, 7, 13)
+        )
+        assert differs, name
+
+
+def test_stress_unit_severity_reproduces_frozen_tape():
+    base = _tiny_tape()
+    from crypto_trade.tournament.v61 import stress_lab as SL
+
+    a = SL.build_synthetic_scenario(base, "synth_carry_unwind_stagflation")[0]
+    b = SL.build_synthetic_scenario(base, "synth_carry_unwind_stagflation",
+                                    severity=1.0)[0]
+    assert np.array_equal(a.arrays["close"], b.arrays["close"], equal_nan=True)
+
+
+# ---------------------------------------------------------------- deep-dive ranker
+
+def _rank_rep(block_returns, book_vol=0.01):
+    start = pd.Timestamp("2024-07-15", tz="UTC")
+    wins = [
+        {
+            "start": (start + pd.Timedelta(days=91 * i)).isoformat(),
+            "end": (start + pd.Timedelta(days=91 * (i + 1))).isoformat(),
+            "regime": "chop",
+            "book_return": r,
+            "book_vol": book_vol,
+            "passed": True,
+        }
+        for i, r in enumerate(block_returns)
+    ]
+    return {
+        "scenarios": {"cost-2.0": {
+            "full_path": {"net_sharpe": 3.0, "maximum_hourly_drawdown": 0.03},
+            "phases": {"development": {"net_sharpe": 3.0}},
+            "folds": {},
+        }},
+        "phases": {"development": {"gates": {"scorecard_detail": {"windows": wins}}}},
+    }
+
+
+def test_ranker_prefers_flat_blocks_over_spiky():
+    sys.path.insert(0, str(ROOT / "tools/simple"))
+    from deep_dive_v61 import is_robustness_score
+
+    flat = is_robustness_score(_rank_rep([0.006] * 6), None)
+    spiky = is_robustness_score(
+        _rank_rep([0.030, 0.0007, 0.0006, 0.0006, 0.0006, 0.0005]), None
+    )
+    assert flat > spiky + 0.3
+
+
+def test_ranker_penalizes_steep_severity_degradation():
+    sys.path.insert(0, str(ROOT / "tools/simple"))
+    from deep_dive_v61 import is_robustness_score
+
+    rep = _rank_rep([0.006] * 6)
+    meta_base = {"synthetic_crises": {
+        "crisis_summary": {"failed": 0, "max_crisis_dd": 0.05},
+        "crises": {},
+    }}
+    stable = copy.deepcopy(meta_base)
+    stable["synthetic_crises"]["crisis_curves_summary"] = {"mean_slope": -0.2}
+    steep = copy.deepcopy(meta_base)
+    steep["synthetic_crises"]["crisis_curves_summary"] = {"mean_slope": -4.0}
+    s_stable = is_robustness_score(rep, stable)
+    s_steep = is_robustness_score(rep, steep)
+    assert s_stable > s_steep + 1.0
+
+
+def test_ranker_boundary_perturbation_caps_lucky_block_books():
+    sys.path.insert(0, str(ROOT / "tools/simple"))
+    from deep_dive_v61 import is_robustness_score
+
+    rep = {"scenarios": {"cost-2.0": {
+        "full_path": {"net_sharpe": 3.0, "maximum_hourly_drawdown": 0.03},
+        "phases": {"development": {"net_sharpe": 3.0}},
+        "folds": {},
+    }}, "phases": {}}
+    idx = pd.date_range("2024-07-15", periods=91 * 6, freq="D", tz="UTC")
+    rng = np.random.default_rng(5)
+    noise = rng.normal(0.0, 0.0002, size=len(idx))
+    flat_daily = pd.Series(0.0004 + noise, index=idx)
+    # one lucky 13-week burst on an otherwise slowly bleeding book
+    lucky_vals = -0.0001 + noise.copy()
+    lucky_vals[200:291] += 0.0021
+    lucky = pd.Series(lucky_vals, index=idx)
+    s_flat = is_robustness_score(rep, None, flat_daily)
+    s_lucky = is_robustness_score(rep, None, lucky)
+    assert s_flat == pytest.approx(3.0, abs=1e-9)
+    assert s_lucky < 1.0
+
+
+def test_post_beta_refresh_repairs_crisis_fold_resilience():
+    """V54 FIELD INCIDENT (2026-12-15: crisis_fold_resilience was left stale at the pre-beta
+    fold verdict, so it was False for every field book even when corrected folds pass.
+    _refresh_post_beta_checks must recompute it from the corrected gates."""
+    from crypto_trade.tournament.v61.qualification import _refresh_post_beta_checks
+
+    passing_fold = {
+        "maximum_hourly_drawdown": 0.03,
+        "gates": {"status": "passed", "positive": True},
+    }
+    report = {
+        "folds": {f"fold-{i}": dict(passing_fold) for i in (1, 2, 3)},
+        "phases": {},
+        "generalization": {
+            "status": "failed",
+            "checks": {
+                "crisis_fold_resilience": False,
+                "positive_fold_fraction": True,
+                "bear_fold_resilience": True,
+                "complete_account_survived": True,
+            },
+        },
+    }
+    thresholds = {"crisis_fold_ids": ["fold-1", "fold-2", "fold-3"], "crisis_fold_maximum_drawdown": 0.10}
+    _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
+    assert report["generalization"]["checks"]["crisis_fold_resilience"] is True
+    assert report["generalization"]["status"] == "passed"
+
+    # A fold that genuinely busts the crisis DD budget must still fail.
+    report["folds"]["fold-2"]["maximum_hourly_drawdown"] = 0.25
+    _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
+    assert report["generalization"]["checks"]["crisis_fold_resilience"] is False
+    assert report["generalization"]["status"] == "failed"
