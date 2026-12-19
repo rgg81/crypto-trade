@@ -126,9 +126,10 @@ def _repair_hint(
             )
     if "chop" in failing:
         hints.append(
-            f"Chop obligation: in every chop window stay within {b.chop_alpha_tolerance * 100:.0f}pp of the "
-            f"basket return and never lose more than {b.chop_max_loss * 100:.0f}% outright. Reduce "
-            "turnover/2x-cost drag and verify the signal earns its costs without trending tailwinds."
+            f"Chop obligation: in every chop window beat your own beta-matched basket sleeve "
+            f"(beta x basket return) by >= -{b.chop_alpha_tolerance * 100:.0f}pp, and never lose more "
+            f"than {b.chop_max_loss * 100:.0f}% outright. Reduce turnover/2x-cost drag and verify the "
+            "signal earns its costs without trending tailwinds."
         )
     if worst and worst in alphas:
         hints.append(
@@ -188,8 +189,8 @@ def format_feedback(result: dict, budget: regimes.RiskBudget | None = None) -> s
                 lines.append(f"    {stamp}  {'PASS*' if w['passed'] else 'FAIL'}  " + "; ".join(detail))
         if regime == "chop":
             lines.append(
-                f"    (chop law: book return >= basket return - {b.chop_alpha_tolerance * 100:.0f}pp "
-                f"AND >= -{b.chop_max_loss * 100:.0f}% absolute)"
+                f"    (chop law: book return >= window_beta x basket return - "
+                f"{b.chop_alpha_tolerance * 100:.0f}pp AND >= -{b.chop_max_loss * 100:.0f}% absolute)"
             )
     lines.append(f"  next: {result['repair_hint']}")
     return "\n".join(lines)

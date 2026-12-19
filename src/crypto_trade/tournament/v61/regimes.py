@@ -117,6 +117,10 @@ def _window_metrics(book_equity: pd.Series, basket_equity: pd.Series, window: Re
     basket_daily = basket.pct_change().dropna()
     book_vol = float(daily.std(ddof=1) * np.sqrt(365.0)) if len(daily) >= 2 else 0.0
     basket_vol = float(basket_daily.std(ddof=1) * np.sqrt(365.0)) if len(basket_daily) >= 2 else 0.0
+    variance = float(basket_daily.var(ddof=1)) if len(basket_daily) >= 2 else 0.0
+    window_beta = (
+        float(daily.cov(basket_daily) / variance) if variance > 1e-18 and len(daily) >= 2 else 0.0
+    )
     return dict(
         book_return=book_return,
         basket_return=basket_return,
@@ -124,6 +128,7 @@ def _window_metrics(book_equity: pd.Series, basket_equity: pd.Series, window: Re
         worst_day=float(daily.min()) if len(daily) else 0.0,
         book_vol=book_vol,
         basket_vol=basket_vol,
+        window_beta=window_beta,
     )
 
 
@@ -174,7 +179,12 @@ def regime_gates(book_equity: pd.Series, basket_equity: pd.Series, windows: list
             if metrics["book_return"] < -budget.rally_max_loss:
                 failures.append("rally_large_loss")
         else:
-            if metrics["book_return"] < metrics["basket_return"] - budget.chop_alpha_tolerance:
+            # I2, beta-matched: the chop obligation is judged as ALPHA against a market-matched
+            # sleeve (beta_window * basket_return), not against the raw basket. A fixed absolute
+            # margin would re-create the V58 trap in a rising chop: a book capped at beta<=0.5
+            # physically cannot track a +10% basket, and the tape, not the model, would decide.
+            expected = metrics["window_beta"] * metrics["basket_return"]
+            if metrics["book_return"] < expected - budget.chop_alpha_tolerance:
                 failures.append("chop_alpha_miss")
             if metrics["book_return"] < -budget.chop_max_loss:
                 failures.append("chop_large_loss")

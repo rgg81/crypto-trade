@@ -112,6 +112,34 @@ def test_v61_chop_basket_relative_with_absolute_floor():
     assert "chop_large_loss" in v_harsh[0]["failures"] or "chop_alpha_miss" in v_harsh[0]["failures"]
 
 
+# 2d. I2 refinement (post-V58 re-trap fix): the chop obligation is judged as alpha against the
+#     book's OWN beta-matched sleeve (window_beta x basket_return), not a fixed margin below the
+#     raw basket. A raw margin re-creates the V58 trap in a rising chop: a book capped at
+#     beta<=0.5 physically cannot track a +10% chop, so the tape — not the model — would decide.
+def test_v61_chop_alpha_is_beta_matched_not_raw_margin():
+    rng = np.random.default_rng(61)
+    basket_r = rng.normal(0.0011, 0.010, 91)  # ~+10% quarter, chop (below 20% rally bar)
+    basket = _equity_from_returns(basket_r)
+    windows = regimes.classify_regimes(
+        basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20
+    )
+    assert windows[0].regime == "chop"
+    budget = regimes.RiskBudget()
+    # fair beta-0.5 sleeve rider: passes the beta-matched law...
+    fair = _equity_from_returns(0.5 * basket_r)
+    v_fair = regimes.regime_gates(fair, basket, windows, budget)
+    assert v_fair[0]["passed"], v_fair[0]["failures"]
+    # ...but the SAME book would have failed a raw-basket margin, which is exactly the trap removed
+    basket_return = float(basket.iloc[-1] / basket.iloc[0] - 1.0)
+    fair_return = float(fair.iloc[-1] / fair.iloc[0] - 1.0)
+    assert fair_return < basket_return - budget.chop_alpha_tolerance
+    # a book at the same beta but bleeding ~3.6pp vs its own sleeve: alpha miss, floor not breached
+    drag = _equity_from_returns(0.5 * basket_r - 0.0004)
+    v_drag = regimes.regime_gates(drag, basket, windows, budget)
+    assert not v_drag[0]["passed"]
+    assert v_drag[0]["failures"] == ["chop_alpha_miss"]
+
+
 # 3. Anti-over-leverage walk-forward feedback never pushes high-DD or high-|net|/gross books to add beta
 def test_v61_walkforward_hint_brakes_instead_of_chasing_beta_when_risk_tight():
     rng = np.random.default_rng(7)
