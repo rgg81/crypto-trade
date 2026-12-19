@@ -107,7 +107,7 @@ def prepare_stage(
     spec = jail.JailSpec(
         team,
         stage,
-        (18,),
+        (15,),
         policy.host.team_memory_max,
         policy.host.team_cpu_quota,
         binds=(
@@ -148,7 +148,7 @@ def verify_stage(release, spec, number, expected=None):
         type(spec) is not jail.JailSpec
         or spec.team not in ENGINE_POLICY.teams
         or spec.namespace != "t10"
-        or spec.cpus != (18,)
+        or spec.cpus != (15,)
         or spec.stage_root != Path.home() / ".top40v10-stage"
     ):
         raise ValueError("the qualified V10 team jail is required")

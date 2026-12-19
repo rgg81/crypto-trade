@@ -248,14 +248,14 @@ class Official:  # the official evaluator (Task 20)
 @dataclasses.dataclass(frozen=True)
 class Host:  # the machine the tournament runs on (spec §7; preflight and spikes, Task 26)
     host_cpus: tuple[int, ...] = (0, 1, 2, 3, 4, 5)  # the host and the live V5, V6, CUP-50 desks
-    # R-TWO-CPUS (user, 2026-10-04: "use only two cpus"): the organizer runs on CPUs 18 and 19
+    # R-TWO-CPUS (user, 2026-10-04: "use only two cpus"): the organizer runs on CPUs 15 and 19
     # alone, and the organizer and every team jail together use at most organizer_max_cpus CPUs.
-    organizer_cpus: tuple[int, ...] = (18, 19)
+    organizer_cpus: tuple[int, ...] = (15, 19)
     organizer_max_cpus: int = 2
     # R-TEAM-CPUS, decided by the user on 2026-10-04: "We will limit two cpus. Don't need to start
     # more than two teams in parellel" (sic). One CPU set per concurrent team slot
     # (budget.concurrency of them); both share the organizer's two CPUs.
-    team_cpu_sets: tuple[tuple[int, ...], ...] = ((18,), (19,))
+    team_cpu_sets: tuple[tuple[int, ...], ...] = ((15,), (19,))
     min_available_ram_gb: float = 8.0  # launches pause below it (spec §7)
     min_free_disk_gb: float = 50.0
     team_memory_max: str = "12G"  # a team jail's MemoryMax: one 8 GB worker plus the CLI

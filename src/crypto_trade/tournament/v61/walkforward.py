@@ -50,15 +50,28 @@ def walk_forward_feedback(
 
     verdicts = regimes.regime_gates(book_vis, basket_vis, seen, budget)
     summary = regimes.regime_summary(verdicts, budget)
+    # W2 (V61 adversarial): the risk budget is enforced by the phase scorecard too — feedback
+    # that omits it lets a team believe a failing leg is regime-only when net/ratio/footprint
+    # decided it. Render exactly what qualify_regimes checks.
+    risk = regimes.risk_budget_gates(
+        book_vis.pct_change().dropna(),
+        basket_vis.pct_change().dropna(),
+        net_exposure=net_exposure,
+        budget=budget,
+        declared_net_ratio=declared_net_ratio,
+    )
     metrics = regime_scoring.per_regime_metrics(book_vis, basket_vis, seen)
     alphas = regime_scoring.regime_alpha_summary(metrics)
     failing = [regime for regime, row in summary.items() if not row["passed"]]
+    if not risk["passed"]:
+        failing.append("risk")
     worst = min(alphas, key=lambda r: alphas[r]["mean_alpha"]) if alphas else None
     max_dd = regimes._drawdown(book_vis)
     return dict(
         visible_end=cutoff.isoformat(),
         windows_evaluated=len(seen),
         regimes=summary,
+        risk=risk,
         failing_regimes=failing,
         worst_regime=worst,
         regime_alpha=alphas,
@@ -91,17 +104,26 @@ def _repair_hint(
         return "All visible regimes pass. Verify 2x-cost resilience, bear-fold stability, and drawdown throttle."
     b = budget or regimes.RiskBudget()
     hints = []
+    # W3 (V61 adversarial): no hardcoded warning thresholds against a parallel law — the brake
+    # warning and projections reference THIS budget's own ceilings.
     risk_tight = (
-        max_drawdown > 0.08
-        or abs(net_exposure) > 0.38
-        or (declared_net_ratio is not None and abs(declared_net_ratio) > 0.42)
+        max_drawdown > 0.8 * b.crash_max_drawdown
+        or abs(net_exposure) > 0.85 * b.net_ceiling
+        or (declared_net_ratio is not None and abs(declared_net_ratio) > 0.85 * b.net_ratio_ceiling)
     )
     if risk_tight:
         hints.append(
             f"RISK BRAKE PRIORITY (DD={max_drawdown*100:.1f}%, |net|={abs(net_exposure):.2f}"
             + (f", |net|/gross={abs(declared_net_ratio):.2f}" if declared_net_ratio is not None else "")
-            + "): Do NOT add directional beta or leverage. Tighten position stops, apply "
-            "drawdown_risk_scale(ctx.account), and project |net|/gross <= 0.45."
+            + f"): Do NOT add directional beta or leverage. Tighten position stops, apply "
+            f"drawdown_risk_scale(ctx.account), and project |net|/gross <= {b.net_ratio_ceiling:.2f}."
+        )
+    if "risk" in failing:
+        hints.append(
+            "Risk budget breached: check beta <= "
+            f"{b.beta_ceiling:.2f}, |net| <= {b.net_ceiling:.2f}, |net|/gross <= "
+            f"{b.net_ratio_ceiling:.2f}, and a >= {b.min_vol_footprint:.2f}x-basket vol footprint "
+            "(a book that barely moves is illegal)."
         )
     if "crash" in failing:
         hints.append(
@@ -110,9 +132,10 @@ def _repair_hint(
         )
     if "rally" in failing:
         base = (
-            f"Rally obligation: at least {int(b.rally_min_window_fraction * 100)}% of rally windows need "
-            f"vol-scaled capture >= {b.rally_vol_capture_fraction:.2f}, and no rally window may lose more "
-            f"than {b.rally_max_loss * 100:.0f}%."
+            f"Rally obligation: at least round({b.rally_min_window_fraction:.3f} x n) of the n rally "
+            f"windows (e.g. 2 of 3) need participation: vol-scaled capture >= "
+            f"{b.rally_vol_capture_fraction:.2f} AND raw capture >= {b.rally_min_raw_capture:.2f}; no "
+            f"rally window may lose more than {b.rally_max_loss * 100:.0f}%."
         )
         if risk_tight:
             hints.append(
@@ -165,33 +188,65 @@ def format_feedback(result: dict, budget: regimes.RiskBudget | None = None) -> s
             continue
         head = f"  {regime:6} {row['windows']}w  {'PASS' if row['passed'] else 'FAIL'}"
         if regime == "rally" and "capture_met" in row:
+            # W1/W4: print the grader's own integers (required/windows) and BOTH bars it applies.
             head += (
-                f"  capture_met {row['capture_met']}/{row['windows']} (need >= {row['capture_required']};"
-                f" bar: vol-scaled capture >= {b.rally_vol_capture_fraction:.2f},"
-                f" max window loss {b.rally_max_loss * 100:.0f}%)"
+                f"  capture_met {row['capture_met']}/{row['windows']} (need >= {row['capture_required']}; "
+                f"bar: vol-scaled capture >= {b.rally_vol_capture_fraction:.2f} AND raw capture >= "
+                f"{b.rally_min_raw_capture:.2f}; max window loss {b.rally_max_loss * 100:.0f}%)"
             )
         lines.append(head)
         for w in result.get("windows", []):
             if w["regime"] != regime:
                 continue
             stamp = str(w["start"])[:10]
+            if regime == "chop" and w.get("chop_alpha_waived"):
+                lines.append(
+                    f"    {stamp}  {'PASS' if w['passed'] else 'FAIL'}  "
+                    f"alpha WAIVED (basket fell >= {b.chop_crash_like_drawdown * 100:.0f}% "
+                    "peak-to-trough in-window; only the large-loss floor binds)"
+                    + ("" if w["passed"] else "  " + "; ".join(w["failures"]))
+                )
+                continue
             if w["passed"] and (regime != "rally" or w.get("capture_met")):
                 lines.append(f"    {stamp}  PASS")
             else:
                 detail = []
                 if regime == "rally" and not w.get("capture_met"):
                     detail.append(
-                        f"capture {w.get('vol_scaled_capture', 0.0):.3f} < {b.rally_vol_capture_fraction:.2f}"
-                        + (" (soft miss)" if w["passed"] else " + hard loss")
+                        f"vol-scaled {w.get('vol_scaled_capture', 0.0):.3f} vs "
+                        f"{b.rally_vol_capture_fraction:.2f}; raw {w.get('capture', 0.0):.3f} vs "
+                        f"{b.rally_min_raw_capture:.2f}"
+                        + ("" if w["passed"] else " + hard loss")
                     )
                 for name in w["failures"]:
                     detail.append(name)
                 lines.append(f"    {stamp}  {'PASS*' if w['passed'] else 'FAIL'}  " + "; ".join(detail))
         if regime == "chop":
             lines.append(
-                f"    (chop law: book return >= window_beta x basket return - "
-                f"{b.chop_alpha_tolerance * 100:.0f}pp AND >= -{b.chop_max_loss * 100:.0f}% absolute)"
+                f"    (chop law: book return >= clamped window beta (|beta|<={b.beta_ceiling:.2f}) x "
+                f"basket return - {b.chop_alpha_tolerance * 100:.0f}pp AND >= "
+                f"-{b.chop_max_loss * 100:.0f}% absolute; alpha waived where the basket fell >= "
+                f"{b.chop_crash_like_drawdown * 100:.0f}% peak-to-trough in-window)"
             )
+    # W2: the risk-budget leg, rendered with the same numbers risk_budget_gates enforced.
+    risk = result.get("risk")
+    if risk:
+        lines.append(
+            f"  risk   {'PASS' if risk['passed'] else 'FAIL'}  beta {risk['beta']:+.2f} (|.|<="
+            f"{b.beta_ceiling:.2f}) | net {risk['net_exposure']:+.2f} (<={b.net_ceiling:.2f})"
+            + (
+                f" | ratio {abs(risk['declared_net_ratio']):.2f} (<={b.net_ratio_ceiling:.2f})"
+                if risk.get("declared_net_ratio") is not None
+                else ""
+            )
+            + (
+                f" | footprint {risk.get('vol_footprint', 0.0):.2f} (>="
+                f"{b.min_vol_footprint:.2f})"
+                if "vol_footprint" in risk
+                else ""
+            )
+            + (f"  failures: {', '.join(risk['failures'])}" if risk["failures"] else "")
+        )
     lines.append(f"  next: {result['repair_hint']}")
     return "\n".join(lines)
 

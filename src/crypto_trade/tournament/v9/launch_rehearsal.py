@@ -169,12 +169,12 @@ def _prepare(root, windows, pin, seed):
         root / "service",
         store=CausalStore.open(generation),
         windows=windows,
-        worker=broker.WorkerSpec(venv / "bin/python", kit, "bwrap", cpus=(18,), venv=venv),
+        worker=broker.WorkerSpec(venv / "bin/python", kit, "bwrap", cpus=(15,), venv=venv),
         runtime_identity=runtime_id,
         synthetic=True,
     )
     service.prepare_validation()
-    service.assign_cpu(TEAM, 18)
+    service.assign_cpu(TEAM, 15)
     atomic_json(
         root / "prepared.json",
         dict(

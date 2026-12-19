@@ -39,7 +39,7 @@ def provision(root, *, synthetic=False):
         schema="top40-v10-toolchain-v1",
         model=ENGINE_POLICY.agents.model,
         reasoning_effort="max",
-        cpu_ids=[18],
+        cpu_ids=[15],
         numeric_threads=1,
         preparation_only=True,
         synthetic=synthetic,
@@ -66,7 +66,7 @@ def verify(record, root, *, synthetic=False):
         or record.get("synthetic") is not synthetic
         or record.get("model") != ENGINE_POLICY.agents.model
         or record.get("reasoning_effort") != "max"
-        or record.get("cpu_ids") != [18]
+        or record.get("cpu_ids") != [15]
         or record.get("numeric_threads") != 1
         or record.get("lock_sha256") != jail.sha256_file(ROOT / "uv.lock")
         or record["cli"]["version"] != ENGINE_POLICY.agents.cli_version

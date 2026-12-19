@@ -29,7 +29,7 @@ from crypto_trade.tournament.v9.verification import implementation_identity
 
 
 @pytest.mark.parametrize(
-    "affinity,expected", [({18}, (18,)), ({19}, (19,)), ({0, 18, 19, 40}, (18, 19))]
+    "affinity,expected", [({15}, (15,)), ({19}, (19,)), ({0, 18, 19, 40}, (18, 19))]
 )
 def test_selector_only_intersects_the_existing_authorized_affinity(monkeypatch, affinity, expected):
     monkeypatch.setattr(cpu_budget.os, "sched_getaffinity", lambda _: affinity)
@@ -42,9 +42,9 @@ def test_empty_authorized_affinity_refuses(monkeypatch):
         cpu_budget.available_cpus()
 
 
-@pytest.mark.parametrize("requested", [(19,), (18, 19), (0,), (18, 18), ()])
+@pytest.mark.parametrize("requested", [(19,), (15, 19), (0,), (18, 18), ()])
 def test_explicit_worker_and_native_jail_cannot_expand_cpu18(monkeypatch, tmp_path, requested):
-    monkeypatch.setattr(cpu_budget.os, "sched_getaffinity", lambda _: {18})
+    monkeypatch.setattr(cpu_budget.os, "sched_getaffinity", lambda _: {15})
     with pytest.raises(ValueError, match="expand"):
         broker._taskset(requested)
     # The CPU guard runs before native path preparation or any command can start.
@@ -55,25 +55,25 @@ def test_explicit_worker_and_native_jail_cannot_expand_cpu18(monkeypatch, tmp_pa
 
 
 def test_actual_child_inherits_the_single_cpu_and_a_valid_taskset_stays_inside_it():
-    assert os.sched_getaffinity(0) == {18}
-    command = broker._taskset((18,)) + [
+    assert os.sched_getaffinity(0) == {15}
+    command = broker._taskset((15,)) + [
         sys.executable,
         "-B",
         "-c",
         "import json,os;print(json.dumps(sorted(os.sched_getaffinity(0))))",
     ]
     completed = subprocess.run(command, check=True, capture_output=True, text=True)
-    assert json.loads(completed.stdout) == [18]
+    assert json.loads(completed.stdout) == [15]
     assert broker._taskset(None) == []
 
 
 @dataclasses.dataclass
 class Lane:
     team: str
-    cpus: tuple[int, ...] = (18,)
+    cpus: tuple[int, ...] = (15,)
 
 
-@pytest.mark.parametrize("available", [(18,), (18, 19)])
+@pytest.mark.parametrize("available", [(15,), (15, 19)])
 def test_actual_coordinator_queues_eight_lanes_with_only_available_slots(
     tmp_path, monkeypatch, available
 ):
@@ -125,7 +125,7 @@ def test_actual_coordinator_queues_eight_lanes_with_only_available_slots(
 
 
 def test_real_synthetic_configuration_binds_worker_to_current_cpu18(tmp_path):
-    assert os.sched_getaffinity(0) == {18}
+    assert os.sched_getaffinity(0) == {15}
     data = make_fixture_store(tmp_path / "synthetic", weeks=2, n_symbols=3)
     kit = tmp_path / "kit"
     export_kit(kit, python=Path(sys.executable))
@@ -146,11 +146,11 @@ def test_real_synthetic_configuration_binds_worker_to_current_cpu18(tmp_path):
         )
     )
     host, _ = configuration.load_service(config)
-    assert host.worker.cpus == (18,)
+    assert host.worker.cpus == (15,)
     assert host.synthetic is True
 
 
-@pytest.mark.parametrize("available", [(18,), (18, 19)])
+@pytest.mark.parametrize("available", [(15,), (15, 19)])
 def test_benchmark_keeps_two_logical_slots_and_reports_the_physical_budget(
     tmp_path, monkeypatch, available
 ):

@@ -20,7 +20,7 @@ def service(tmp_path, monkeypatch):
 
     monkeypatch.setattr(module, "verify_generation", lambda *a, **kw: {})
     store = SimpleNamespace(id="synthetic-generation", kind="generation", root=tmp_path / "data")
-    worker = WorkerSpec(Path.cwd() / ".venv/bin/python", tmp_path / "kit", "plain", cpus=(18,))
+    worker = WorkerSpec(Path.cwd() / ".venv/bin/python", tmp_path / "kit", "plain", cpus=(15,))
     result = EvaluationService(
         tmp_path / "host",
         store=store,

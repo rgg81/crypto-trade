@@ -655,7 +655,7 @@
   },
   "objective": "falsifiable_economics_generalization_resilience_reliable_net_sharpe",
   "regimes": {
-    "calibration": "basket path of generation 3766c1c6: 13-week blocks with crash_return=-15% / crash_drawdown=35% (when net<0) / rally_gain=+20% yield 5 crash / 3 rally / 2 chop windows in eval scope and 4 crash / 5 rally / 3 chop windows in IS+Dev walk-forward scope. | V61: phase gates switched to regime_scorecard (crash=preservation vs basket, rally=participation with beta ceiling, chop=net alpha) + 13-week block sign test; crisis folds 1-3 individually gated; absolute Sharpe/CI/binary concentration demoted to diagnostics.",
+    "calibration": "basket path of generation 3766c1c6: 13-week blocks with crash_return=-15% / crash_drawdown=35% (when net<0) / rally_gain=+20% yield 5 crash / 3 rally / 2 chop windows in eval scope and 4 crash / 5 rally / 3 chop windows in IS+Dev walk-forward scope. | V61: phase gates switched to regime_scorecard (crash=preservation vs basket, rally=participation, chop=beta-matched alpha) + 13-week block sign test; absolute Sharpe/CI/binary concentration demoted to diagnostics. | V61 adversarial refreeze: rally participation requires BOTH vol-scaled capture >=25% AND raw capture >=8% in >=round(2/3 x n) windows, hard -3% per-window loss ban; chop alpha sleeve uses window beta clamped to +-50% with a waiver where the basket fell >=15% peak-to-trough in-window (large-loss -5% floor never waived); whole-phase participation floor: book daily vol >=5% of basket's; not_run or <60% coverage fails the phase gate; every window must have finite, nonempty metrics. | Law certified organizer-side (I1 feasibility harness, causal witnesses on the frozen development tape; flat/near-zero books fail; certificate binds design digest + generation + risk budget).",
     "classification": {
       "block_weeks": 13,
       "crash_drawdown": 0.35,
@@ -667,8 +667,8 @@
       "holdout",
       "catchup"
     ],
-    "frozen_at": "2026-12-12T17:30:00Z",
-    "frozen_by": "organizer-v61-pre-launch",
+    "frozen_at": "2026-12-19T12:49:00Z",
+    "frozen_by": "organizer-v61-adversarial-refreeze",
     "risk_budget": {
       "beta_ceiling": 0.5,
       "chop_alpha_tolerance": 0.01,
@@ -679,10 +679,14 @@
       "net_ceiling": 0.45,
       "net_ratio_ceiling": 0.5,
       "rally_max_loss": 0.03,
-      "rally_min_window_fraction": 0.667,
-      "rally_vol_capture_fraction": 0.25
+      "rally_min_window_fraction": 0.6666666666666666,
+      "rally_vol_capture_fraction": 0.25,
+      "rally_min_raw_capture": 0.08,
+      "min_vol_footprint": 0.05,
+      "chop_crash_like_drawdown": 0.15
     },
-    "schema": "top40-v61-regimes-v1"
+    "schema": "top40-v61-regimes-v1",
+    "feasibility_carry_daily": 0.0005
   },
   "research_budget": {
     "active_seconds_per_round": 5400,
@@ -788,7 +792,7 @@
   },
   "runtime": {
     "cpu_ids": [
-      18
+      15
     ],
     "numerical_threads": 1,
     "python": "3.13"

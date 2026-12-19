@@ -67,7 +67,7 @@ def test_serialized_missing_or_invalid_workdir_fails_closed(tmp_path, workdir):
         schema="top40-v9-jail-spec-v1",
         team="team-01",
         stage=str(tmp_path / "stage"),
-        cpus=[18],
+        cpus=[15],
         memory_max="12G",
         cpu_quota="100%",
         binds=[],

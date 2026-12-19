@@ -142,7 +142,7 @@ class PreparedRelease:
             python=python,
             sdk_parent=kit,
             sandbox="plain" if self.synthetic else "bwrap",
-            cpus=(18,),
+            cpus=(15,),
             sdk_package="t16sdk",
         )
 

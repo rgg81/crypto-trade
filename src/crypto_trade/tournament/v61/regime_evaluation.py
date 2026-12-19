@@ -136,15 +136,31 @@ def phase_scorecard(
 
     if basket is None:
         basket = basket_daily_equity(store)
+    assert basket is not None
     start, stop = pd.Timestamp(period["start"]), pd.Timestamp(period["end"])
     returns = book_daily_returns.loc[(book_daily_returns.index >= start) & (book_daily_returns.index < stop)]
     returns = returns.dropna()
+    # B6 (V61 adversarial): a desk that reports only a handful of days inside a sealed phase —
+    # e.g. NaN-sparsified returns — must not be judged on the survivors. Coverage of the phase
+    # calendar is a floor of its own; not_run now hard-fails the phase gate.
+    expected_days = max(1, (stop - start).days)
+    coverage = len(returns) / expected_days
+    if coverage < 0.6:
+        return dict(status="not_run", reason=f"book covers {coverage:.2f} of phase days (<0.60)",
+                    coverage=coverage)
     if len(returns) < 14:
         return dict(status="not_run", reason="insufficient book history in the phase window")
     book = (1.0 + returns).cumprod()
     bsk = basket.loc[(basket.index >= start) & (basket.index < stop)]
     if len(bsk) < 14:
         return dict(status="not_run", reason="insufficient basket history in the phase window")
+    # W8: anchor both paths at a synthetic 1.0 the day before the phase so the FIRST recorded
+    # return of the phase is visible to window metrics (a day-1 collapse must register). The
+    # basket anchor is its real pre-phase close, not a duplicated level.
+    book = pd.concat([pd.Series([1.0], index=[book.index[0] - pd.Timedelta(days=1)]), book])
+    prior = basket.loc[basket.index < start]
+    anchor = float(prior.iloc[-1]) if len(prior) else float(bsk.iloc[0])
+    bsk = pd.concat([pd.Series([anchor], index=[bsk.index[0] - pd.Timedelta(days=1)]), bsk])
     book = book / book.iloc[0]
     bsk = bsk / bsk.iloc[0]
     windows = [

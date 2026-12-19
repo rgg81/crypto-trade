@@ -540,6 +540,11 @@ def scorecard_gate(structural, scorecard, sign, *, concentration=None):
     checks["block_sign_reliability"] = sign.get("status") == "passed"
     failures = list(structural["failures"])
     failures += [f"scorecard:{f}" for f in scorecard.get("failures", [])]
+    # B6 (V61 adversarial): a `not_run` card carried no failures key and silently passed the
+    # phase gate — reachable by a desk that stops reporting inside a sealed phase or sparsifies
+    # returns to NaN. Any non-passed scorecard status is now a gate failure.
+    if scorecard.get("status") != "passed":
+        failures.append(f"scorecard:{scorecard.get('status', 'missing')}")
     if sign.get("status") == "failed":
         failures.append(
             "sign_test:"

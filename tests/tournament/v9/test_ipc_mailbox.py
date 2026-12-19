@@ -378,7 +378,7 @@ def test_jail_accepts_only_exact_own_mailbox_mount_set(mailbox):
     endpoint = mailbox.endpoint
     lane = jail.Bind(endpoint.stage / "lane", jail.JAIL_LANE, True)
     home = jail.Bind(endpoint.stage / "home", jail.JAIL_HOME, True)
-    spec = jail.JailSpec("team-01", endpoint.stage, (18,), "1G", "100%", (lane, *endpoint.binds))
+    spec = jail.JailSpec("team-01", endpoint.stage, (15,), "1G", "100%", (lane, *endpoint.binds))
     binds = jail._team_binds(spec, home)
     checked = jail._mailbox_sources(spec, binds)
     assert checked == endpoint

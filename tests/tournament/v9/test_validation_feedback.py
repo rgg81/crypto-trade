@@ -116,7 +116,7 @@ def test_synthetic_validation_reports_actual_api_type_error_without_market_feedb
         "    return Strategy()\n"
     )
     result = check(
-        source, {}, store=store, worker=WorkerSpec(Path(sys.executable), kit, "plain", cpus=(18,))
+        source, {}, store=store, worker=WorkerSpec(Path(sys.executable), kit, "plain", cpus=(15,))
     )
     assert result["interface_check"] == "error"
     assert "days must be an integer, got 28.0" in result["detail"]
@@ -138,7 +138,7 @@ def test_mandatory_preflight_accepts_the_declared_worker_resource_envelope(tmp_p
         tmp_path / "strategy.py",
         {},
         store=SimpleNamespace(start=pd.Timestamp("2010-01-04", tz="UTC")),
-        worker=WorkerSpec(Path(sys.executable), tmp_path / "kit", "plain", cpus=(18,)),
+        worker=WorkerSpec(Path(sys.executable), tmp_path / "kit", "plain", cpus=(15,)),
     )
     assert result["interface_check"] == "passed"
     assert not result["performance_ticket_spent"] and not result["market_performance_exposed"]

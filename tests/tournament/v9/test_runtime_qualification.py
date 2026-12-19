@@ -93,7 +93,7 @@ def fake_launch(tmp_path, monkeypatch):
     spec = jail.JailSpec(
         team="canary-01",
         stage=stage,
-        cpus=(18,),
+        cpus=(15,),
         memory_max="1G",
         cpu_quota="100%",
         binds=(

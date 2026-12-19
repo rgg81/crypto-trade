@@ -101,7 +101,7 @@ def gate(name, receipt, release):
             pin.get("schema") != "top40-v10-toolchain-v1"
             or pin.get("model") != "gpt-6.1-sol"
             or pin.get("reasoning_effort") != "max"
-            or pin.get("cpu_ids") != [18]
+            or pin.get("cpu_ids") != [15]
             or pin.get("numeric_threads") != 1
             or not pin.get("tool_inventory_sha256")
             or not pin.get("lock_sha256")
@@ -172,7 +172,7 @@ def gate(name, receipt, release):
         proof = read(receipt["timings"])
         if (
             proof.get("schema") != "top40-v10-launch-timings-v1"
-            or proof.get("cpu_ids") != [18]
+            or proof.get("cpu_ids") != [15]
             or proof.get("numeric_threads") != 1
             or proof.get("synthetic") is not False
             or any(proof.get(k) != v for k, v in binding(release).items())

@@ -164,7 +164,7 @@ def start(
         store=CausalStore.open(generation),
         evidence_root=evidence_root,
         worker=WorkerSpec(
-            ROOT / ".venv/bin/python", kit, "bwrap", cpus=(18,), sdk_package="t10sdk"
+            ROOT / ".venv/bin/python", kit, "bwrap", cpus=(15,), sdk_package="t10sdk"
         ),
     )
     stage_root = Path.home() / ".top40v10-stage"

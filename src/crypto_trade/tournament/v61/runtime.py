@@ -24,8 +24,8 @@ def require_runtime():
         or Path(sys.prefix).resolve() != expected
     ):
         raise ValueError("V61 requires this worktree's locked Python 3.13 environment")
-    if os.sched_getaffinity(0) != {18}:
-        raise ValueError("V61 execution requires CPU 18 only")
+    if os.sched_getaffinity(0) != {15}:
+        raise ValueError("V61 execution requires CPU 15 only")
     if any(os.environ.get(name) != "1" for name in THREAD_VARIABLES):
         raise ValueError("V61 execution requires one numerical library thread")
 
@@ -35,4 +35,4 @@ def runtime_status():
         require_runtime()
     except ValueError as error:
         return dict(valid=False, reason=str(error))
-    return dict(valid=True, python=sys.version.split()[0], cpus=[18], numerical_threads=1)
+    return dict(valid=True, python=sys.version.split()[0], cpus=[15], numerical_threads=1)

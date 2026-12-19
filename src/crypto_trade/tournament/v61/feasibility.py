@@ -24,6 +24,7 @@ evidence, organizer-only, exactly like the ensemble simulations before them.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -54,15 +55,31 @@ def _phase_basket(basket: pd.Series, period) -> pd.Series:
     return sel / sel.iloc[0]
 
 
+def _completed_labels(dates, windows) -> pd.Series:
+    """B7 (V61 adversarial): the CAUSAL regime knowledge state.
+
+    For each day t, the label of the LAST block fully completed at or before t (nothing before
+    the end of a block can know which label that block will get; ``labels.shift(1)`` of the
+    covering block leaks up to 90 days of future tape). Days before the first completed block
+    default to ``chop`` — the book is un-informed, not clairvoyant.
+    """
+    ends = sorted(((pd.Timestamp(w.end), str(w.regime)) for w in windows), key=lambda p: p[0])
+    out = []
+    cursor = 0
+    label = "chop"
+    for t in dates:
+        while cursor < len(ends) and ends[cursor][0] <= t:
+            label = ends[cursor][1]
+            cursor += 1
+        out.append(label)
+    return pd.Series(out, index=pd.DatetimeIndex(dates))
+
+
 def _regime_weights(basket_daily: pd.Series, windows, long_w: float, chop_w: float, crash_w: float):
-    """Non-anticipating daily exposure target: the regime label of the block covering day t-1
-    (decision at the previous close), first day inherits the opening label. Returns (weights,
-    prev-day labels). Organizer-side existence proof only — never shipped to participants."""
-    labels = pd.Series("chop", index=basket_daily.index)
-    for w in windows:
-        sel = (labels.index >= pd.Timestamp(w.start)) & (labels.index < pd.Timestamp(w.end))
-        labels.loc[sel] = w.regime
-    prev = labels.shift(1).fillna(labels.iloc[0] if len(labels) else "chop")
+    """Non-anticipating daily exposure target from COMPLETED blocks only (B7): the decision at
+    day t uses the last block whose end is at or before t. Returns (weights, known-labels).
+    Organizer-side existence proof only — never shipped to participants."""
+    prev = _completed_labels(basket_daily.index, windows)
     table = {"rally": long_w, "chop": chop_w, "crash": crash_w}
     return prev.map(table).astype(float), prev
 
@@ -73,6 +90,9 @@ def reference_books(design: dict) -> dict:
     budget = regime_evaluation.risk_budget_from_design(design)
     return {
         "flat_cash": dict(kind="flat"),
+        # B2/B8: the degeneracy probe. The V61 law must reject a book that hides in near-zero
+        # noise — if this ever passes, the scorecard is vacuous and freeze must not proceed.
+        "near_zero": dict(kind="beta", weight=1e-9),
         "capped_beta": dict(kind="beta", weight=round(0.9 * budget.net_ceiling, 6)),
         "regime_gated": dict(kind="gated", long_w=budget.net_ceiling, chop_w=0.5 * budget.net_ceiling,
                              crash_w=0.0),
@@ -80,12 +100,21 @@ def reference_books(design: dict) -> dict:
                                 crash_w=-0.25 * budget.net_ceiling),
         # Vol-targeted rider: the tape's spike days make any constant-exposure book breach the
         # structural worst-day ceiling; a book sized to a constant target vol (like the V58 teams'
-        # vol-target sleeves) participates in rallies exposure-invariantly (vol-scaled capture).
+        # vol-target sleeves) participates in rallies via BOTH the vol-scaled bar and the raw
+        # floor (B1) — sized near the cap, rallies are captured in absolute terms too.
         "vol_target_rider": dict(kind="vol", target_vol=0.12),
         # Hybrid: vol-target sizing AND regime gating — the two SDK risk layers composed.
         "hybrid_gated_vol": dict(kind="hybrid", target_vol=0.12,
                                  long_w=budget.net_ceiling, chop_w=0.5 * budget.net_ceiling,
                                  crash_w=0.0),
+        # B7: the causally-implementable witness. Same two layers PLUS the SDK's own drawdown
+        # throttle (linear de-risk to zero across `throttle_dd` of self-drawdown, state through
+        # t-1 only), because completed-block regime labels arrive up to 90 days after a crash
+        # onset and the vol signal alone eats the early slide. Parameters from the I1 witness
+        # grid on the fixed development tape (causal, no per-window fitting).
+        "throttled_hybrid": dict(kind="throttle", target_vol=0.15,
+                                 long_w=budget.net_ceiling, chop_w=0.5 * budget.net_ceiling,
+                                 crash_w=0.0, throttle_dd=0.08),
     }
 
 
@@ -112,7 +141,7 @@ def evaluate_book(
     elif kind == "beta":
         weights = pd.Series(float(book["weight"]), index=bsk_daily.index)
         prev_labels = None
-    elif kind in ("vol", "hybrid"):
+    elif kind in ("vol", "hybrid", "throttle"):
         budget = regime_evaluation.risk_budget_from_design(design)
         # The SDK's own risk model: dual_window_vol = max(short 7d, long 21d) annualized vol.
         v_short = bsk_daily.rolling(7).std(ddof=1) * np.sqrt(365.0)
@@ -131,6 +160,25 @@ def evaluate_book(
             )
             weights = np.minimum(gate_w.to_numpy(dtype=float), sized.to_numpy(dtype=float))
             weights = pd.Series(weights, index=bsk_daily.index)
+            if kind == "throttle":
+                # B7: SDK-style self-drawdown throttle, state through t-1 only (causal): linear
+                # de-risk from 1.0 to 0.0 across `throttle_dd` of peak-to-trough self-slide.
+                # The throttle RELEASES as the book recovers toward its peak (dd measured live,
+                # not ratcheted) — a ratchet permanently flats the book and breaks rally
+                # participation, which is the degeneracy this layer exists to avoid.
+                thr = float(book["throttle_dd"])
+                base = weights.to_numpy(dtype=float)
+                bret = bsk_daily.to_numpy(dtype=float)
+                eff = np.empty_like(base)
+                eq_t, peak = 1.0, 1.0
+                for i in range(len(base)):
+                    dd_now = max(0.0, 1.0 - eq_t / peak)
+                    scale = max(0.0, 1.0 - dd_now / thr)
+                    r = base[i] * scale * bret[i]
+                    eff[i] = base[i] * scale
+                    eq_t *= 1.0 + r
+                    peak = max(peak, eq_t)
+                weights = pd.Series(eff, index=bsk_daily.index)
     elif kind == "gated":
         weights, prev_labels = _regime_weights(
             bsk_daily, windows, book["long_w"], book["chop_w"], book["crash_w"]
@@ -139,11 +187,15 @@ def evaluate_book(
         raise ValueError(f"unknown reference book kind {kind}")
 
     ret = weights.to_numpy(dtype=float) * bsk_daily.to_numpy(dtype=float)
-    if prev_labels is not None:
-        # Funding sleeve: a de-risked book harvests the strongly negative perp funding typical of
-        # crash blocks. Design constant, applied only while the book is flat-by-regime.
-        crash_days = (prev_labels == "crash").to_numpy()
-        ret[crash_days] += float(design["regimes"].get("feasibility_carry_daily", 0.0002))
+    if kind in ("gated", "hybrid", "throttle"):
+        # Funding sleeve: while the book is de-risked — last COMPLETED block was a crash, or the
+        # t-1-sized weight is near flat — it carries a small perp short and harvests the strongly
+        # negative crash-block funding. Design constant, causal through the t-1 decision state.
+        carry = float(design["regimes"].get("feasibility_carry_daily", 0.0002))
+        flat_days = (prev_labels == "crash").to_numpy() | (
+            weights.to_numpy(dtype=float) <= 0.05
+        )
+        ret[flat_days] += carry
     daily = pd.Series(ret, index=bsk_daily.index, name="book")
     equity = (1.0 + daily).cumprod()
 
@@ -219,7 +271,10 @@ def feasibility_report(design: dict, store, *, phases: tuple = ("development",))
     dev = results["development"]
     passing = sorted(n for n, r in dev.items() if r["passed"])
     flat = dev.get("flat_cash")
-    nontrivial = bool(flat) and not flat["passed"]
+    zero = dev.get("near_zero")
+    # B8: nontrivial means the law REJECTS both nothingness and the near-zero degeneracy — the
+    # two trivial fixed points an empty obligation set would let through.
+    nontrivial = bool(flat) and bool(zero) and not flat["passed"] and not zero["passed"]
 
     def _brief(r: dict) -> dict:
         captures = [
@@ -254,10 +309,12 @@ def feasibility_report(design: dict, store, *, phases: tuple = ("development",))
         schema="v61.feasibility.1",
         generated_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         design_digest=design_digest(design),
+        generation=design["data"]["identity"],
         evidence_class="organizer_side_feasibility",
         participant_visible=False,
         criterion_phase="development",
         phases=list(phases),
+        risk_budget=dataclasses.asdict(regime_evaluation.risk_budget_from_design(design)),
         windows=windows,
         books={phase: {n: _brief(r) for n, r in per.items()} for phase, per in results.items()},
         development_passing_books=passing,
@@ -284,6 +341,19 @@ def verify_certificate(design: dict, cert_path) -> dict:
         problems.append("schema")
     if cert.get("design_digest") != design_digest(design):
         problems.append("digest_not_bound_to_this_design")
+    # B8: the certificate must be self-describing as organizer-side and bound to the exact
+    # sealed generation and the design's own risk budget — not a hand-written attestation.
+    if cert.get("participant_visible") is not False:
+        problems.append("certificate_not_organizer_side")
+    if cert.get("evidence_class") != "organizer_side_feasibility":
+        problems.append("wrong_evidence_class")
+    if cert.get("criterion_phase") != "development":
+        problems.append("criterion_phase_not_development")
+    if design.get("data", {}).get("identity") and cert.get("generation") != design["data"]["identity"]:
+        problems.append("generation_not_bound")
+    live_budget = dataclasses.asdict(regime_evaluation.risk_budget_from_design(design))
+    if cert.get("risk_budget") != live_budget:
+        problems.append("risk_budget_not_bound_to_design")
     if not cert.get("feasible"):
         problems.append("not_feasible")
     if not cert.get("nontrivial"):
@@ -293,6 +363,8 @@ def verify_certificate(design: dict, cert_path) -> dict:
         problems.append("no_passing_reference_book_on_development")
     if (dev.get("flat_cash") or {}).get("passed"):
         problems.append("flat_cash_passes_the_law")
+    if (dev.get("near_zero") or {}).get("passed"):
+        problems.append("near_zero_degeneracy_passes_the_law")
     return dict(
         ok=not problems,
         problems=problems,
@@ -303,30 +375,20 @@ def verify_certificate(design: dict, cert_path) -> dict:
 
 
 def envelope_from_report(design: dict, report: dict) -> dict:
-    """I5: the achievable envelope the round prompts publish. Only law constants plus the headroom
-    a legal reference book demonstrated on development — never the tape, never a recipe."""
+    """I5: the achievable envelope the round prompts publish. ONLY the frozen law constants —
+    never tape numbers, never a reference-book identity, never the feasibility verdict. The
+    certificate itself (organizer-side state) keeps the demonstrations; prompts do not."""
     budget = regime_evaluation.risk_budget_from_design(design)
-    dev = (report.get("books") or {}).get("development") or {}
-    best = None
-    best_sharpe = None
-    for name, r in dev.items():
-        if r.get("passed") and (best_sharpe is None or r.get("sharpe", -9e9) > best_sharpe):
-            best, best_sharpe = name, r.get("sharpe", -9e9)
-    capture_max = None
-    if best is not None:
-        v = dev[best].get("rally_capture_max")
-        capture_max = float(v) if v is not None else None
     return dict(
-        feasible=report.get("feasible"),
-        reference_book=best,
         max_net_exposure=budget.net_ceiling,
         max_beta=budget.beta_ceiling,
         rally_capture_required=budget.rally_vol_capture_fraction,
+        rally_raw_capture_floor=budget.rally_min_raw_capture,
         rally_windows_required_fraction=budget.rally_min_window_fraction,
         rally_hard_loss_floor=budget.rally_max_loss,
+        min_vol_footprint=budget.min_vol_footprint,
         chop_alpha_tolerance=budget.chop_alpha_tolerance,
         chop_absolute_floor=budget.chop_max_loss,
         crash_dd_limit=budget.crash_max_drawdown,
         crash_worst_day_limit=budget.crash_worst_day,
-        demonstrated_rally_capture_max=capture_max,
     )

@@ -44,7 +44,7 @@ def main(argv=None):
         ready=False,
         activation_authorized=False,
         required_runtime=dict(
-            model="gpt-6.1-sol", reasoning_effort="max", cpu_ids=[18], numeric_threads=1
+            model="gpt-6.1-sol", reasoning_effort="max", cpu_ids=[15], numeric_threads=1
         ),
     )
     if args.command == "run-research":

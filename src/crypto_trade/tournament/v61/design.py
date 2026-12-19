@@ -110,7 +110,7 @@ def draft_design():
             aggregate_token_ceiling=None,
             dollar_cap=None,
         ),
-        runtime=dict(python="3.13", cpu_ids=[18], numerical_threads=1),
+        runtime=dict(python="3.13", cpu_ids=[15], numerical_threads=1),
         calendar=None,
         data=None,
         execution=None,
@@ -201,11 +201,13 @@ def _validate_regimes(value, *, frozen):
         if frozen:
             raise ValueError("freeze the regime split and risk budget before feedback or qualification")
         return
-    _keys(
-        value,
-        {"schema", "evaluation_scope", "classification", "risk_budget", "frozen_at", "frozen_by", "calibration"},
-        "regimes",
-    )
+    expected_regimes = {
+        "schema", "evaluation_scope", "classification", "risk_budget", "frozen_at",
+        "frozen_by", "calibration",
+    }
+    if not isinstance(value, dict) or set(value) - {"feasibility_carry_daily"} != expected_regimes:
+        raise ValueError(f"regimes requires exactly {sorted(expected_regimes)} (+"
+                         "optional feasibility_carry_daily)")
     if value["schema"] != "top40-v61-regimes-v1":
         raise ValueError("regimes requires the V61 regime schema")
     scope = value["evaluation_scope"]
@@ -232,13 +234,16 @@ def _validate_regimes(value, *, frozen):
         "net_ratio_ceiling",
         "rally_capture_fraction",
         "rally_vol_capture_fraction",
+        "rally_min_raw_capture",
         "rally_min_window_fraction",
         "rally_max_loss",
+        "min_vol_footprint",
         "crash_max_drawdown",
         "crash_worst_day",
         "crash_basket_margin",
         "chop_alpha_tolerance",
         "chop_max_loss",
+        "chop_crash_like_drawdown",
     }
     required_rb = {
         "beta_ceiling",
@@ -275,9 +280,19 @@ def _validate_regimes(value, *, frozen):
         raise ValueError("regime risk_budget chop_max_loss must be positive")
     if budget.get("net_ratio_ceiling") is not None and not 0 < budget["net_ratio_ceiling"] <= 1:
         raise ValueError("regime risk_budget net_ratio_ceiling must be in (0, 1]")
+    if budget.get("rally_min_raw_capture") is not None and budget["rally_min_raw_capture"] <= 0:
+        raise ValueError("regime risk_budget rally_min_raw_capture must be positive")
+    if budget.get("min_vol_footprint") is not None and budget["min_vol_footprint"] <= 0:
+        raise ValueError("regime risk_budget min_vol_footprint must be positive")
+    if budget.get("chop_crash_like_drawdown") is not None and not 0 < budget["chop_crash_like_drawdown"] < 1:
+        raise ValueError("regime risk_budget chop_crash_like_drawdown must be in (0, 1)")
     for name in ("frozen_at", "frozen_by", "calibration"):
         if not isinstance(value[name], str) or not value[name]:
             raise ValueError(f"regimes {name} must be a nonempty string")
+    if "feasibility_carry_daily" in value:
+        _number(value["feasibility_carry_daily"], "feasibility_carry_daily")
+        if not 0 <= value["feasibility_carry_daily"] < 0.005:
+            raise ValueError("feasibility_carry_daily must be in [0, 0.005) per day")
 
 
 def _validate_generalization(value, *, frozen):

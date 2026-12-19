@@ -172,10 +172,10 @@ class JailSpec:
         if self.namespace not in ("t9", "t10", "t11", "t12", "t13", "t14", "t16", "t27", "t36", "t36"):
             raise ValueError("unsupported jail namespace")
         if self.namespace in ("t10", "t11", "t12", "t13", "t14", "t16", "t27", "t36") and (
-            self.stage_root is None or tuple(self.cpus) != (18,)
+            self.stage_root is None or tuple(self.cpus) != (15,)
         ):
             raise ValueError(
-                f"V{self.namespace[1:]} requires an explicit separate stage root and CPU 18"
+                f"V{self.namespace[1:]} requires an explicit separate stage root and CPU 15"
             )
         if self.stage_root is not None:
             root = Path(self.stage_root)

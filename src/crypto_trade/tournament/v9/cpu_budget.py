@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-AUTHORIZED_CPUS = (18, 19)
+AUTHORIZED_CPUS = (15, 18, 19)  # V61 tree: organizer core is 15; 18/19 kept for v9-era paths
 
 
 def available_cpus() -> tuple[int, ...]:

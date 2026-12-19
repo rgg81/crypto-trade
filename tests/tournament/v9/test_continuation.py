@@ -73,7 +73,7 @@ def account(tmp_path_factory):
     source.parent.mkdir()
     source.write_text(_STRATEGY)
     worker = WorkerSpec(
-        ROOT / ".venv/bin/python", kit, "plain", cpus=(18,), configuration={"weight": 0.04},
+        ROOT / ".venv/bin/python", kit, "plain", cpus=(15,), configuration={"weight": 0.04},
         sdk_package="t16sdk",
     )
     policy = engine_policy(design)

@@ -172,7 +172,7 @@ def build_strategy(configuration):
     return PipelineStrategy(FeatureSet([Feature("return", "return", 168)]),
                             Ridge(alpha=1.), gross=.1)
 """)
-    worker = WorkerSpec(Path.cwd() / ".venv/bin/python", kit, "plain", cpus=(18,), configuration={})
+    worker = WorkerSpec(Path.cwd() / ".venv/bin/python", kit, "plain", cpus=(15,), configuration={})
     args = dict(
         start=pd.Timestamp("2021-02-15", tz="UTC"),
         end=pd.Timestamp("2021-03-01", tz="UTC"),
@@ -202,7 +202,7 @@ def build_strategy(configuration):
     return PipelineStrategy(FeatureSet([Feature("return", "return", 168)]),
                             Ridge(alpha=1.), gross=.1)
 """)
-    worker = WorkerSpec(Path.cwd() / ".venv/bin/python", kit, "plain", cpus=(18,), configuration={})
+    worker = WorkerSpec(Path.cwd() / ".venv/bin/python", kit, "plain", cpus=(15,), configuration={})
     receipt = verify_strategy(
         source,
         store,

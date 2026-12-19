@@ -667,7 +667,7 @@ def _prepare_feedback(out, *, python, kit, runtime_identity):
         out / "host",
         store=CausalStore.open(generation),
         windows=windows,
-        worker=broker.WorkerSpec(python, kit, "bwrap", cpus=(18,)),
+        worker=broker.WorkerSpec(python, kit, "bwrap", cpus=(15,)),
         runtime_identity=runtime_identity,
         synthetic=True,
     )
@@ -816,7 +816,7 @@ def _prepare_canary(out, *, python, budget_keys):
     spec = jail.JailSpec(
         "canary-01",
         stage,
-        (18,),
+        (15,),
         POLICY.host.team_memory_max,
         POLICY.host.team_cpu_quota,
         workdir=jail.JAIL_LANE,

@@ -1419,8 +1419,8 @@ def launch(
     }.get(policy.edition)
     if namespace is None or getattr(spec, "namespace", "t9") != namespace:
         raise SessionLaunchError("session policy and jail namespace belong to different editions")
-    if namespace != "t9" and spec.cpus != (18,):
-        raise SessionLaunchError("the edition requires its own namespace and CPU 18")
+    if namespace != "t9" and spec.cpus != (15,):
+        raise SessionLaunchError("the edition requires its own namespace and CPU 15")
     if namespace != "t9" and req.team in policy.teams:
         if namespace == "t13":
             from crypto_trade.tournament.v13.native import Activation, RoundService

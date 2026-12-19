@@ -219,7 +219,7 @@ def rehearse(out, *, phase="development"):
         python=ROOT / ".venv/bin/python",
         sdk_parent=out / "kit",
         sandbox="bwrap",
-        cpus=(18,),
+        cpus=(15,),
         sdk_package="t16sdk",
         configuration=worker_config,
     )

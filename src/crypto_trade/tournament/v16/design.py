@@ -87,7 +87,7 @@ def draft_design():
             aggregate_token_ceiling=None,
             dollar_cap=None,
         ),
-        runtime=dict(python="3.13", cpu_ids=[18], numerical_threads=1),
+        runtime=dict(python="3.13", cpu_ids=[15], numerical_threads=1),
         calendar=None,
         data=None,
         execution=None,

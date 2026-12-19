@@ -43,22 +43,30 @@ def test_v61_regime_classifier_does_not_mislabel_bull_quarter_as_crash():
     assert [w.regime for w in windows] == ["rally", "crash", "chop"]
 
 
-# 2. Vol-scaled rally participation: an 8%-vol book earning +4% in a +60% 75%-vol rally PASSES
-def test_v61_vol_scaled_rally_capture_is_feasible_for_low_vol_books():
+# 2. B1: rally participation needs BOTH the vol-scaled bar AND the absolute raw floor. A book
+#    shrunk toward zero keeps a high vol-scaled capture (the ratio cancels exposure) but dies on
+#    the raw floor — the vacuity the V58 adversarial pass proved must be closed.
+def test_v61_rally_capture_requires_raw_floor_not_only_vol_scaling():
     rng = np.random.default_rng(49)
-    # 91-day +60% rally at ~75% annualized vol
+    # 91-day ~+150% rally at ~75% annualized vol
     basket_r = rng.normal(0.0055, 0.039, 91)
-    # 8%-vol book earning +4% over the same rally (raw capture ~6.7%, vol-scaled capture ~60%)
-    book_r = 0.08 * basket_r + 0.0001
     basket = _equity_from_returns(basket_r)
-    book = _equity_from_returns(book_r)
     windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
     assert windows[0].regime == "rally"
-    budget = regimes.RiskBudget(rally_vol_capture_fraction=0.25)
-    verdicts = regimes.regime_gates(book, basket, windows, budget)
-    assert verdicts[0]["passed"]
-    assert verdicts[0]["capture_met"] is True
-    assert verdicts[0]["vol_scaled_capture"] >= 0.25
+    budget = regimes.RiskBudget()
+    # degenerate near-zero book: vol-scaled capture alone would pass, raw capture is ~0 -> FAILS
+    tiny = _equity_from_returns(1e-11 * basket_r)
+    v_tiny = regimes.regime_gates(tiny, basket, windows, budget)[0]
+    assert v_tiny["vol_scaled_capture"] >= budget.rally_vol_capture_fraction
+    assert v_tiny["capture"] < budget.rally_min_raw_capture
+    assert v_tiny["capture_met"] is False
+    # old escape route (8%-vol, ~6% raw) is also illegal now
+    low = _equity_from_returns(0.08 * basket_r + 0.0001)
+    assert regimes.regime_gates(low, basket, windows, budget)[0]["capture_met"] is False
+    # a properly participated book meets both bars
+    real = _equity_from_returns(0.45 * basket_r)
+    v_real = regimes.regime_gates(real, basket, windows, budget)[0]
+    assert v_real["capture_met"] is True and v_real["passed"]
 
 
 # 2b. I3: rally participation is AGGREGATED — missing the bar in 1 of 3 rally windows no longer
@@ -600,7 +608,7 @@ def _feas_basket():
     return basket
 
 
-def test_v61_feasibility_hybrid_passes_flat_fails_exact_graders():
+def test_v61_feasibility_causal_witness_passes_degeneracies_fail_exact_graders():
     from crypto_trade.tournament.v61 import feasibility as F
 
     design = _feas_design()
@@ -610,31 +618,56 @@ def test_v61_feasibility_hybrid_passes_flat_fails_exact_graders():
     windows = regime_evaluation.classify_from_design(bsk / bsk.iloc[0], design)
     assert [w.regime for w in windows] == ["chop", "rally", "crash", "chop"]
     books = F.reference_books(design)
-    hybrid = F.evaluate_book(design, None, books["hybrid_gated_vol"],
-                             phase="development", basket=basket)
-    assert hybrid["passed"], {k: v for k, v in hybrid["obligations"].items()}
-    flat = F.evaluate_book(design, None, books["flat_cash"],
-                           phase="development", basket=basket)
-    assert not flat["passed"]
-    assert flat["obligations"]["scorecard"] is False  # rally participation is non-optional
+    # B7: the certified witness must be causally implementable — completed-block labels, t-1 vol
+    # sizing, and a causal self-drawdown throttle. The look-ahead hybrid now FAILS this tape.
+    wit = F.evaluate_book(design, None, books["throttled_hybrid"],
+                          phase="development", basket=basket)
+    assert wit["passed"], {k: v for k, v in wit["obligations"].items() if not v}
+    # B2/B8: nothingness and the near-zero degeneracy are both illegal
+    for name in ("flat_cash", "near_zero"):
+        bad = F.evaluate_book(design, None, books[name], phase="development", basket=basket)
+        assert not bad["passed"], name
+        assert bad["obligations"]["scorecard"] is False  # rally participation is non-optional
 
 
 def test_v61_feasibility_certificate_is_design_bound(tmp_path):
     from crypto_trade.tournament.v61 import feasibility as F
 
     design = _feas_design()
+    import dataclasses
+
     cert = {
         "schema": "v61.feasibility.1",
         "design_digest": F.design_digest(design),
+        "generation": design["data"]["identity"],
+        "evidence_class": "organizer_side_feasibility",
+        "participant_visible": False,
+        "criterion_phase": "development",
+        "risk_budget": dataclasses.asdict(regime_evaluation.risk_budget_from_design(design)),
         "feasible": True,
         "nontrivial": True,
         "generated_utc": "2026-12-19T00:00:00+00:00",
-        "books": {"development": {"hybrid_gated_vol": {"passed": True},
-                                  "flat_cash": {"passed": False}}},
+        "books": {"development": {"throttled_hybrid": {"passed": True},
+                                  "flat_cash": {"passed": False},
+                                  "near_zero": {"passed": False}}},
     }
     path = tmp_path / "feasibility.json"
     path.write_text(json.dumps(cert))
     assert F.verify_certificate(design, path)["ok"] is True
+    # B8: a hand-written attestation without the organizer bindings is refused
+    unbound = {k: v for k, v in cert.items() if k not in
+               ("participant_visible", "evidence_class", "criterion_phase", "generation", "risk_budget")}
+    unbound["design_digest"] = F.design_digest(design)
+    path.write_text(json.dumps(unbound))
+    bad_b8 = F.verify_certificate(design, path)
+    assert bad_b8["ok"] is False
+    assert "certificate_not_organizer_side" in bad_b8["problems"]
+    # B8: a law the near-zero degeneracy passes is no law
+    cert["books"]["development"]["near_zero"]["passed"] = True
+    path.write_text(json.dumps(cert))
+    assert "near_zero_degeneracy_passes_the_law" in F.verify_certificate(design, path)["problems"]
+    cert["books"]["development"]["near_zero"]["passed"] = False
+    path.write_text(json.dumps(cert))
     # stale design (any budget tweak) unbinds the certificate
     stale = json.loads(json.dumps(design))
     stale["regimes"]["risk_budget"]["net_ceiling"] = 0.44
@@ -663,16 +696,17 @@ def test_v61_envelope_publishes_law_constants_only():
         }},
     }
     env = F.envelope_from_report(_feas_design(), report)
-    assert env["feasible"] is True and env["reference_book"] == "hybrid_gated_vol"
+    # leakage review: the envelope is ONLY frozen law constants — no verdict, no book identity,
+    # no demonstrated tape headroom (those live in the organizer-side certificate, never prompts).
+    assert "feasible" not in env and "reference_book" not in env
+    assert "demonstrated_rally_capture_max" not in env
     assert env["max_net_exposure"] == 0.45 and env["max_beta"] == 0.5
     assert env["rally_capture_required"] == 0.25
-    assert env["demonstrated_rally_capture_max"] == pytest.approx(0.83)
-    # envelope never carries tape data: only constants and the demonstrated headroom
-    assert set(env) <= {
-        "feasible", "reference_book", "max_net_exposure", "max_beta",
-        "rally_capture_required", "rally_windows_required_fraction", "rally_hard_loss_floor",
-        "chop_alpha_tolerance", "chop_absolute_floor", "crash_dd_limit",
-        "crash_worst_day_limit", "demonstrated_rally_capture_max",
+    assert env["rally_raw_capture_floor"] == 0.08 and env["min_vol_footprint"] == 0.05
+    assert set(env) == {
+        "max_net_exposure", "max_beta", "rally_capture_required", "rally_raw_capture_floor",
+        "rally_windows_required_fraction", "rally_hard_loss_floor", "min_vol_footprint",
+        "chop_alpha_tolerance", "chop_absolute_floor", "crash_dd_limit", "crash_worst_day_limit",
     }
 
 
@@ -687,10 +721,190 @@ def test_v61_round_prompt_publishes_envelope_from_live_budget():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     blk = mod._envelope_block()
-    b = regimes.RiskBudget()
+    # B5: the envelope must render the DESIGN's budget, not the code defaults — assert equality
+    # with risk_budget_from_design on the real frozen design.json of this edition.
+    import dataclasses
+    import json as _json
+    design = _json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    b = regime_evaluation.risk_budget_from_design(design)
+    assert mod._live_budget() == b
     assert f"{b.net_ceiling * 100:g}%" in blk
+    assert f"{b.rally_min_raw_capture * 100:g}%" in blk  # B1 floor published
+    assert f"{b.min_vol_footprint * 100:g}%" in blk  # B2 footprint published
     assert "AGGREGATED" in blk and "beta-matched ALPHA" in blk
     assert "ret >= 0" not in blk  # no phantom absolute rally bar
+    # leakage review M2: no feasibility verdict, no reference-book recipe in participant prompts
+    low = blk.lower()
+    for banned in ("proven", "satisfiable", "dual_window_vol", "reference book",
+                   "sufficient to satisfy"):
+        assert banned not in low, banned
     fam = mod.templates.STRATEGY_FAMILIES[0].name
     p = mod.build_prompt("team-01", fam, "SCOPE TEST", 1, 3, 90)
     assert "ACHIEVABLE ENVELOPE" in p and "ret >= 0" not in p
+
+
+# 7. B2: a book that barely moves must fail the risk budget (participation is an obligation).
+def test_v61_near_zero_book_fails_vol_footprint_floor():
+    rng = np.random.default_rng(57)
+    basket = _equity_from_returns(rng.normal(0.0002, 0.02, 365))
+    near = _equity_from_returns(rng.normal(1e-7, 1e-8, 365))
+    win = regimes.RegimeWindow(near.index[0], near.index[120], "chop", 0.0, 0.0)
+    result = regimes.qualify_regimes(near, basket, [win], regimes.RiskBudget(), net_exposure=0.0)
+    assert "vol_footprint_floor" in result["risk"]["failures"]
+    assert result["risk"]["vol_footprint"] < regimes.RiskBudget().min_vol_footprint
+    assert not result["passed"]
+
+
+# 8. B3: the chop sleeve clamps the per-window beta to the period budget, so a book cannot bank
+#    an unbounded window regression to excuse a large losing position in rising chop.
+def test_v61_chop_sleeve_clamps_window_beta_to_budget():
+    rng = np.random.default_rng(59)
+    b_r = rng.normal(0.002, 0.01, 91)  # rising chop block: basket ~ +20%
+    basket = _equity_from_returns(b_r)
+    # leveraged short-ish construction: per-window beta far above the cap, badly negative return
+    book = _equity_from_returns(-3.0 * b_r)
+    win = regimes.RegimeWindow(basket.index[0], basket.index[85], "chop", 0.0, 0.0)
+    budget = regimes.RiskBudget()  # beta_ceiling 0.50
+    v = regimes.regime_gates(book, basket, [win], budget)[0]
+    expected = -budget.beta_ceiling * v["basket_return"]  # clamped, not -3.0x
+    assert v["chop_expected_sleeve"] == pytest.approx(expected)
+    assert "chop_alpha_miss" in v["failures"]  # the clamp keeps the obligation binding
+    # and the raw (unclamped) sleeve would have excused the loss: prove the difference binds
+    assert v["book_return"] < -budget.chop_alpha_tolerance * max(v["basket_return"], 0.0)
+
+
+# 9. B4: rally aggregation under the FROZEN DESIGN budget (0.667): 3 windows -> 2 required, a
+#    single soft miss survives. ceil() semantics would demand 3/3 (the V58 trap).
+def test_v61_rally_aggregation_uses_frozen_design_budget_rounding():
+    import json as _json
+    design = _json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    budget = regime_evaluation.risk_budget_from_design(design)
+    rows = [
+        dict(regime="rally", passed=True, capture_met=True),
+        dict(regime="rally", passed=True, capture_met=True),
+        dict(regime="rally", passed=True, capture_met=False),  # one soft miss
+    ]
+    summary = regimes.regime_summary(rows, budget)
+    assert summary["rally"]["capture_required"] == 2
+    assert summary["rally"]["passed"] is True
+    # 2 soft misses out of 3 -> fails
+    rows[1]["capture_met"] = False
+    assert regimes.regime_summary(rows, budget)["rally"]["passed"] is False
+
+
+# 10. B6: a not_run scorecard must hard-fail the phase gate (no silent pass on missing data).
+def test_v61_not_run_scorecard_fails_phase_gate():
+    from crypto_trade.tournament.v61 import generalization
+
+    structural = {"checks": {}, "failures": []}
+    sign = {"status": "passed"}
+    for status in ("not_run", "missing-any"):
+        gate = generalization.scorecard_gate(
+            structural, {"status": status, "failures": []}, sign
+        )
+        assert gate["status"] == "failed"
+        assert f"scorecard:{status}" in gate["failures"]
+        assert gate["checks"]["regime_scorecard"] is False
+
+
+# 10b. B6: NaN-sparsified reporting inside a phase can no longer dodge the scorecard.
+def test_v61_sparse_phase_book_fails_coverage_floor():
+    import pandas as _pd
+    from crypto_trade.tournament.v61 import regime_evaluation as RE
+
+    design = _feas_design()
+    period = design["calendar"]["development"]
+    idx = _pd.date_range(period["start"], period["end"], freq="D", inclusive="left")
+    rng = np.random.default_rng(61)
+    basket = _pd.Series((1.0 + _pd.Series(rng.normal(0.001, 0.02, len(idx)))).cumprod(), index=idx)
+    sparse = _pd.Series(np.nan, index=idx)
+    sparse.iloc[:20] = rng.normal(0.001, 0.02, 20)  # reports only ~6% of the phase
+    card = RE.phase_scorecard(None, design, sparse, period=period, basket=basket)
+    assert card["status"] == "not_run"
+    gate = _scorecard_gate_stub(card)
+    assert gate["status"] == "failed"
+
+
+def _scorecard_gate_stub(card):
+    from crypto_trade.tournament.v61 import generalization
+
+    return generalization.scorecard_gate(
+        {"checks": {}, "failures": []}, card, {"status": "passed"}
+    )
+
+
+# 11. B7: feasibility regime knowledge is CAUSAL — the label at day t comes only from blocks
+#     completed at or before t, and rewriting a future block cannot change today's decision.
+def test_v61_completed_labels_are_causal():
+    from crypto_trade.tournament.v61 import feasibility as F
+
+    idx = pd.date_range("2024-01-01", periods=300, freq="D")
+    w1 = regimes.RegimeWindow(idx[0], idx[91], "rally", 0.5, 0.0)
+    w2 = regimes.RegimeWindow(idx[91], idx[182], "crash", -0.4, 0.4)
+    labels = F._completed_labels(idx, [w1, w2])
+    assert (labels.loc[: idx[90]] == "chop").all()      # inside w1: not yet knowable
+    assert (labels.loc[idx[91] : idx[181]] == "rally").all()  # w1 completed
+    assert (labels.loc[idx[182] :] == "crash").all()    # w2 completed
+    # a re-labelled FUTURE block changes nothing before its end
+    w2b = regimes.RegimeWindow(idx[91], idx[182], "chop", 0.0, 0.0)
+    labels_b = F._completed_labels(idx, [w1, w2b])
+    assert (labels_b.loc[: idx[181]] == labels.loc[: idx[181]]).all()
+
+
+
+# B3: crash-like chop waiver — a chop block whose basket V (rise then deep slide) must not
+# demand impossible alpha from a book that legally de-risked into the slide.
+def _waiver_tape():
+    import numpy as np
+    rng = np.random.default_rng(63)
+    flat = rng.normal(0.0, 0.004, 20)            # block 1 day 1-20:  sideways
+    up = rng.normal(0.0074, 0.011, 30)           # day 21-50:        +25%
+    down = rng.normal(-0.0058, 0.011, 41)        # day 51-91:        -27% -> net ~+8.6%, dd ~21% -> chop
+    basket_r = np.concatenate([flat, up, down])
+    # Book rides 0.30 beta through the rise, then de-risks to a flat slide and finishes ~-1%:
+    # ~2pp BELOW its beta-matched sleeve (a pure alpha miss) but far inside the -5% floor.
+    book_r = np.concatenate([0.30 * flat, 0.30 * up, np.full(41, -0.0028) + rng.normal(0, 0.0015, 41)])
+    basket = _equity_from_returns(basket_r)
+    book = _equity_from_returns(book_r)
+    windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35,
+                                       crash_return=-0.15, rally_gain=0.20)
+    return book, basket, windows
+
+
+def test_v61_chop_crash_like_waiver_binds_and_proves():
+    book, basket, windows = _waiver_tape()
+    assert windows[0].regime == "chop"
+    budget = regimes.RiskBudget()
+    assert budget.chop_crash_like_drawdown == 0.15
+    fb = walkforward.walk_forward_feedback(book, basket, windows, budget,
+                                           visible_end=basket.index[-1], net_exposure=0.10)
+    cw = [w for w in fb["windows"] if w["regime"] == "chop"][0]
+    assert cw["basket_drawdown"] >= budget.chop_crash_like_drawdown
+    assert cw["chop_alpha_waived"] is True
+    assert cw["passed"] is True
+    assert "chop_alpha_miss" not in cw["failures"]
+    assert "chop_large_loss" not in cw["failures"]
+    # Control: with the waiver disabled (threshold above this tape's V) the same book FAILS alpha.
+    strict = regimes.RiskBudget(chop_crash_like_drawdown=0.40)
+    fb2 = walkforward.walk_forward_feedback(book, basket, windows, strict,
+                                            visible_end=basket.index[-1], net_exposure=0.10)
+    cw2 = [w for w in fb2["windows"] if w["regime"] == "chop"][0]
+    assert cw2["chop_alpha_waived"] is False
+    assert "chop_alpha_miss" in cw2["failures"]
+    # The rendered feedback must show the waiver explicitly (I4: grader path, visible).
+    assert "WAIVED" in walkforward.render_feedback(fb)
+
+
+def test_v61_waiver_never_escapes_large_loss_floor():
+    import numpy as np
+    book, basket, windows = _waiver_tape()
+    rng = np.random.default_rng(64)
+    br = book.pct_change().fillna(0).to_numpy()
+    # Same rise, but the slide keeps bleeding: book finishes ~-6% — under the -5% floor.
+    bad_r = np.concatenate([br[:50], np.full(41, -0.0042) + rng.normal(0, 0.0015, 41)])
+    bad = _equity_from_returns(bad_r)
+    fb = walkforward.walk_forward_feedback(bad, basket, windows, regimes.RiskBudget(),
+                                           visible_end=basket.index[-1], net_exposure=0.10)
+    cw = [w for w in fb["windows"] if w["regime"] == "chop"][0]
+    assert cw["chop_alpha_waived"] is True
+    assert "chop_large_loss" in cw["failures"]

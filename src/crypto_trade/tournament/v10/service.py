@@ -80,7 +80,7 @@ class OrganizerService:
         release.verify()
         if store.id != release.plan.data_sha256:
             raise ValueError("store generation differs from the frozen V10 plan")
-        if worker.cpus != (18,) or worker.configuration or worker.sdk_package != "t10sdk":
+        if worker.cpus != (15,) or worker.configuration or worker.sdk_package != "t10sdk":
             raise ValueError("an unconfigured CPU-18 worker is required")
         if worker.python != ROOT / ".venv/bin/python":
             raise ValueError("worker must use this worktree's separate locked interpreter")

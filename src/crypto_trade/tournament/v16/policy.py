@@ -94,9 +94,9 @@ def engine_policy(design, *, team=None):
         ),
         host=dataclasses.replace(
             RETAINED_PROTOCOL.host,
-            organizer_cpus=(18,),
+            organizer_cpus=(15,),
             organizer_max_cpus=1,
-            team_cpu_sets=((18,),),
+            team_cpu_sets=((15,),),
             team_memory_max=f"{execution['strategy_runtime']['max_memory_mb']}M",
             team_cpu_quota="100%",
         ),

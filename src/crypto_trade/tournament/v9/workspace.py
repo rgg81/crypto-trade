@@ -53,7 +53,7 @@ def prepare_team(team, *, token, kit, training, windows):
     spec = jail.JailSpec(
         team,
         stage,
-        (18,),
+        (15,),
         POLICY.host.team_memory_max,
         POLICY.host.team_cpu_quota,
         binds=(

@@ -35,7 +35,7 @@ ENGINE_POLICY = dataclasses.replace(
     evidence=dataclasses.replace(V9_POLICY.evidence, field_error=0.01),
     budget=dataclasses.replace(V9_POLICY.budget, concurrency=1),
     host=dataclasses.replace(
-        V9_POLICY.host, organizer_cpus=(18,), organizer_max_cpus=1, team_cpu_sets=((18,),)
+        V9_POLICY.host, organizer_cpus=(15,), organizer_max_cpus=1, team_cpu_sets=((15,),)
     ),
 )
 
@@ -125,7 +125,7 @@ def runtime_policy(limits):
 def require_runtime():
     if sys.version_info[:2] != (3, 13) or Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
         raise ValueError("V10 requires this worktree's locked Python 3.13 environment")
-    if os.sched_getaffinity(0) != {18}:
-        raise ValueError("V10 execution requires CPU 18 only")
+    if os.sched_getaffinity(0) != {15}:
+        raise ValueError("V10 execution requires CPU 15 only")
     if any(os.environ.get(name) != "1" for name in THREAD_VARIABLES):
         raise ValueError("V10 execution requires one numeric thread")

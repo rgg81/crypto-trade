@@ -12,7 +12,7 @@ Runs all 12 teams through 3 sequential IS research rounds each:
     credentials vault, sessions, memories and skills are absent from the jail's mount namespace).
 - The organizer checkout, full 2021-2026 market store, and all other teams' stages are completely
   absent from the jail's mount namespace.
-- Every round's submitted strategy is measured strictly sequentially on CPU 18 with
+- Every round's submitted strategy is measured strictly sequentially on CPU 15 with
   OMP_NUM_THREADS=1 via `tools/simple/after_round_v61.py` (serialized by an exclusive file lock)
   and rich leak-free walk-forward regime + 10-crisis feedback is written into the lane for the
   next round.
@@ -53,10 +53,10 @@ HERMES_AGENT = HERMES_DIR / "hermes-agent"
 HERMES_LAUNCHER = HERMES_AGENT / ".hermes" / "bin" / "hermes"
 HERMES_TOOLS = HERMES_DIR / "tools"
 ALIBABA_PLUGIN_SRC = HERMES_DIR / "plugins" / "model-providers" / "alibaba-token-plan"
-MEASURE_LOCK = Path("/tmp/top40v61-measure-cpu18.lock")
+MEASURE_LOCK = Path("/tmp/top40v61-measure-cpu15.lock")
 
-# Research CPUs (deliberately disjoint from CPU 18, which is reserved exclusively for official measurement).
-RESEARCH_CPUS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+# Research CPUs (deliberately disjoint from CPU 15, which is reserved exclusively for official measurement).
+RESEARCH_CPUS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
 # Fast-close breaker: if several teams fail within minutes with nothing committed, the gateway edge
 # (not the team) is down; stop the whole field for diagnosis instead of sweeping retries.
@@ -278,28 +278,57 @@ def _guard_prompt(text, where="round prompt", own=None):
             raise AssertionError(f"{where} would leak cross-lane id {m.group(0)!r}; organizer bug")
 
 
+def _live_budget() -> regimes.RiskBudget:
+    """The RiskBudget EXACTLY as the frozen design declares it (B5: prompt law == grader law).
+    Falls back to code defaults only if the design is absent (synthetic smoke)."""
+    design_path = ROOT / "tournament" / "top40-v61" / "design.json"
+    try:
+        raw = json.loads(design_path.read_text())["regimes"]["risk_budget"]
+    except (OSError, ValueError, KeyError):
+        return regimes.RiskBudget()
+    import dataclasses
+
+    allowed = {f.name for f in dataclasses.fields(regimes.RiskBudget)}
+    return regimes.RiskBudget(**{k: v for k, v in raw.items() if k in allowed})
+
+
 def _envelope_block() -> str:
-    """I5: achievable envelope rendered from the SAME RiskBudget the grader instantiates — the
-    prompt can never drift from the law (I4's one-code-path principle, applied to the brief)."""
-    b = regimes.RiskBudget()
+    """I5: achievable envelope rendered from the SAME RiskBudget the grader instantiates from the
+    FROZEN DESIGN (B5) — the prompt can never drift from the law. States only the law itself: no
+    feasibility verdicts, no reference books, no tape numbers (adversarial review: even a
+    qualitative 'proven satisfiable + which layers suffice' line discloses organizer-only state)."""
+    b = _live_budget()
     pct = lambda x: f"{x * 100:g}"  # noqa: E731
     return (
-        "ACHIEVABLE ENVELOPE (V61 — these regime gates are PROVEN jointly satisfiable under the caps; "
-        "the walls are physical, not phantom):\n"
-        f"- Caps: |net exposure| <= {pct(b.net_ceiling)}%, |market beta| <= {pct(b.beta_ceiling)}%, |net|/gross <= {pct(b.net_ratio_ceiling)}%.\n"
-        f"- RALLY obligation is AGGREGATED and exposure-invariant: you need vol-scaled capture >= {pct(b.rally_vol_capture_fraction)}% "
-        f"in at least {b.rally_min_window_fraction * 100:.0f}% of rally windows (a single soft miss does NOT fail the scorecard); "
-        f"the only hard rally ban is losing more than {pct(b.rally_max_loss)}% inside one window. Capture scales with the basket move "
-        "you take PER UNIT OF YOUR OWN VOLATILITY, so sizing down in hostile tape costs no capture points — going flat in rallies does.\n"
-        f"- CHOP obligation is beta-matched ALPHA, not an absolute carry bar: in each chop window your return must beat "
-        f"window_beta x basket_return by >= -{pct(b.chop_alpha_tolerance)}pp, and never lose more than {pct(b.chop_max_loss)}% outright. "
-        "A book that rides its own beta-matched sleeve passes; only model decay (bleeding vs your own market exposure) fails.\n"
-        f"- CRASH obligation is preservation: per crash window drawdown <= {pct(b.crash_max_drawdown)}%, worst day >= -{pct(b.crash_worst_day)}%, "
-        "and no worse than the basket when the block net actually fell (V-shaped blocks never demand participation).\n"
-        "- The two shipped risk layers (vol targeting via `dual_window_vol` + regime-differentiated exposure) composed inside the caps are "
-        "sufficient to satisfy every regime obligation while keeping worst-day and drawdown inside the structural ceilings. "
-        "Books that fail do so by being flat in rallies, carrying unmanaged beta through crashes, or decaying vs their own sleeve — "
-        "not because an absolute Sharpe bar is unreachable (none exists in the regime law).\n\n"
+        "ACHIEVABLE ENVELOPE (V61 — every figure below is the frozen law the grader runs, from the "
+        "same code path that grades you):\n"
+        f"- Caps: |net exposure| <= {pct(b.net_ceiling)}%, |market beta| <= {pct(b.beta_ceiling)}%, "
+        f"|net|/gross <= {pct(b.net_ratio_ceiling)}%, and your realized daily volatility must be >= "
+        f"{pct(b.min_vol_footprint)}% of the basket's over each phase (a book that barely moves is "
+        "illegal — participation is an obligation, not an option).\n"
+        f"- RALLY obligation is AGGREGATED: participation means vol-scaled capture >= "
+        f"{pct(b.rally_vol_capture_fraction)}% AND raw capture >= {pct(b.rally_min_raw_capture)}% "
+        "together in at least round("
+        f"{b.rally_min_window_fraction:.3f} x n) of the n rally windows (e.g. 2 of 3 — a single soft "
+        f"miss does not fail the scorecard); the only hard per-window rally ban is losing more than "
+        f"{pct(b.rally_max_loss)}% inside one window. Vol-scaled capture measures the basket move you "
+        "take PER UNIT OF YOUR OWN VOLATILITY; the raw floor makes absolute participation non-zero, so "
+        "shrinking exposure is not a free escape.\n"
+        f"- CHOP obligation is beta-matched ALPHA: in each chop window your return must beat "
+        f"(window_beta clamped to |.|<={pct(b.beta_ceiling)}%) x basket_return by >= "
+        f"-{pct(b.chop_alpha_tolerance)}pp, and never lose more than {pct(b.chop_max_loss)}% outright. "
+        "Riding your own market sleeve passes; only decay against your own exposure fails. If the "
+        f"basket itself fell >= {pct(b.chop_crash_like_drawdown)}% peak-to-trough inside a chop "
+        "window, the alpha obligation is WAIVED there and only the large-loss floor binds; every "
+        "waiver is shown in your feedback.\n"
+        f"- CRASH obligation is preservation: per crash window drawdown <= {pct(b.crash_max_drawdown)}%, "
+        f"worst day >= -{pct(b.crash_worst_day)}%, and no worse than the basket when the block net "
+        "actually fell (V-shaped blocks never demand participation).\n"
+        "- DATA LAW: report returns for every trading day of every phase — a scorecard that cannot "
+        "run (coverage < 60% of phase days, gaps, or not_run) FAILS the phase gate outright.\n"
+        "- The regime law is structural and basket-relative: no absolute Sharpe bar exists anywhere "
+        "in it. Books fail by being flat in rallies, carrying unmanaged beta through crashes, decaying "
+        "vs their own sleeve, or not participating — never because the market 'the tape' decided.\n\n"
     )
 
 
@@ -657,7 +686,7 @@ def copy_previous_round(prev_stage: Path, next_stage: Path) -> None:
 def measure_serialized(
     release_path: Path, stage: Path, team: str, number: int, log_path: Path, *, training_mount: Path | None = None
 ) -> dict:
-    """Run tools/simple/after_round_v61.py strictly sequentially on CPU 18 with OMP_NUM_THREADS=1."""
+    """Run tools/simple/after_round_v61.py strictly sequentially on CPU 15 with OMP_NUM_THREADS=1."""
     env = {
         **os.environ,
         "PYTHONDONTWRITEBYTECODE": "1",

@@ -88,7 +88,7 @@ def build_edition(root: Path) -> dict:
     source.parent.mkdir(parents=True, exist_ok=True)
     source.write_text(_STRATEGY)
     worker = WorkerSpec(
-        ROOT / ".venv/bin/python", root / "kit", "plain", cpus=(18,),
+        ROOT / ".venv/bin/python", root / "kit", "plain", cpus=(15,),
         configuration={"weight": 0.04}, sdk_package="t16sdk",
     )
     return dict(
