@@ -232,11 +232,13 @@ def _validate_regimes(value, *, frozen):
         "net_ratio_ceiling",
         "rally_capture_fraction",
         "rally_vol_capture_fraction",
-        "rally_min_return",
+        "rally_min_window_fraction",
+        "rally_max_loss",
         "crash_max_drawdown",
         "crash_worst_day",
         "crash_basket_margin",
-        "chop_min_carry",
+        "chop_alpha_tolerance",
+        "chop_max_loss",
     }
     required_rb = {
         "beta_ceiling",
@@ -244,7 +246,10 @@ def _validate_regimes(value, *, frozen):
         "crash_max_drawdown",
         "crash_worst_day",
         "crash_basket_margin",
-        "chop_min_carry",
+        "chop_alpha_tolerance",
+        "chop_max_loss",
+        "rally_min_window_fraction",
+        "rally_max_loss",
     }
     if not isinstance(budget, dict) or not (required_rb <= set(budget) <= allowed_rb):
         raise ValueError(f"regime risk_budget keys outside {sorted(allowed_rb)}")
@@ -260,6 +265,14 @@ def _validate_regimes(value, *, frozen):
         raise ValueError("regime risk_budget rally_vol_capture_fraction must be positive")
     if budget.get("rally_capture_fraction") is not None and budget["rally_capture_fraction"] <= 0:
         raise ValueError("regime risk_budget rally_capture_fraction must be positive")
+    if not 0 < budget.get("rally_min_window_fraction", 1) <= 1:
+        raise ValueError("regime risk_budget rally_min_window_fraction must be in (0, 1]")
+    if budget.get("rally_max_loss", 0) <= 0:
+        raise ValueError("regime risk_budget rally_max_loss must be positive")
+    if budget.get("chop_alpha_tolerance", 0) < 0:
+        raise ValueError("regime risk_budget chop_alpha_tolerance must be non-negative")
+    if budget.get("chop_max_loss", 0) <= 0:
+        raise ValueError("regime risk_budget chop_max_loss must be positive")
     if budget.get("net_ratio_ceiling") is not None and not 0 < budget["net_ratio_ceiling"] <= 1:
         raise ValueError("regime risk_budget net_ratio_ceiling must be in (0, 1]")
     for name in ("frozen_at", "frozen_by", "calibration"):

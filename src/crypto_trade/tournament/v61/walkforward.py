@@ -47,7 +47,7 @@ def walk_forward_feedback(
         raise ValueError(f"insufficient visible equity history up to {visible_end}")
 
     verdicts = regimes.regime_gates(book_vis, basket_vis, seen, budget)
-    summary = regimes.regime_summary(verdicts)
+    summary = regimes.regime_summary(verdicts, budget)
     metrics = regime_scoring.per_regime_metrics(book_vis, basket_vis, seen)
     alphas = regime_scoring.regime_alpha_summary(metrics)
     failing = [regime for regime, row in summary.items() if not row["passed"]]

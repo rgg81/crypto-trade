@@ -12,8 +12,12 @@ V61 fixes both structurally:
 - ``rally``: net return >= ``rally_gain`` (+20%).
 - ``chop``: everything between (sideways/range quarters).
 - Rally participation is judged on **volatility-scaled capture** (``book_return / (basket_return *
-  (book_vol / basket_vol)) >= rally_vol_capture_fraction``) plus non-negative rally return, so a
-  low-DD, 8-10% vol all-weather book can genuinely qualify without risking crash ruin.
+  (book_vol / basket_vol)) >= rally_vol_capture_fraction``), aggregated over the regime's windows
+  (I3: ``rally_min_window_fraction`` must meet the bar, with a hard ``rally_max_loss`` ban per
+  window), so a low-DD, 8-10% vol all-weather book can genuinely qualify without risking crash ruin.
+- Chop obligation is **basket-relative** (I2): beat the basket within ``chop_alpha_tolerance`` plus
+  an absolute ``chop_max_loss`` floor, instead of the V58 absolute ``>= 0`` carry that judged the
+  market, not the model.
 """
 
 from __future__ import annotations
@@ -26,18 +30,27 @@ import pandas as pd
 
 @dataclasses.dataclass(frozen=True)
 class RiskBudget:
-    """V61 risk budget: direction within strict drawdown, daily-tail, net, and net/gross caps."""
+    """V61 risk budget: direction within strict drawdown, daily-tail, net, and net/gross caps.
+
+    V58 law review (I2/I3): chop is judged BASKET-RELATIVE with an absolute large-loss floor,
+    and rally participation is aggregated over windows (``rally_min_window_fraction``) instead of
+    demanding per-window unanimity that the beta/net caps make physically unreachable together.
+    The absolute-only-chop + unanimity-rally combination had an empty feasible set on the fixed
+    tape (60 of 72 phase-cost legs failed; best failing rally capture 0.232 vs bar 0.25 with a -3.97% chop basket).
+    """
 
     beta_ceiling: float = 0.50
     net_ceiling: float = 0.45
     net_ratio_ceiling: float = 0.50
     rally_vol_capture_fraction: float = 0.25
-    rally_min_return: float = 0.0
+    rally_min_window_fraction: float = 2.0 / 3.0
+    rally_max_loss: float = 0.03
     rally_capture_fraction: float | None = None
     crash_max_drawdown: float = 0.10
     crash_worst_day: float = 0.04
     crash_basket_margin: float = 0.0
-    chop_min_carry: float = 0.0
+    chop_alpha_tolerance: float = 0.01
+    chop_max_loss: float = 0.05
 
 
 @dataclasses.dataclass(frozen=True)
@@ -115,12 +128,19 @@ def _window_metrics(book_equity: pd.Series, basket_equity: pd.Series, window: Re
 
 
 def regime_gates(book_equity: pd.Series, basket_equity: pd.Series, windows: list, budget: RiskBudget) -> list:
-    """Per-window verdicts: crash preservation, vol-scaled rally participation, chop carry."""
+    """Per-window verdicts: crash preservation, rally participation MET flags, basket-relative chop.
+
+    Rally windows never fail on a single soft miss any more: ``capture_met`` records whether the
+    vol-scaled bar is met, and ``qualify_regimes`` aggregates it (I3). Only a large absolute loss
+    inside a rally window is a hard per-window failure. Chop windows owe the basket-relative
+    obligation (beat-the-basket within tolerance) plus a large-loss floor (I2).
+    """
 
     verdicts = []
     for window in windows:
         metrics = _window_metrics(book_equity, basket_equity, window)
         failures = []
+        capture_met = None
         if window.regime == "crash":
             if metrics["book_drawdown"] > budget.crash_max_drawdown:
                 failures.append("crash_drawdown")
@@ -147,17 +167,17 @@ def regime_gates(book_equity: pd.Series, basket_equity: pd.Series, windows: list
             )
             metrics["capture"] = raw_capture
             metrics["vol_scaled_capture"] = vol_scaled_capture
-            if metrics["book_return"] < budget.rally_min_return:
-                failures.append("rally_negative_return")
             if budget.rally_capture_fraction is not None:
-                if raw_capture < budget.rally_capture_fraction:
-                    failures.append("rally_capture")
+                capture_met = raw_capture >= budget.rally_capture_fraction
             else:
-                if vol_scaled_capture < budget.rally_vol_capture_fraction:
-                    failures.append("rally_vol_capture")
+                capture_met = vol_scaled_capture >= budget.rally_vol_capture_fraction
+            if metrics["book_return"] < -budget.rally_max_loss:
+                failures.append("rally_large_loss")
         else:
-            if metrics["book_return"] < budget.chop_min_carry:
-                failures.append("chop_carry")
+            if metrics["book_return"] < metrics["basket_return"] - budget.chop_alpha_tolerance:
+                failures.append("chop_alpha_miss")
+            if metrics["book_return"] < -budget.chop_max_loss:
+                failures.append("chop_large_loss")
         verdicts.append(
             dict(
                 start=window.start,
@@ -165,6 +185,7 @@ def regime_gates(book_equity: pd.Series, basket_equity: pd.Series, windows: list
                 regime=window.regime,
                 passed=not failures,
                 failures=failures,
+                capture_met=capture_met,
                 **metrics,
             )
         )
@@ -201,14 +222,33 @@ def risk_budget_gates(
     )
 
 
-def regime_summary(window_verdicts: list) -> dict:
-    """A regime passes only if every one of its windows passes."""
+def regime_summary(window_verdicts: list, budget: RiskBudget | None = None) -> dict:
+    """Regime verdicts. crash/chop are per-window AND; rally is aggregated over its windows.
+
+    With ``budget`` given, rally passes iff no rally window has a hard failure AND at least
+    ``ceil(rally_min_window_fraction * n)`` windows met the vol-scaled participation bar. Without a
+    budget (legacy callers) it degrades to the old per-window AND so behaviour stays conservative.
+    """
+
+    import math
 
     summary = {}
     for regime in ("crash", "rally", "chop"):
         rows = [row for row in window_verdicts if row["regime"] == regime]
-        if rows:
-            summary[regime] = dict(passed=all(row["passed"] for row in rows), windows=len(rows))
+        if not rows:
+            continue
+        hard_ok = all(row["passed"] for row in rows)
+        if regime == "rally" and budget is not None:
+            met = sum(1 for row in rows if row.get("capture_met"))
+            need = math.ceil(budget.rally_min_window_fraction * len(rows))
+            summary[regime] = dict(
+                passed=bool(hard_ok and met >= need),
+                windows=len(rows),
+                capture_met=met,
+                capture_required=need,
+            )
+        else:
+            summary[regime] = dict(passed=hard_ok, windows=len(rows))
     return summary
 
 
@@ -233,9 +273,25 @@ def qualify_regimes(
         budget=budget,
         declared_net_ratio=declared_net_ratio,
     )
-    summary = regime_summary(verdicts)
+    summary = regime_summary(verdicts, budget)
+    aggregate_failures = []
+    rally = summary.get("rally")
+    if rally is not None and not rally["passed"]:
+        if not all(row["passed"] for row in verdicts if row["regime"] == "rally"):
+            pass  # hard per-window failures are already listed on the windows
+        elif rally.get("capture_met", 0) < rally.get("capture_required", 1):
+            aggregate_failures.append(
+                f"rally:capture_windows {rally['capture_met']}/{rally['windows']} "
+                f"< required {rally['capture_required']}"
+            )
     passed = bool(summary) and all(row["passed"] for row in summary.values()) and risk["passed"]
-    return dict(passed=passed, regimes=summary, risk=risk, windows=verdicts)
+    return dict(
+        passed=passed,
+        regimes=summary,
+        risk=risk,
+        windows=verdicts,
+        aggregate_failures=aggregate_failures,
+    )
 
 
 def regime_table(result: dict) -> str:

@@ -53,10 +53,63 @@ def test_v61_vol_scaled_rally_capture_is_feasible_for_low_vol_books():
     book = _equity_from_returns(book_r)
     windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
     assert windows[0].regime == "rally"
-    budget = regimes.RiskBudget(rally_vol_capture_fraction=0.25, rally_min_return=0.0)
+    budget = regimes.RiskBudget(rally_vol_capture_fraction=0.25)
     verdicts = regimes.regime_gates(book, basket, windows, budget)
     assert verdicts[0]["passed"]
+    assert verdicts[0]["capture_met"] is True
     assert verdicts[0]["vol_scaled_capture"] >= 0.25
+
+
+# 2b. I3: rally participation is AGGREGATED — missing the bar in 1 of 3 rally windows no longer
+#     fails the whole scorecard (the V58 unanimity trap), but a large rally loss still does.
+def test_v61_rally_capture_aggregated_not_unanimous():
+    rng = np.random.default_rng(51)
+    windows_r, book_r = [], []
+    # windows 1-2: follow the rally (scaled capture ~1.0, meets bar)
+    # window 3: near-flat return swamped by independent noise -> scaled capture ~0.19, soft miss
+    for spec in (0.08, 0.08, None):
+        r_rally = rng.normal(0.0055, 0.039, 91)
+        windows_r.append(r_rally)
+        if spec is not None:
+            book_r.append(spec * r_rally + 0.0001)
+        else:
+            book_r.append(0.02 * r_rally + rng.normal(0.0, 0.004, 91) - 0.00005)
+    basket = _equity_from_returns(np.concatenate(windows_r))
+    book = _equity_from_returns(np.concatenate(book_r))
+    windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
+    assert [w.regime for w in windows] == ["rally", "rally", "rally"]
+    budget = regimes.RiskBudget()
+    verdicts = regimes.regime_gates(book, basket, windows, budget)
+    met = sum(1 for v in verdicts if v["capture_met"])
+    assert met == 2  # third window soft-misses the bar
+    summary = regimes.regime_summary(verdicts, budget)
+    assert summary["rally"]["passed"]  # 2/3 >= ceil(2/3 * 3) = 2
+    # a hard large loss in a rally window still fails that window outright
+    bad_book = np.concatenate([windows_r[0] * 0.6 + 0.0001, windows_r[1] * 0.6 + 0.0001,
+                               np.full(91, -0.004)])  # ~ -30% inside rally 3
+    bad_verdicts = regimes.regime_gates(_equity_from_returns(bad_book), basket, windows, budget)
+    assert "rally_large_loss" in bad_verdicts[2]["failures"]
+    assert not regimes.regime_summary(bad_verdicts, budget)["rally"]["passed"]
+
+
+# 2c. I2: chop is basket-relative — a book that loses 0.5% while the basket loses 4% PASSES
+#     (the V58 absolute carry failed it), but losing 9% in a flat tape still fails the floor.
+def test_v61_chop_basket_relative_with_absolute_floor():
+    rng = np.random.default_rng(53)
+    basket_r = rng.normal(-0.0005, 0.008, 91)  # ~ -4.5% quarter, mid vol -> chop
+    basket = _equity_from_returns(basket_r)
+    assert regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)[0].regime == "chop"
+    budget = regimes.RiskBudget()
+    # book loses half the basket's fall: relative obligation met, floor met
+    mild = _equity_from_returns(0.5 * basket_r)
+    v_mild = regimes.regime_gates(mild, basket, [regimes.classify_regimes(basket, block_days=91)[0]], budget)
+    assert v_mild[0]["passed"], v_mild[0]["failures"]
+    # flat book loses 9% in the same chop window: fails the absolute floor even if relative is met
+    harsh = _equity_from_returns(rng.normal(-0.001, 0.004, 91) - 0.0009)
+    w = regimes.classify_regimes(basket, block_days=91)
+    v_harsh = regimes.regime_gates(harsh, basket, w, budget)
+    assert not v_harsh[0]["passed"]
+    assert "chop_large_loss" in v_harsh[0]["failures"] or "chop_alpha_miss" in v_harsh[0]["failures"]
 
 
 # 3. Anti-over-leverage walk-forward feedback never pushes high-DD or high-|net|/gross books to add beta

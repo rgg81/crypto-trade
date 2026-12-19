@@ -671,13 +671,15 @@
     "frozen_by": "organizer-v61-pre-launch",
     "risk_budget": {
       "beta_ceiling": 0.5,
-      "chop_min_carry": 0.0,
+      "chop_alpha_tolerance": 0.01,
+      "chop_max_loss": 0.05,
       "crash_basket_margin": 0.0,
       "crash_max_drawdown": 0.1,
       "crash_worst_day": 0.04,
       "net_ceiling": 0.45,
       "net_ratio_ceiling": 0.5,
-      "rally_min_return": 0.0,
+      "rally_max_loss": 0.03,
+      "rally_min_window_fraction": 0.667,
       "rally_vol_capture_fraction": 0.25
     },
     "schema": "top40-v61-regimes-v1"

@@ -172,6 +172,8 @@ def phase_scorecard(
             failures.append(f"{verdict['regime']}:{name}@{pd.Timestamp(verdict['start']).date()}")
     for name in result["risk"]["failures"]:
         failures.append(f"risk:{name}")
+    for token in result.get("aggregate_failures", []):
+        failures.append(f"scorecard:{token}")
     return dict(
         status="passed" if result["passed"] else "failed",
         regimes=result["regimes"],
