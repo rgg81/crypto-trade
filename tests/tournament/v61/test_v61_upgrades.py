@@ -527,3 +527,22 @@ def test_v61_multi_name_cascade_builder():
         np.nan_to_num(tape.arrays["close"], nan=-7.0),
         np.nan_to_num(tape2.arrays["close"], nan=-7.0),
     )
+
+
+# 2d. I4: participant feedback is RENDERED FROM THE GRADER'S OWN VERDICTS — gate names and exact
+#     thresholds appear in the rendered table; the parallel relative-alpha table is gone.
+def test_v61_feedback_renders_gate_verdicts_not_parallel_model():
+    import numpy as np
+    rng = np.random.default_rng(61)
+    basket_r = np.concatenate([rng.normal(0.0055, 0.039, 91), rng.normal(-0.0005, 0.008, 91)])
+    book_r = np.concatenate([0.08 * basket_r[:91] + 0.0001, np.full(91, -0.0015)])  # chop window: -13.5%
+    basket = _equity_from_returns(basket_r)
+    book = _equity_from_returns(book_r)
+    windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
+    fb = walkforward.walk_forward_feedback(book, basket, windows, regimes.RiskBudget(),
+                                           visible_end=basket.index[-1], net_exposure=0.1)
+    text = walkforward.render_feedback(fb)
+    assert "chop_large_loss" in text          # grader's failure token verbatim
+    assert "capture_met" in text or "PASS" in text
+    assert "mean_alpha=" not in text.split("next:")[0]  # no parallel verdict table
+    assert fb["budget"]["rally_vol_capture_fraction"] == 0.25

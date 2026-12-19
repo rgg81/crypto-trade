@@ -9,6 +9,8 @@ when risk headroom is tight.
 
 from __future__ import annotations
 
+import dataclasses
+
 import pandas as pd
 
 from crypto_trade.tournament.v61 import regime_scoring, regimes
@@ -62,6 +64,7 @@ def walk_forward_feedback(
         regime_alpha=alphas,
         windows=verdicts,
         all_pass=not failing,
+        budget=dataclasses.asdict(budget),
         repair_hint=_repair_hint(
             failing,
             worst,
@@ -69,6 +72,7 @@ def walk_forward_feedback(
             max_drawdown=max_dd,
             net_exposure=net_exposure,
             declared_net_ratio=declared_net_ratio,
+            budget=budget,
         ),
     )
 
@@ -81,9 +85,11 @@ def _repair_hint(
     max_drawdown: float = 0.0,
     net_exposure: float = 0.0,
     declared_net_ratio: float | None = None,
+    budget: regimes.RiskBudget | None = None,
 ) -> str:
     if not failing:
         return "All visible regimes pass. Verify 2x-cost resilience, bear-fold stability, and drawdown throttle."
+    b = budget or regimes.RiskBudget()
     hints = []
     risk_tight = (
         max_drawdown > 0.08
@@ -103,20 +109,26 @@ def _repair_hint(
             "(max 7d/21d), drawdown_risk_scale(ctx.account), and an acute-crash smoothing bypass."
         )
     if "rally" in failing:
+        base = (
+            f"Rally obligation: at least {int(b.rally_min_window_fraction * 100)}% of rally windows need "
+            f"vol-scaled capture >= {b.rally_vol_capture_fraction:.2f}, and no rally window may lose more "
+            f"than {b.rally_max_loss * 100:.0f}%."
+        )
         if risk_tight:
             hints.append(
-                "Rally failure: improve signal quality and reduce short-beta drag inside your existing risk "
-                "budget rather than cranking leverage or net exposure."
+                base + " Meet it by improving signal quality and removing short-beta drag inside your "
+                "existing risk budget — do NOT crank leverage or net exposure."
             )
         else:
             hints.append(
-                "Rally failure: vol-scaled rally participation is below 25% or return is negative. "
-                "Eliminate structural short-beta drag in confirmed uptrends while keeping |net|/gross <= 0.45."
+                base + " Eliminate structural short-beta drag in confirmed uptrends while keeping "
+                "|net|/gross <= 0.45."
             )
     if "chop" in failing:
         hints.append(
-            "Chop failure: negative net return in sideways markets. Reduce turnover/2x-cost drag and "
-            "verify your cross-sectional signal earns its costs without trending tailwinds."
+            f"Chop obligation: in every chop window stay within {b.chop_alpha_tolerance * 100:.0f}pp of the "
+            f"basket return and never lose more than {b.chop_max_loss * 100:.0f}% outright. Reduce "
+            "turnover/2x-cost drag and verify the signal earns its costs without trending tailwinds."
         )
     if worst and worst in alphas:
         hints.append(
@@ -125,9 +137,23 @@ def _repair_hint(
     return " ".join(hints)
 
 
-def format_feedback(result: dict) -> str:
-    """Compact walk-forward summary for round feedback."""
+def format_feedback(result: dict, budget: regimes.RiskBudget | None = None) -> str:
+    """Compact walk-forward summary for round feedback — RENDERED FROM THE GRADER'S OWN VERDICTS.
 
+    I4 (law): every number and verdict teams see comes from the same ``regime_gates``/
+    ``regime_summary`` output that decides pass/fail, never from a parallel model. Window lines
+    name the exact obligation, its threshold, and the book's own value.
+    """
+
+    if budget is None:
+        raw = result.get("budget")
+        allowed = {f.name for f in dataclasses.fields(regimes.RiskBudget)}
+        budget = (
+            regimes.RiskBudget(**{k: v for k, v in raw.items() if k in allowed})
+            if isinstance(raw, dict)
+            else regimes.RiskBudget()
+        )
+    b = budget
     lines = [
         f"Regime feedback (walk-forward, visible through {result['visible_end'][:10]}, "
         f"{result['windows_evaluated']} windows):"
@@ -136,13 +162,35 @@ def format_feedback(result: dict) -> str:
         row = result["regimes"].get(regime)
         if not row:
             continue
-        alpha = result["regime_alpha"].get(regime, {})
-        lines.append(
-            f"  {regime:6} {row['windows']}w  {'PASS' if row['passed'] else 'FAIL'}  "
-            f"mean_alpha={alpha.get('mean_alpha', 0.0):+.4f}  "
-            f"worst_alpha={alpha.get('worst_alpha', 0.0):+.4f}  "
-            f"mean_sharpe={alpha.get('mean_sharpe', 0.0):+.2f}"
-        )
+        head = f"  {regime:6} {row['windows']}w  {'PASS' if row['passed'] else 'FAIL'}"
+        if regime == "rally" and "capture_met" in row:
+            head += (
+                f"  capture_met {row['capture_met']}/{row['windows']} (need >= {row['capture_required']};"
+                f" bar: vol-scaled capture >= {b.rally_vol_capture_fraction:.2f},"
+                f" max window loss {b.rally_max_loss * 100:.0f}%)"
+            )
+        lines.append(head)
+        for w in result.get("windows", []):
+            if w["regime"] != regime:
+                continue
+            stamp = str(w["start"])[:10]
+            if w["passed"] and (regime != "rally" or w.get("capture_met")):
+                lines.append(f"    {stamp}  PASS")
+            else:
+                detail = []
+                if regime == "rally" and not w.get("capture_met"):
+                    detail.append(
+                        f"capture {w.get('vol_scaled_capture', 0.0):.3f} < {b.rally_vol_capture_fraction:.2f}"
+                        + (" (soft miss)" if w["passed"] else " + hard loss")
+                    )
+                for name in w["failures"]:
+                    detail.append(name)
+                lines.append(f"    {stamp}  {'PASS*' if w['passed'] else 'FAIL'}  " + "; ".join(detail))
+        if regime == "chop":
+            lines.append(
+                f"    (chop law: book return >= basket return - {b.chop_alpha_tolerance * 100:.0f}pp "
+                f"AND >= -{b.chop_max_loss * 100:.0f}% absolute)"
+            )
     lines.append(f"  next: {result['repair_hint']}")
     return "\n".join(lines)
 
