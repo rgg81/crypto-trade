@@ -1,0 +1,29 @@
+{
+ "schema": "top40-v61-exposures-v1",
+ "entries": [
+  {
+   "description": "Historical Binance USD-M generation consumed by every retrospective edition through 2026-11-24 (top40-v52 end-to-end; top40-v54 holdout+catchup reveal 2026-12-15; top40-v55/v56/v57 same division; top40-v58 full ladder closed 2026-12-18 with 0/12 qualified: IS field 36/36 measured, holdout 0/12, catchup 0/12 final, windows burned; organizer-side ensemble simulation and deep-dive measurements after the close, retrospective_screening only). V61 reuses the FIXED cross-edition division by explicit organizer decision (design.json calendar.reuse_disclosure, policy fixed_cross_edition_benchmark): training 2021-10-04..2024-07-08, development 2024-07-15..2025-06-30, holdout 2025-07-21..2026-07-20, catchup 2026-07-27..2026-11-24. Holdout and catchup are strictly blind to V61 participants (fresh lanes; mounts, kit audit and emission guards enforced in code) but organizer-known: prior editions opened and published these exact windows. V61 claims retrospective_screening ONLY — the evidence class is code-capped while the disclosure is present; no V61 claim may present sealed results as fresh confirmation. Forward paper remains the certification tier.",
+   "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+   "period": {
+    "start": "2021-10-04T00:00:00Z",
+    "end": "2026-11-24T00:00:00Z"
+   }
+  },
+  {
+   "description": "I1 feasibility-before-freeze (organizer-side): after V61's gate rewrite the frozen design was run through tools/feasibility_v61.py against this generation read-only. Six reference books were evaluated through the exact field graders on the DEVELOPMENT window (the phase teams iterate against; participant-blind per lane): the certificate requires >=1 legal book passing every obligation AND flat cash failing (nontrivial). Result 2026-12-19: hybrid_gated_vol PASSES development (also passes holdout/catchup diagnostics, organizer-only), flat_cash FAILS (rally participation non-optional). No sealed-window number influenced the criteria: the freeze criterion is development-only; the OOS diagnostics are recorded here because they consume organizer read access to sealed tape for law verification, and remain retrospective_screening evidence, never participant-visible.",
+   "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+   "period": {
+    "start": "2024-07-15T00:00:00Z",
+    "end": "2026-11-24T00:00:00Z"
+   }
+  }
+ ],
+ "disclosures": [
+  {
+   "date": "2026-12-19",
+   "event": "V61 forked from V58 closeout; I2/I3/I4 gate rewrite + I1 feasibility certificate + I5 envelope landed; design not yet frozen",
+   "detail": "User directive: same data division as previous editions; teams stay blind; no cheating, no leak. Improvements from tournament/top40-v58/private/V59-IMPROVEMENTS.md implemented as commits 3a2cfd60 (fork), 1794a1d4 (I2/I3), cf5dda02 (I4), af4e3ed3 (I2 beta-match refinement), a92d51d5 (I1+I5). check-edition-v61 GREEN with feasibility certificate bound (verify_certificate + design digest). V58 evidence stands: 0/12 ladder, 36 books become the retrospective regression fixture; no V58 regrade.",
+   "verdict": "field not yet run; sealed phases open once each, after qualification; paper remains certification tier"
+  }
+ ]
+}

@@ -26,7 +26,9 @@
    - Re-run `check_lane.py` and `stress_lab.py --full --plateau --severity 1.5` after your final edit so your lane is guaranteed clean and crisis-tested across the severity ladder when the round closes.
 
 5. **V61 frontier testing (mandatory before committing)**:
-   - Rally participation is now a hard floor (P6). Run the rally curve on every candidate:
+   - Rally participation on the SYNTHETIC stress rungs is a hard per-rung floor (P6) — this is the
+     unseen-scenario suite, separate from the aggregated tape scorecard of Section 3 in PARTICIPANT-RULES.md.
+     Run the rally curve on every candidate:
      ```bash
      python /work/kit/stress_lab.py /work/lane --rally-curve synth_broad_momentum_rally --rally-curve synth_v_reversal_rebound --rally-curve synth_alt_season_rotation --rally-curve synth_liquidity_refill_bull --ladder 0.33 --ladder 1.0 --ladder 2.0 --json /work/lane/rally.json
      ```
