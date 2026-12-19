@@ -1,0 +1,70 @@
+=== V58 parallel measure: 12 books pending, jobs=2 ===
+    prefetch started team-01 (log prefetch-team-01.log)
+    prefetch started team-02 (log prefetch-team-02.log)
+    prefetch started team-03 (log prefetch-team-03.log)
+    prefetch started team-04 (log prefetch-team-04.log)
+    prefetch started team-05 (log prefetch-team-05.log)
+    prefetch started team-06 (log prefetch-team-06.log)
+    prefetch started team-07 (log prefetch-team-07.log)
+    prefetch started team-08 (log prefetch-team-08.log)
+    prefetch started team-09 (log prefetch-team-09.log)
+    prefetch started team-10 (log prefetch-team-10.log)
+    prefetch started team-11 (log prefetch-team-11.log)
+    prefetch started team-12 (log prefetch-team-12.log)
+=== prefetch complete; assembling ===
+=== Stage-2 blind ensemble not formed (formation=not_formed, legs=0/min_families=2); composite stays a diagnostic, never sealed-measured
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+0.53 ret=+1.2% dd=4.6% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+1.14 ret=+2.9% dd=3.7% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+2.00 ret=+1.6% dd=0.9% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+0.42 ret=+0.6% dd=2.4% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+3.82 ret=+2.2% dd=0.5% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=-0.22 ret=-0.1% dd=0.5% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+2.01 ret=+11.7% dd=9.2% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=-2.14 ret=-2.5% dd=3.6% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+0.88 ret=+0.9% dd=2.1% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+0.41 ret=+0.9% dd=4.5% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=-0.55 ret=-1.2% dd=6.4% status=failed
+    V58 artifacts reused from cache (identity-checked resume)
+    catchup Sh=+1.30 ret=+0.7% dd=0.6% status=failed
+
+=== V58 Generalization Ranking (certified books first, worst-regime Sharpe - 0.5*decay) ===
+  team-05          [convex_vol_breakout         ]  score=+3.45  worst=crash   decay=0.00  certified=False (inconclusive)
+  team-07          [neutral_relative_value      ]  score=+0.93  worst=rally   decay=2.23  certified=False (inconclusive)
+  team-12          [neutral_relative_value      ]  score=+0.86  worst=rally   decay=0.00  certified=False (inconclusive)
+  team-02          [neutral_relative_value      ]  score=+0.17  worst=crash   decay=0.00  certified=False (inconclusive)
+  team-03          [carry                       ]  score=-0.25  worst=rally   decay=0.92  certified=False (inconclusive)
+  team-10          [convex_vol_breakout         ]  score=-0.52  worst=rally   decay=0.20  certified=False (inconclusive)
+  team-04          [regime_gated_mean_reversion ]  score=-0.92  worst=crash   decay=1.84  certified=False (inconclusive)
+  team-01          [trend                       ]  score=-1.03  worst=rally   decay=1.72  certified=False (inconclusive)
+  team-06          [trend                       ]  score=-2.43  worst=crash   decay=2.79  certified=False (inconclusive)
+  team-08          [carry                       ]  score=-4.60  worst=rally   decay=2.65  certified=False (inconclusive)
+  team-09          [regime_gated_mean_reversion ]  score=-4.68  worst=crash   decay=1.38  certified=False (inconclusive)
+  team-11          [trend                       ]  score=-9.93  worst=crash   decay=1.76  certified=False (inconclusive)
+
+written to /home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v58/state/top40v58/3257c85b20c067ee139842ba33b585ee33599961b2184b4873ab6af7d7fdbcb0/c13f8c6fe8b20913b92034687587884fd2514bbae532eb88f8e3d609e41b3be7/catchup/field.json
+
+team             family                       rnd   IS  devSh  catcSh  catc2x  catcRet  catcDD   beta  phase gates
+team-05          convex_vol_breakout            3 FAIL  -1.15    3.82    3.59     2.2%    0.5%  -0.00  clear
+team-07          neutral_relative_value         3 FAIL   1.34    2.01    1.40    11.7%    9.2%   0.13  net_exposure, scorecard:risk:net_ceiling
+team-03          carry                          2 FAIL   0.52    2.00    1.82     1.6%    0.9%  -0.01  scorecard:rally:rally_vol_capture@2026-07-27
+team-12          neutral_relative_value         3 FAIL  -0.40    1.30    1.19     0.7%    0.6%  -0.00  clear
+team-02          neutral_relative_value         2 FAIL  -0.64    1.14    0.62     2.9%    3.7%   0.01  clear
+team-09          regime_gated_mean_reversion    1 FAIL   0.05    0.88    0.74     0.9%    2.1%   0.02  clear
+team-01          trend                          3 FAIL   1.12    0.53    0.43     1.2%    4.6%   0.04  scorecard:rally:rally_vol_capture@2026-07-27
+team-04          regime_gated_mean_reversion    3 FAIL   0.40    0.42    0.14     0.6%    2.4%   0.02  scorecard:rally:rally_vol_capture@2026-07-27
+team-10          convex_vol_breakout            2 FAIL   0.42    0.41    0.13     0.9%    4.5%   0.00  scorecard:rally:rally_negative_return@2026-07-27, scorecard:rally:rally_vol_capture@2026-07-27
+team-06          trend                          3 FAIL   1.24   -0.22    0.50    -0.1%    0.5%   0.00  scorecard:rally:rally_vol_capture@2026-07-27
+team-11          trend                          3 FAIL   1.20   -0.55   -0.71    -1.2%    6.4%   0.03  scorecard:rally:rally_vol_capture@2026-07-27
+team-08          carry                          3 FAIL   0.51   -2.14   -2.41    -2.5%    3.6%   0.00  scorecard:rally:rally_negative_return@2026-07-27, scorecard:rally:rally_vol_capture@2026-07-27
+REVEAL_catchup_EXIT=0
