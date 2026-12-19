@@ -13,6 +13,7 @@ from crypto_trade.tournament.v61 import (
     design as D,
     ensemble,
     generalization,
+    regime_evaluation,
     regimes,
     sdk_risk_v61,
     signal_test,
@@ -574,3 +575,122 @@ def test_v61_feedback_renders_gate_verdicts_not_parallel_model():
     assert "capture_met" in text or "PASS" in text
     assert "mean_alpha=" not in text.split("next:")[0]  # no parallel verdict table
     assert fb["budget"]["rally_vol_capture_fraction"] == 0.25
+
+
+# 5. I1 feasibility-before-freeze: the reference family runs through the EXACT graders on a
+#    deterministic synthetic tape; a legal book must pass, flat cash must not, the certificate
+#    must be design-bound, and the envelope must carry the law constants.
+def _feas_design():
+    import copy
+
+    design = copy.deepcopy(json.loads((ROOT / "tournament/top40-v61/design.json").read_text()))
+    # Development phase only needs the calendar window + gates from the real frozen design.
+    return design
+
+
+def _feas_basket():
+    rng = np.random.default_rng(611)
+    # Development phase is 2024-07-15 -> 2025-06-30 (349 days = 3 full 91d blocks + 76d tail).
+    chop_up = rng.normal(0.00023, 0.012, 91)     # block1: ~+3%   -> chop
+    rally = rng.normal(0.0025, 0.015, 91)        # block2: ~+25%  -> rally
+    crash = rng.normal(-0.0056, 0.020, 91)       # block3: ~-39%  -> crash
+    chop_tail = rng.normal(0.0002, 0.010, 76)    # block4: partial recovery -> chop
+    basket = _equity_from_returns(np.concatenate([chop_up, rally, crash, chop_tail]),
+                                  start="2024-07-15")
+    return basket
+
+
+def test_v61_feasibility_hybrid_passes_flat_fails_exact_graders():
+    from crypto_trade.tournament.v61 import feasibility as F
+
+    design = _feas_design()
+    basket = _feas_basket()
+    bsk = basket.loc[(basket.index >= design["calendar"]["development"]["start"])
+                     & (basket.index < design["calendar"]["development"]["end"])]
+    windows = regime_evaluation.classify_from_design(bsk / bsk.iloc[0], design)
+    assert [w.regime for w in windows] == ["chop", "rally", "crash", "chop"]
+    books = F.reference_books(design)
+    hybrid = F.evaluate_book(design, None, books["hybrid_gated_vol"],
+                             phase="development", basket=basket)
+    assert hybrid["passed"], {k: v for k, v in hybrid["obligations"].items()}
+    flat = F.evaluate_book(design, None, books["flat_cash"],
+                           phase="development", basket=basket)
+    assert not flat["passed"]
+    assert flat["obligations"]["scorecard"] is False  # rally participation is non-optional
+
+
+def test_v61_feasibility_certificate_is_design_bound(tmp_path):
+    from crypto_trade.tournament.v61 import feasibility as F
+
+    design = _feas_design()
+    cert = {
+        "schema": "v61.feasibility.1",
+        "design_digest": F.design_digest(design),
+        "feasible": True,
+        "nontrivial": True,
+        "generated_utc": "2026-12-19T00:00:00+00:00",
+        "books": {"development": {"hybrid_gated_vol": {"passed": True},
+                                  "flat_cash": {"passed": False}}},
+    }
+    path = tmp_path / "feasibility.json"
+    path.write_text(json.dumps(cert))
+    assert F.verify_certificate(design, path)["ok"] is True
+    # stale design (any budget tweak) unbinds the certificate
+    stale = json.loads(json.dumps(design))
+    stale["regimes"]["risk_budget"]["net_ceiling"] = 0.44
+    bad = F.verify_certificate(stale, path)
+    assert bad["ok"] is False
+    assert "digest_not_bound_to_this_design" in bad["problems"]
+    # a law flat cash passes is no law
+    cert2 = json.loads(json.dumps(cert))
+    cert2["books"]["development"]["flat_cash"]["passed"] = True
+    path.write_text(json.dumps(cert2))
+    bad2 = F.verify_certificate(design, path)
+    assert bad2["ok"] is False
+    assert "flat_cash_passes_the_law" in bad2["problems"]
+    # missing certificate blocks the freeze
+    assert F.verify_certificate(design, tmp_path / "nope.json")["ok"] is False
+
+
+def test_v61_envelope_publishes_law_constants_only():
+    from crypto_trade.tournament.v61 import feasibility as F
+
+    report = {
+        "feasible": True,
+        "books": {"development": {
+            "hybrid_gated_vol": {"passed": True, "sharpe": 1.3, "rally_capture_max": 0.83},
+            "flat_cash": {"passed": False, "sharpe": 0.0},
+        }},
+    }
+    env = F.envelope_from_report(_feas_design(), report)
+    assert env["feasible"] is True and env["reference_book"] == "hybrid_gated_vol"
+    assert env["max_net_exposure"] == 0.45 and env["max_beta"] == 0.5
+    assert env["rally_capture_required"] == 0.25
+    assert env["demonstrated_rally_capture_max"] == pytest.approx(0.83)
+    # envelope never carries tape data: only constants and the demonstrated headroom
+    assert set(env) <= {
+        "feasible", "reference_book", "max_net_exposure", "max_beta",
+        "rally_capture_required", "rally_windows_required_fraction", "rally_hard_loss_floor",
+        "chop_alpha_tolerance", "chop_absolute_floor", "crash_dd_limit",
+        "crash_worst_day_limit", "demonstrated_rally_capture_max",
+    }
+
+
+# 6. I5: the round prompt publishes the achievable envelope from the SAME RiskBudget the grader
+#    uses, and the stale V58 absolute 'ret >= 0' rally phrasing must be gone.
+def test_v61_round_prompt_publishes_envelope_from_live_budget():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "run_v61", ROOT / "tools/run_v61_hermes_tournament.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    blk = mod._envelope_block()
+    b = regimes.RiskBudget()
+    assert f"{b.net_ceiling * 100:g}%" in blk
+    assert "AGGREGATED" in blk and "beta-matched ALPHA" in blk
+    assert "ret >= 0" not in blk  # no phantom absolute rally bar
+    fam = mod.templates.STRATEGY_FAMILIES[0].name
+    p = mod.build_prompt("team-01", fam, "SCOPE TEST", 1, 3, 90)
+    assert "ACHIEVABLE ENVELOPE" in p and "ret >= 0" not in p

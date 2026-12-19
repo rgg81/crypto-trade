@@ -42,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from crypto_trade.tournament.v61 import native, templates  # noqa: E402
+from crypto_trade.tournament.v61 import native, regimes, templates  # noqa: E402
 from crypto_trade.tournament.v61.export import verify_kit  # noqa: E402
 from crypto_trade.tournament.v61.release import load_release  # noqa: E402
 from crypto_trade.tournament.v61.workspace import training_view  # noqa: E402
@@ -278,6 +278,31 @@ def _guard_prompt(text, where="round prompt", own=None):
             raise AssertionError(f"{where} would leak cross-lane id {m.group(0)!r}; organizer bug")
 
 
+def _envelope_block() -> str:
+    """I5: achievable envelope rendered from the SAME RiskBudget the grader instantiates — the
+    prompt can never drift from the law (I4's one-code-path principle, applied to the brief)."""
+    b = regimes.RiskBudget()
+    pct = lambda x: f"{x * 100:g}"  # noqa: E731
+    return (
+        "ACHIEVABLE ENVELOPE (V61 — these regime gates are PROVEN jointly satisfiable under the caps; "
+        "the walls are physical, not phantom):\n"
+        f"- Caps: |net exposure| <= {pct(b.net_ceiling)}%, |market beta| <= {pct(b.beta_ceiling)}%, |net|/gross <= {pct(b.net_ratio_ceiling)}%.\n"
+        f"- RALLY obligation is AGGREGATED and exposure-invariant: you need vol-scaled capture >= {pct(b.rally_vol_capture_fraction)}% "
+        f"in at least {b.rally_min_window_fraction * 100:.0f}% of rally windows (a single soft miss does NOT fail the scorecard); "
+        f"the only hard rally ban is losing more than {pct(b.rally_max_loss)}% inside one window. Capture scales with the basket move "
+        "you take PER UNIT OF YOUR OWN VOLATILITY, so sizing down in hostile tape costs no capture points — going flat in rallies does.\n"
+        f"- CHOP obligation is beta-matched ALPHA, not an absolute carry bar: in each chop window your return must beat "
+        f"window_beta x basket_return by >= -{pct(b.chop_alpha_tolerance)}pp, and never lose more than {pct(b.chop_max_loss)}% outright. "
+        "A book that rides its own beta-matched sleeve passes; only model decay (bleeding vs your own market exposure) fails.\n"
+        f"- CRASH obligation is preservation: per crash window drawdown <= {pct(b.crash_max_drawdown)}%, worst day >= -{pct(b.crash_worst_day)}%, "
+        "and no worse than the basket when the block net actually fell (V-shaped blocks never demand participation).\n"
+        "- The two shipped risk layers (vol targeting via `dual_window_vol` + regime-differentiated exposure) composed inside the caps are "
+        "sufficient to satisfy every regime obligation while keeping worst-day and drawdown inside the structural ceilings. "
+        "Books that fail do so by being flat in rallies, carrying unmanaged beta through crashes, or decaying vs their own sleeve — "
+        "not because an absolute Sharpe bar is unreachable (none exists in the regime law).\n\n"
+    )
+
+
 def build_prompt(
     team: str, family: str, scope: str, number: int, total_rounds: int, minutes: int,
     *, fix_errors: list[str] | None = None,
@@ -372,8 +397,10 @@ def build_prompt(
         f"annual 1-way turnover <= 104, annual fill cost <= 5%, max single-symbol gross share <= 25%, effective breadth 1/sum(w_share^2) >= 12, "
         f"|net exposure| <= 0.45 AND |net|/gross <= 0.50, |market beta| <= 0.50, active hours >= 10%, >= 5 of 8 training folds positive, "
         f"AND bear-fold resilience on fold-1..fold-3 (max DD <= 10% each, mean Sharpe >= 0.0).\n"
-        f"- All-weather & certification bar: to WIN, your book must generalize across crash / rally (vol-scaled capture >= 25%, ret >= 0) / chop regimes, "
+        f"- All-weather & certification bar: to WIN, your book must satisfy the V61 regime law (the AGGREGATED, beta-relative "
+        f"obligations in ACHIEVABLE ENVELOPE below) across crash / rally / chop windows, "
         f"pass all 10 coherent stress shocks (<= 15% DD/loss), AND certify on the 24-block beta-neutralized pooled signal test (>= 2%/yr alpha, positive 5% LB, non-negative down-regime alpha).\n\n"
+        + _envelope_block() +
         f"STRICT TIME & FILE DISCIPLINE: You have {minutes} minutes of wall clock for this round, and you MUST save all experiment scripts as `.py` files in `/work/lane/` "
         f"(never ephemeral inline heredocs). Keep backtest scripts fast and vectorized (<30s each), run 2-3 focused experiments, and "
         f"commit your first working NEW `/work/lane/strategy.py`, `/work/lane/configuration.json`, `/work/lane/NOTES.md` and pass "

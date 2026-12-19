@@ -17,6 +17,7 @@ from crypto_trade.tournament.v61 import (  # noqa: E402
     conformance,
     design as v61_design,
     export as v61_export,
+    feasibility as v61_feasibility,
     native,
     sdk_risk_v61,
     templates,
@@ -32,6 +33,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="check-edition-v61")
     ap.add_argument("--design", default=None,
                     help="path to design.json (default: tournament/top40-v61/design.json)")
+    ap.add_argument("--feasibility", default=None,
+                    help="path to the I1 feasibility certificate "
+                         "(default: state/top40v61/feasibility.json)")
     args, _rest = ap.parse_known_args(argv)
     if args.design:
         _DESIGN_OVERRIDE = args.design
@@ -50,6 +54,19 @@ def main(argv=None) -> int:
     # V61 I6: family threshold must be REACHABLE for a 12-team field; 2 is the edition law
     # (a 3-family blind stage-2 stayed hypothetical in the previous edition).
     assert validated["generalization"]["stage2_ensemble"]["min_families"] == 2
+
+    # 1b. I1 feasibility-before-freeze: a valid certificate bound to THIS design must exist.
+    cert_path = Path(args.feasibility) if args.feasibility else ROOT / "state/top40v61/feasibility.json"
+    if not cert_path.is_absolute():
+        cert_path = ROOT / cert_path
+    cert = v61_feasibility.verify_certificate(design, cert_path)
+    if not cert["ok"]:
+        print(f"FEASIBILITY (I1): NOT CERTIFIED — {cert['problems']} (path: {cert['path']})")
+        print("Run tools/feasibility_v61.py against the frozen design+store, or fix criteria. "
+              "No freeze/launch proceeds without a bound, feasible, nontrivial certificate.")
+        return 1
+    print(f"feasibility: CERTIFIED (books: {','.join(cert['passing_books'])}, "
+          f"generated {cert['generated_utc']})")
 
     # 2. 1-to-1 family <-> RESEARCH_SCOPES alignment check
     teams = [a["team"] for a in validated["roster"]["assignments"]]
