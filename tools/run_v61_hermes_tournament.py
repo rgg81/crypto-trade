@@ -697,7 +697,7 @@ def measure_serialized(
         "VECLIB_MAXIMUM_THREADS": "1",
     }
     cmd = [
-        "taskset", "-c", "18",
+        "taskset", "-c", "15",
         str(ROOT / ".venv/bin/python"),
         str(ROOT / "tools/simple/after_round_v61.py"),
         "--release", str(release_path),
