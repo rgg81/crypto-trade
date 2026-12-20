@@ -918,7 +918,11 @@ def _report_run(run, design, origin, end, initial, *, training_only=False):
     _pf_stress = float(
         evaluation["thresholds"].get("minimum_positive_fold_fraction_stress", _pf_base)
     )
-    _cost_mult = float(getattr(run.simulation, "cost_multiplier", 10_000) or 10_000) / 10_000.0
+    # run_coupled receives cost_multiplier as a FLOAT scenario multiple (1.0/2.0), but the
+    # simulation's cost breakdown stores it in BIPS (multiplier * 10_000). Accept either shape so
+    # the doubled-cost scenario is never silently judged against the base-cost floor.
+    _cm = float(getattr(run.simulation, "cost_multiplier", 1.0) or 1.0)
+    _cost_mult = _cm / 10_000.0 if _cm > 100.0 else _cm
     checks["positive_fold_fraction"] = positive >= (
         _pf_stress if _cost_mult > 1.0 + 1e-9 else _pf_base
     )
