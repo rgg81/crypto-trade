@@ -1,4 +1,4 @@
-"""V62 mechanism tests: regime scorecard gates, block sign test, all-auto roster design
+"""V61 mechanism tests: regime scorecard gates, block sign test, all-auto roster design
 invariants, stress-lab severity ladder + draws, and the median-of-blocks deep-dive ranker.
 
 All tests are fast and self-contained (no data mount, no kit directory, no engine replay).
@@ -16,12 +16,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from crypto_trade.tournament.v62 import design as D, generalization
+from crypto_trade.tournament.v61 import design as D, generalization
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from test_v62_upgrades import _tiny_tape  # shared synthetic tape fixture (stubbed kit modules)
+from test_v61_upgrades import _tiny_tape  # shared synthetic tape fixture (stubbed kit modules)
 
 
 # ---------------------------------------------------------------- block sign reliability
@@ -101,7 +101,7 @@ def test_scorecard_gate_prefixes_card_and_sign_failures():
 # ---------------------------------------------------------------- design invariants
 
 def _frozen_design():
-    return json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    return json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
 
 
 def _cal_dates(cal, name):
@@ -161,10 +161,10 @@ def test_design_sign_rule_requires_majority():
 # ---------------------------------------------------------------- stress lab v2
 
 def test_stress_scenarios_and_classes_are_complete():
-    _tiny_tape()  # registers t14data/t62sdk stubs before the lab import (order-safe with paper)
-    from crypto_trade.tournament.v62 import stress_lab as SL
+    _tiny_tape()  # registers t14data/t61sdk stubs before the lab import (order-safe with paper)
+    from crypto_trade.tournament.v61 import stress_lab as SL
 
-    assert len(SL.CRISIS_SCENARIOS) == 15  # + P3 synth_deadcat_grind (V62)
+    assert len(SL.CRISIS_SCENARIOS) == 15  # + P3 synth_deadcat_grind (V61)
     covered = set().union(*SL.CRISIS_CLASSES.values())
     assert covered == set(SL.CRISIS_SCENARIOS)
     assert set(SL.RALLY_SCENARIOS).isdisjoint(SL.CRISIS_SCENARIOS)
@@ -173,7 +173,7 @@ def test_stress_scenarios_and_classes_are_complete():
 
 def test_stress_severity_ladder_deepens_and_is_deterministic():
     base = _tiny_tape()
-    from crypto_trade.tournament.v62 import stress_lab as SL
+    from crypto_trade.tournament.v61 import stress_lab as SL
 
     name = "synth_grinding_altcoin_winter"
     t1a, s0, s1, _ = SL.build_synthetic_scenario(base, name)
@@ -194,7 +194,7 @@ def test_stress_severity_ladder_deepens_and_is_deterministic():
 
 def test_stress_draw_reshuffles_victims_and_onsets():
     base = _tiny_tape()
-    from crypto_trade.tournament.v62 import stress_lab as SL
+    from crypto_trade.tournament.v61 import stress_lab as SL
 
     for name in ("synth_single_name_implosion", "synth_grinding_altcoin_winter"):
         t_none = SL.build_synthetic_scenario(base, name)[0].arrays["close"]
@@ -211,7 +211,7 @@ def test_stress_draw_reshuffles_victims_and_onsets():
 
 def test_stress_unit_severity_reproduces_frozen_tape():
     base = _tiny_tape()
-    from crypto_trade.tournament.v62 import stress_lab as SL
+    from crypto_trade.tournament.v61 import stress_lab as SL
 
     a = SL.build_synthetic_scenario(base, "synth_carry_unwind_stagflation")[0]
     b = SL.build_synthetic_scenario(base, "synth_carry_unwind_stagflation",
@@ -246,7 +246,7 @@ def _rank_rep(block_returns, book_vol=0.01):
 
 def test_ranker_prefers_flat_blocks_over_spiky():
     sys.path.insert(0, str(ROOT / "tools/simple"))
-    from deep_dive_v62 import is_robustness_score
+    from deep_dive_v61 import is_robustness_score
 
     flat = is_robustness_score(_rank_rep([0.006] * 6), None)
     spiky = is_robustness_score(
@@ -257,7 +257,7 @@ def test_ranker_prefers_flat_blocks_over_spiky():
 
 def test_ranker_penalizes_steep_severity_degradation():
     sys.path.insert(0, str(ROOT / "tools/simple"))
-    from deep_dive_v62 import is_robustness_score
+    from deep_dive_v61 import is_robustness_score
 
     rep = _rank_rep([0.006] * 6)
     meta_base = {"synthetic_crises": {
@@ -275,7 +275,7 @@ def test_ranker_penalizes_steep_severity_degradation():
 
 def test_ranker_boundary_perturbation_caps_lucky_block_books():
     sys.path.insert(0, str(ROOT / "tools/simple"))
-    from deep_dive_v62 import is_robustness_score
+    from deep_dive_v61 import is_robustness_score
 
     rep = {"scenarios": {"cost-2.0": {
         "full_path": {"net_sharpe": 3.0, "maximum_hourly_drawdown": 0.03},
@@ -300,7 +300,7 @@ def test_post_beta_refresh_repairs_crisis_fold_resilience():
     """V54 FIELD INCIDENT (2026-12-15: crisis_fold_resilience was left stale at the pre-beta
     fold verdict, so it was False for every field book even when corrected folds pass.
     _refresh_post_beta_checks must recompute it from the corrected gates."""
-    from crypto_trade.tournament.v62.qualification import _refresh_post_beta_checks
+    from crypto_trade.tournament.v61.qualification import _refresh_post_beta_checks
 
     passing_fold = {
         "maximum_hourly_drawdown": 0.03,

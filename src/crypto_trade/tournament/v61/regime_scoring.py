@@ -1,6 +1,6 @@
 """Improvements 6 and 2: per-regime alpha versus the basket, and a generalization score.
 
-V27 ranked books by development Sharpe, which rewarded fitting the visible rally. V62 judges a book
+V27 ranked books by development Sharpe, which rewarded fitting the visible rally. V61 judges a book
 by what it adds over the basket *in each regime* (alpha, not rally-inflated absolute Sharpe) and ranks
 by its worst regime plus a penalty for forward decay. A book that is brilliant in one window and dead
 in the next must not outrank a book that is modest but robust everywhere.
@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from crypto_trade.tournament.v62 import regimes as _regimes
+from crypto_trade.tournament.v61 import regimes as _regimes
 
 TRADING_DAYS = 365.0
 

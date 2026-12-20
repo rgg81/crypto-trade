@@ -48,7 +48,7 @@ from .paths import private_root
 from .runtime import ROOT, require_runtime
 from .stress_store import freeze_sparse, open_stress_store, verify_stress_store
 
-EXECUTOR = "top40-v62-coherent-stress-v1"
+EXECUTOR = "top40-v61-coherent-stress-v1"
 _FIELDS = {
     "directional_gap": {"at", "log_gap", "symbols"},
     "trend_reversal_whipsaw": {"start", "end", "log_move", "segment_hours", "symbols"},
@@ -616,7 +616,7 @@ def build_stressed_store(specification, store, *, root, policy, binding, materia
         from crypto_trade.tournament.v9.data_repository import repo_root
 
         private_root(store.root, synthetic=False)
-        if not (store.root.is_relative_to(ROOT / "data/top40v62") or store.root.is_relative_to(repo_root())):
+        if not (store.root.is_relative_to(ROOT / "data/top40v61") or store.root.is_relative_to(repo_root())):
             raise ValueError("shared arrays require this edition's data base or shared data repository")
         reused_arrays = {
             name: store.root / (name + ".npy")

@@ -1,4 +1,4 @@
-"""Tests specifically covering all 8 V62 architectural upgrades from the V36 post-mortem."""
+"""Tests specifically covering all 8 V61 architectural upgrades from the V36 post-mortem."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from crypto_trade.tournament.v62 import (
+from crypto_trade.tournament.v61 import (
     design as D,
     ensemble,
     generalization,
     regime_evaluation,
     regimes,
-    sdk_risk_v62,
+    sdk_risk_v61,
     signal_test,
     templates,
     walkforward,
@@ -31,7 +31,7 @@ def _equity_from_returns(rets, start="2024-01-01"):
 
 
 # 1. Fixed regime classifier: net +60% bull quarter with -27% intra-quarter dip MUST be 'rally', not 'crash'
-def test_v62_regime_classifier_does_not_mislabel_bull_quarter_as_crash():
+def test_v61_regime_classifier_does_not_mislabel_bull_quarter_as_crash():
     # 91d quarter: surges +80%, dips -27%, recovers to +60% net
     r_rally = [0.02] * 30 + [-0.015] * 21 + [0.012] * 40
     # 91d quarter: sustained bear -35%
@@ -46,7 +46,7 @@ def test_v62_regime_classifier_does_not_mislabel_bull_quarter_as_crash():
 # 2. B1: rally participation needs BOTH the vol-scaled bar AND the absolute raw floor. A book
 #    shrunk toward zero keeps a high vol-scaled capture (the ratio cancels exposure) but dies on
 #    the raw floor — the vacuity the V58 adversarial pass proved must be closed.
-def test_v62_rally_capture_requires_raw_floor_not_only_vol_scaling():
+def test_v61_rally_capture_requires_raw_floor_not_only_vol_scaling():
     rng = np.random.default_rng(49)
     # 91-day ~+150% rally at ~75% annualized vol
     basket_r = rng.normal(0.0055, 0.039, 91)
@@ -71,7 +71,7 @@ def test_v62_rally_capture_requires_raw_floor_not_only_vol_scaling():
 
 # 2b. I3: rally participation is AGGREGATED — missing the bar in 1 of 3 rally windows no longer
 #     fails the whole scorecard (the V58 unanimity trap), but a large rally loss still does.
-def test_v62_rally_capture_aggregated_not_unanimous():
+def test_v61_rally_capture_aggregated_not_unanimous():
     rng = np.random.default_rng(51)
     windows_r, book_r = [], []
     # windows 1-2: follow the rally (scaled capture ~1.0, meets bar)
@@ -103,7 +103,7 @@ def test_v62_rally_capture_aggregated_not_unanimous():
 
 # 2c. I2: chop is basket-relative — a book that loses 0.5% while the basket loses 4% PASSES
 #     (the V58 absolute carry failed it), but losing 9% in a flat tape still fails the floor.
-def test_v62_chop_basket_relative_with_absolute_floor():
+def test_v61_chop_basket_relative_with_absolute_floor():
     rng = np.random.default_rng(53)
     basket_r = rng.normal(-0.0005, 0.008, 91)  # ~ -4.5% quarter, mid vol -> chop
     basket = _equity_from_returns(basket_r)
@@ -125,7 +125,7 @@ def test_v62_chop_basket_relative_with_absolute_floor():
 #     book's OWN beta-matched sleeve (window_beta x basket_return), not a fixed margin below the
 #     raw basket. A raw margin re-creates the V58 trap in a rising chop: a book capped at
 #     beta<=0.5 physically cannot track a +10% chop, so the tape — not the model — would decide.
-def test_v62_chop_alpha_is_beta_matched_not_raw_margin():
+def test_v61_chop_alpha_is_beta_matched_not_raw_margin():
     rng = np.random.default_rng(61)
     basket_r = rng.normal(0.0011, 0.010, 91)  # ~+10% quarter, chop (below 20% rally bar)
     basket = _equity_from_returns(basket_r)
@@ -150,7 +150,7 @@ def test_v62_chop_alpha_is_beta_matched_not_raw_margin():
 
 
 # 3. Anti-over-leverage walk-forward feedback never pushes high-DD or high-|net|/gross books to add beta
-def test_v62_walkforward_hint_brakes_instead_of_chasing_beta_when_risk_tight():
+def test_v61_walkforward_hint_brakes_instead_of_chasing_beta_when_risk_tight():
     rng = np.random.default_rng(7)
     basket_r = rng.normal(0.006, 0.035, 91)
     book_r = rng.normal(-0.0005, 0.008, 91)  # negative in rally
@@ -166,18 +166,18 @@ def test_v62_walkforward_hint_brakes_instead_of_chasing_beta_when_risk_tight():
 
 
 # 4. Two-layer risk SDK: drawdown_risk_scale, dual_window_vol, enforce_exposure_limits
-def test_v62_two_layer_risk_sdk_helpers():
+def test_v61_two_layer_risk_sdk_helpers():
     a0 = type("A", (), {"equity": 97000.0, "high_water": 100000.0, "halted": False})()
     a1 = type("A", (), {"equity": 93500.0, "high_water": 100000.0, "halted": False})()
     a2 = type("A", (), {"equity": 89000.0, "high_water": 100000.0, "halted": False})()
-    assert sdk_risk_v62.drawdown_risk_scale(a0, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(1.0)
-    assert sdk_risk_v62.drawdown_risk_scale(a1, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(0.60)
-    assert sdk_risk_v62.drawdown_risk_scale(a2, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(0.20)
+    assert sdk_risk_v61.drawdown_risk_scale(a0, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(1.0)
+    assert sdk_risk_v61.drawdown_risk_scale(a1, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(0.60)
+    assert sdk_risk_v61.drawdown_risk_scale(a2, soft_dd=0.04, hard_dd=0.09, min_scale=0.20) == pytest.approx(0.20)
 
     # enforce_exposure_limits trims heavy long side to satisfy BOTH |net| <= 0.45 and |net|/gross <= 0.48
     syms = [f"S{i:02d}" for i in range(20)]
     raw = pd.Series([0.04] * 16 + [-0.01] * 4, index=syms)  # gross=0.68, net=+0.60, ratio=0.88!
-    proj = sdk_risk_v62.enforce_exposure_limits(raw, BookLimits(min_stop=0.03, max_stop=0.18))
+    proj = sdk_risk_v61.enforce_exposure_limits(raw, BookLimits(min_stop=0.03, max_stop=0.18))
     gross = float(proj.abs().sum())
     net = abs(float(proj.sum()))
     assert net <= 0.45 + 1e-6
@@ -185,7 +185,7 @@ def test_v62_two_layer_risk_sdk_helpers():
 
 
 # 5. Split net_exposure (|sum(w)|) and net_to_gross_ratio (|sum(w)|/sum(|w|)) gates
-def test_v62_split_net_and_net_ratio_gates():
+def test_v61_split_net_and_net_ratio_gates():
     base_report = dict(
         maximum_hourly_drawdown=0.06,
         worst_day_return=-0.02,
@@ -205,7 +205,7 @@ def test_v62_split_net_and_net_ratio_gates():
         net_sharpe=1.2,
         uncertainty=None,
     )
-    thresholds = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())["evaluation"]["thresholds"]
+    thresholds = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())["evaluation"]["thresholds"]
     verdict = generalization.numerical_gates(base_report, thresholds, require_inference=False, require_point=False)
     assert verdict["checks"]["net_exposure"] is True
     assert verdict["checks"]["net_to_gross_ratio"] is False
@@ -213,9 +213,9 @@ def test_v62_split_net_and_net_ratio_gates():
 
 
 # 6. Powered 24-block beta-neutralized signal test + down-regime floor + passive-beta rejection
-def test_v62_vol_matched_signal_test_certifies_low_vol_alpha_and_blocks_bull_only():
+def test_v61_vol_matched_signal_test_certifies_low_vol_alpha_and_blocks_bull_only():
     rng = np.random.default_rng(49)
-    # 720 days (~2y, matching V62 eval scope) alternating 60-day bull & bear blocks at 75% annualized vol
+    # 720 days (~2y, matching V61 eval scope) alternating 60-day bull & bear blocks at 75% annualized vol
     idx = pd.date_range("2024-01-01", periods=720, freq="D", tz="UTC")
     blocks = []
     for i in range(12):
@@ -252,7 +252,7 @@ def test_v62_vol_matched_signal_test_certifies_low_vol_alpha_and_blocks_bull_onl
 
 
 # 7. Zero-hindsight blind Stage-2 multi-family ensemble selection
-def test_v62_blind_stage2_ensemble_selects_uncorrelated_certified_families_only():
+def test_v61_blind_stage2_ensemble_selects_uncorrelated_certified_families_only():
     rng = np.random.default_rng(49)
     idx = pd.date_range("2022-07-11", periods=1000, freq="D", tz="UTC")
     s1 = pd.Series(rng.normal(0.0005, 0.004, 1000), index=idx)
@@ -277,7 +277,7 @@ def test_v62_blind_stage2_ensemble_selects_uncorrelated_certified_families_only(
         "team-06": s5_dup,
         "team-05": s2,
     }
-    design = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    design = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
     # This test pins the 3-family formation path regardless of the draft's min_families.
     design["generalization"]["stage2_ensemble"]["min_families"] = 3
     sel = ensemble.select_blind_ensemble_legs(candidates, is_returns, design)
@@ -292,11 +292,11 @@ def test_v62_blind_stage2_ensemble_selects_uncorrelated_certified_families_only(
     assert any("is_corr_with_team-01" in r for r in rejected_map["team-04"])
 
 
-# 8. V62 design.json itself validates cleanly and carries all 5 redesigned families
-def test_v62_design_json_validates_and_is_clean_draft():
-    raw = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+# 8. V61 design.json itself validates cleanly and carries all 5 redesigned families
+def test_v61_design_json_validates_and_is_clean_draft():
+    raw = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
     validated = D.validate_design(raw, require_frozen=(raw.get("state") == "frozen"))
-    assert validated["edition"] == "top40-v62"
+    assert validated["edition"] == "top40-v61"
     assert validated["state"] in ("draft", "frozen")
     if validated["state"] == "frozen":
         assert isinstance(validated["calibration"], str) and len(validated["calibration"]) == 64
@@ -304,12 +304,12 @@ def test_v62_design_json_validates_and_is_clean_draft():
 
 
 # 9. All-Auto 12-team roster (alibaba token-plan `auto` / max, Hermes transport) covers all 5 families
-def test_v62_all_auto_roster_covers_every_family():
+def test_v61_all_auto_roster_covers_every_family():
     from collections import Counter
 
-    from crypto_trade.tournament.v62 import models as M, policy as P
+    from crypto_trade.tournament.v61 import models as M, policy as P
 
-    raw = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    raw = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
     validated = D.validate_design(raw, require_frozen=False)
     assignments = validated["roster"]["assignments"]
     assert len(assignments) == 12
@@ -331,13 +331,13 @@ def test_v62_all_auto_roster_covers_every_family():
         assert len(teams_in_fam) >= 2, f"{fam} has fewer than 2 teams"
 
 
-# 10. t62sdk causal risk & crisis helpers pass static source_review with 0 findings and behave causally
-def test_v62_sdk_risk_and_crisis_helpers_pass_source_review():
+# 10. t61sdk causal risk & crisis helpers pass static source_review with 0 findings and behave causally
+def test_v61_sdk_risk_and_crisis_helpers_pass_source_review():
     from crypto_trade.tournament.v9 import source_review as SR
-    from crypto_trade.tournament.v62 import sdk_risk_v62 as R
+    from crypto_trade.tournament.v61 import sdk_risk_v61 as R
 
     src = (
-        "from t62sdk import (\n"
+        "from t61sdk import (\n"
         "    Book, Position, crash_de_risk_scale, drawdown_risk_scale,\n"
         "    dual_window_vol, enforce_exposure_limits, factor_health_scale,\n"
         ")\n"
@@ -350,7 +350,7 @@ def test_v62_sdk_risk_and_crisis_helpers_pass_source_review():
         "            return Book(())\n"
         "    return S()\n"
     )
-    findings = SR.review(src, asset_names=(), sdk_package="t62sdk")
+    findings = SR.review(src, asset_names=(), sdk_package="t61sdk")
     assert findings == []
 
     # Causal behavior checks
@@ -365,7 +365,7 @@ def test_v62_sdk_risk_and_crisis_helpers_pass_source_review():
 
 
 # 11. Combinatorial Stage-2 selector overcomes correlated anchor & accepts basket_signal_certified
-def test_v62_combinatorial_stage2_overcomes_correlated_anchor():
+def test_v61_combinatorial_stage2_overcomes_correlated_anchor():
     rng = np.random.default_rng(52)
     idx = pd.date_range("2022-07-11", periods=1000, freq="D", tz="UTC")
     base = pd.Series(rng.normal(0.0004, 0.004, 1000), index=idx)
@@ -376,13 +376,13 @@ def test_v62_combinatorial_stage2_overcomes_correlated_anchor():
 
     candidates = [
         dict(team="team-07", round=3, family="neutral_relative_value", is_passed=True, ablation_certified=True, basket_signal_certified=True, stresses_passed=True, is_rank_score=3.0),
-        # team-12 certified via basket_signal_certified (not strict ablation CI) — V62 must qualify it!
+        # team-12 certified via basket_signal_certified (not strict ablation CI) — V61 must qualify it!
         dict(team="team-12", round=3, family="neutral_relative_value", is_passed=True, ablation_certified=False, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.4),
         dict(team="team-01", round=3, family="trend", is_passed=True, ablation_certified=True, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.5),
         dict(team="team-03", round=3, family="carry", is_passed=True, ablation_certified=False, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.2),
     ]
     is_returns = {"team-07": anchor, "team-12": f1, "team-01": f2, "team-03": f3}
-    design = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    design = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
     # Pins the 3-family combinatorial path explicitly (draft design may carry a lower floor).
     design["generalization"]["stage2_ensemble"]["min_families"] = 3
     sel = ensemble.select_blind_ensemble_legs(candidates, is_returns, design)
@@ -392,10 +392,10 @@ def test_v62_combinatorial_stage2_overcomes_correlated_anchor():
 
 
 # 12. Pre-holdout is_robustness_score penalizes synthetic crisis fragility
-def test_v62_is_robustness_score_penalizes_crisis_fragility():
+def test_v61_is_robustness_score_penalizes_crisis_fragility():
     import sys
     sys.path.insert(0, str(ROOT / "tools/simple"))
-    from deep_dive_v62 import is_robustness_score
+    from deep_dive_v61 import is_robustness_score
 
     rep = {
         "scenarios": {
@@ -433,13 +433,13 @@ def test_v62_is_robustness_score_penalizes_crisis_fragility():
     assert s_ok > s_bad + 2.0
 
 
-# 13. stress_lab.py is exported cleanly in kit-v62 with zero organizer leakage
-def test_v62_kit_exports_clean_stress_lab(tmp_path, monkeypatch):
-    from crypto_trade.tournament.v62 import export as E
+# 13. stress_lab.py is exported cleanly in kit-v61 with zero organizer leakage
+def test_v61_kit_exports_clean_stress_lab(tmp_path, monkeypatch):
+    from crypto_trade.tournament.v61 import export as E
 
     monkeypatch.setattr(E, "require_runtime", lambda: None)
-    d = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
-    kit_dir = tmp_path / "kit-v62"
+    d = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    kit_dir = tmp_path / "kit-v61"
     kit_id = E.export_kit(kit_dir, design=d, synthetic=True)
     assert E.verify_kit(kit_dir, design=d) == kit_id
     lab = kit_dir / "stress_lab.py"
@@ -453,7 +453,7 @@ def test_v62_kit_exports_clean_stress_lab(tmp_path, monkeypatch):
     assert "synth_multi_name_cascade" in txt
 
 
-# 14. V62 coin-crash scenario builders: victim destruction, untradeable windows, funding hostility,
+# 14. V61 coin-crash scenario builders: victim destruction, untradeable windows, funding hostility,
 #     untouched bystanders, and bit-exact determinism — on a self-contained synthetic tape.
 def _tiny_tape():
     import sys
@@ -467,10 +467,10 @@ def _tiny_tape():
         )
         stub_data.TrainingData = object
         sys.modules["t14data"] = stub_data
-    if "t62sdk" not in sys.modules:
-        stub_sdk = types.ModuleType("t62sdk")
+    if "t61sdk" not in sys.modules:
+        stub_sdk = types.ModuleType("t61sdk")
 
-        # V62 stress_lab builds its replay limits object at module import; the stub must be
+        # V61 stress_lab builds its replay limits object at module import; the stub must be
         # constructible for import-only tests (the tape builders never validate a book).
         class _Any:
             def __init__(self, *a, **k):
@@ -479,10 +479,10 @@ def _tiny_tape():
         for name in ("Book", "BookLimits", "Member", "make_valid", "stop_from_vol"):
             setattr(stub_sdk, name, _Any)
         setattr(stub_sdk, "validate_book", lambda *a, **k: [])
-        sys.modules["t62sdk"] = stub_sdk
+        sys.modules["t61sdk"] = stub_sdk
     import pandas as pd
 
-    from crypto_trade.tournament.v62 import stress_lab as SL
+    from crypto_trade.tournament.v61 import stress_lab as SL
 
     hours = pd.date_range("2021-10-04", "2024-07-07 23:00:00", freq="h", tz="UTC")
     symbols = tuple(f"SYM{i:02d}USDT" for i in range(12))
@@ -520,9 +520,9 @@ def _tiny_tape():
     return SL._MarketTape(hours, symbols, arrays, funding, membership, notices)
 
 
-def test_v62_single_name_implosion_builder():
+def test_v61_single_name_implosion_builder():
     base = _tiny_tape()
-    SL = __import__("crypto_trade.tournament.v62.stress_lab", fromlist=["x"])
+    SL = __import__("crypto_trade.tournament.v61.stress_lab", fromlist=["x"])
     tape, s0, s1, _opts = SL.build_synthetic_scenario(base, "synth_single_name_implosion")
     c = tape.arrays["close"]
     i0 = int(tape.hours.searchsorted(s0))
@@ -540,9 +540,9 @@ def test_v62_single_name_implosion_builder():
     assert float(np.max(tape.funding_matrix[i0:i1, bystander])) == pytest.approx(0.0001)
 
 
-def test_v62_multi_name_cascade_builder():
+def test_v61_multi_name_cascade_builder():
     base = _tiny_tape()
-    SL = __import__("crypto_trade.tournament.v62.stress_lab", fromlist=["x"])
+    SL = __import__("crypto_trade.tournament.v61.stress_lab", fromlist=["x"])
     tape, s0, s1, _opts = SL.build_synthetic_scenario(base, "synth_multi_name_cascade")
     c = tape.arrays["close"]
     i0 = int(tape.hours.searchsorted(s0))
@@ -568,7 +568,7 @@ def test_v62_multi_name_cascade_builder():
 
 # 2d. I4: participant feedback is RENDERED FROM THE GRADER'S OWN VERDICTS — gate names and exact
 #     thresholds appear in the rendered table; the parallel relative-alpha table is gone.
-def test_v62_feedback_renders_gate_verdicts_not_parallel_model():
+def test_v61_feedback_renders_gate_verdicts_not_parallel_model():
     import numpy as np
     rng = np.random.default_rng(61)
     basket_r = np.concatenate([rng.normal(0.0055, 0.039, 91), rng.normal(-0.0005, 0.008, 91)])
@@ -591,7 +591,7 @@ def test_v62_feedback_renders_gate_verdicts_not_parallel_model():
 def _feas_design():
     import copy
 
-    design = copy.deepcopy(json.loads((ROOT / "tournament/top40-v62/design.json").read_text()))
+    design = copy.deepcopy(json.loads((ROOT / "tournament/top40-v61/design.json").read_text()))
     # Development phase only needs the calendar window + gates from the real frozen design.
     return design
 
@@ -608,8 +608,8 @@ def _feas_basket():
     return basket
 
 
-def test_v62_feasibility_causal_witness_passes_degeneracies_fail_exact_graders():
-    from crypto_trade.tournament.v62 import feasibility as F
+def test_v61_feasibility_causal_witness_passes_degeneracies_fail_exact_graders():
+    from crypto_trade.tournament.v61 import feasibility as F
 
     design = _feas_design()
     basket = _feas_basket()
@@ -630,14 +630,14 @@ def test_v62_feasibility_causal_witness_passes_degeneracies_fail_exact_graders()
         assert bad["obligations"]["scorecard"] is False  # rally participation is non-optional
 
 
-def test_v62_feasibility_certificate_is_design_bound(tmp_path):
-    from crypto_trade.tournament.v62 import feasibility as F
+def test_v61_feasibility_certificate_is_design_bound(tmp_path):
+    from crypto_trade.tournament.v61 import feasibility as F
 
     design = _feas_design()
     import dataclasses
 
     cert = {
-        "schema": "v62.feasibility.1",
+        "schema": "v61.feasibility.1",
         "design_digest": F.design_digest(design),
         "generation": design["data"]["identity"],
         "evidence_class": "organizer_side_feasibility",
@@ -685,8 +685,8 @@ def test_v62_feasibility_certificate_is_design_bound(tmp_path):
     assert F.verify_certificate(design, tmp_path / "nope.json")["ok"] is False
 
 
-def test_v62_envelope_publishes_law_constants_only():
-    from crypto_trade.tournament.v62 import feasibility as F
+def test_v61_envelope_publishes_law_constants_only():
+    from crypto_trade.tournament.v61 import feasibility as F
 
     report = {
         "feasible": True,
@@ -712,11 +712,11 @@ def test_v62_envelope_publishes_law_constants_only():
 
 # 6. I5: the round prompt publishes the achievable envelope from the SAME RiskBudget the grader
 #    uses, and the stale V58 absolute 'ret >= 0' rally phrasing must be gone.
-def test_v62_round_prompt_publishes_envelope_from_live_budget():
+def test_v61_round_prompt_publishes_envelope_from_live_budget():
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
-        "run_v62", ROOT / "tools/run_v62_hermes_tournament.py"
+        "run_v61", ROOT / "tools/run_v61_hermes_tournament.py"
     )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -725,7 +725,7 @@ def test_v62_round_prompt_publishes_envelope_from_live_budget():
     # with risk_budget_from_design on the real frozen design.json of this edition.
     import dataclasses
     import json as _json
-    design = _json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    design = _json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
     b = regime_evaluation.risk_budget_from_design(design)
     assert mod._live_budget() == b
     assert f"{b.net_ceiling * 100:g}%" in blk
@@ -744,7 +744,7 @@ def test_v62_round_prompt_publishes_envelope_from_live_budget():
 
 
 # 7. B2: a book that barely moves must fail the risk budget (participation is an obligation).
-def test_v62_near_zero_book_fails_vol_footprint_floor():
+def test_v61_near_zero_book_fails_vol_footprint_floor():
     rng = np.random.default_rng(57)
     basket = _equity_from_returns(rng.normal(0.0002, 0.02, 365))
     near = _equity_from_returns(rng.normal(1e-7, 1e-8, 365))
@@ -757,7 +757,7 @@ def test_v62_near_zero_book_fails_vol_footprint_floor():
 
 # 8. B3: the chop sleeve clamps the per-window beta to the period budget, so a book cannot bank
 #    an unbounded window regression to excuse a large losing position in rising chop.
-def test_v62_chop_sleeve_clamps_window_beta_to_budget():
+def test_v61_chop_sleeve_clamps_window_beta_to_budget():
     rng = np.random.default_rng(59)
     b_r = rng.normal(0.002, 0.01, 91)  # rising chop block: basket ~ +20%
     basket = _equity_from_returns(b_r)
@@ -775,9 +775,9 @@ def test_v62_chop_sleeve_clamps_window_beta_to_budget():
 
 # 9. B4: rally aggregation under the FROZEN DESIGN budget (0.667): 3 windows -> 2 required, a
 #    single soft miss survives. ceil() semantics would demand 3/3 (the V58 trap).
-def test_v62_rally_aggregation_uses_frozen_design_budget_rounding():
+def test_v61_rally_aggregation_uses_frozen_design_budget_rounding():
     import json as _json
-    design = _json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    design = _json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
     budget = regime_evaluation.risk_budget_from_design(design)
     rows = [
         dict(regime="rally", passed=True, capture_met=True),
@@ -793,8 +793,8 @@ def test_v62_rally_aggregation_uses_frozen_design_budget_rounding():
 
 
 # 10. B6: a not_run scorecard must hard-fail the phase gate (no silent pass on missing data).
-def test_v62_not_run_scorecard_fails_phase_gate():
-    from crypto_trade.tournament.v62 import generalization
+def test_v61_not_run_scorecard_fails_phase_gate():
+    from crypto_trade.tournament.v61 import generalization
 
     structural = {"checks": {}, "failures": []}
     sign = {"status": "passed"}
@@ -808,9 +808,9 @@ def test_v62_not_run_scorecard_fails_phase_gate():
 
 
 # 10b. B6: NaN-sparsified reporting inside a phase can no longer dodge the scorecard.
-def test_v62_sparse_phase_book_fails_coverage_floor():
+def test_v61_sparse_phase_book_fails_coverage_floor():
     import pandas as _pd
-    from crypto_trade.tournament.v62 import regime_evaluation as RE
+    from crypto_trade.tournament.v61 import regime_evaluation as RE
 
     design = _feas_design()
     period = design["calendar"]["development"]
@@ -826,7 +826,7 @@ def test_v62_sparse_phase_book_fails_coverage_floor():
 
 
 def _scorecard_gate_stub(card):
-    from crypto_trade.tournament.v62 import generalization
+    from crypto_trade.tournament.v61 import generalization
 
     return generalization.scorecard_gate(
         {"checks": {}, "failures": []}, card, {"status": "passed"}
@@ -835,8 +835,8 @@ def _scorecard_gate_stub(card):
 
 # 11. B7: feasibility regime knowledge is CAUSAL — the label at day t comes only from blocks
 #     completed at or before t, and rewriting a future block cannot change today's decision.
-def test_v62_completed_labels_are_causal():
-    from crypto_trade.tournament.v62 import feasibility as F
+def test_v61_completed_labels_are_causal():
+    from crypto_trade.tournament.v61 import feasibility as F
 
     idx = pd.date_range("2024-01-01", periods=300, freq="D")
     w1 = regimes.RegimeWindow(idx[0], idx[91], "rally", 0.5, 0.0)
@@ -871,7 +871,7 @@ def _waiver_tape():
     return book, basket, windows
 
 
-def test_v62_chop_crash_like_waiver_binds_and_proves():
+def test_v61_chop_crash_like_waiver_binds_and_proves():
     book, basket, windows = _waiver_tape()
     assert windows[0].regime == "chop"
     budget = regimes.RiskBudget()
@@ -895,7 +895,7 @@ def test_v62_chop_crash_like_waiver_binds_and_proves():
     assert "WAIVED" in walkforward.render_feedback(fb)
 
 
-def test_v62_waiver_never_escapes_large_loss_floor():
+def test_v61_waiver_never_escapes_large_loss_floor():
     import numpy as np
     book, basket, windows = _waiver_tape()
     rng = np.random.default_rng(64)

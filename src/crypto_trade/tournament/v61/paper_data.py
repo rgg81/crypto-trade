@@ -112,7 +112,7 @@ def bootstrap(release, root, *, limits, authorization):
     _authorize(release, authorization, "bootstrap_v14_paper_data", root)
     limits = _limits(json.loads(Path(limits).read_text()))
     return dict(
-        schema="top40-v62-paper-data-bootstrap-v1",
+        schema="top40-v61-paper-data-bootstrap-v1",
         root=str(root),
         limits=limits,
         generation=release.artifacts["generation"]["identity"],
@@ -127,7 +127,7 @@ def update(release, root, *, held):
     _authorize(release, None, "update_v14_paper_data", root)
     # This is a placeholder - actual implementation would append new data
     return dict(
-        schema="top40-v62-paper-data-update-v1",
+        schema="top40-v61-paper-data-update-v1",
         root=str(root),
         updated_at=now().isoformat(),
         held_symbols=list(held),
@@ -151,7 +151,7 @@ def observe_provider(release, root, *, authorization):
     root = private_root(root, synthetic=release.synthetic)
     _authorize(release, authorization, "observe_v14_paper_provider", root)
     return dict(
-        schema="top40-v62-paper-provider-observation-v1",
+        schema="top40-v61-paper-provider-observation-v1",
         root=str(root),
         observed_at=now().isoformat(),
     )

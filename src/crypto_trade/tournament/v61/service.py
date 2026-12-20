@@ -79,8 +79,8 @@ class OrganizerService:
             raise ValueError("research classification differs from the V14 data evidence class")
         if store.id != self.design["data"]["identity"]:
             raise ValueError("research store differs from the V14 frozen data generation")
-        if not self.synthetic and (worker.sandbox != "bwrap" or worker.sdk_package != "t62sdk"):
-            raise ValueError("actual V14 research requires its own isolated t62sdk worker")
+        if not self.synthetic and (worker.sandbox != "bwrap" or worker.sdk_package != "t61sdk"):
+            raise ValueError("actual V14 research requires its own isolated t61sdk worker")
         self.root = private_root(root, synthetic=self.synthetic)
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         if policy is None:
@@ -125,7 +125,7 @@ class OrganizerService:
             raise ValueError("unknown selected V14 team or round")
         relative = f"admissions/{team}/{number}-request.json"
         request = dict(
-            schema="top40-v62-admission-request-v1",
+            schema="top40-v61-admission-request-v1",
             binding=self.context,
             team=team,
             round=number,
@@ -162,7 +162,7 @@ class OrganizerService:
         if (self.root / receipt).exists():
             return _read(self.root, receipt)[0]
         result = dict(
-            schema="top40-v62-admission-v1",
+            schema="top40-v61-admission-v1",
             binding=self.context,
             team=team,
             round=number,
@@ -180,7 +180,7 @@ class OrganizerService:
         configuration = json.loads(
             json.dumps(validate_configuration(configuration), allow_nan=False)
         )
-        # V62 improvement 5: structural anti-overfitting admission. Cap the tunable degrees of freedom
+        # V61 improvement 5: structural anti-overfitting admission. Cap the tunable degrees of freedom
         # before the book is measured, so a team cannot fit development by adding parameters.
         from . import anti_overfit
 
@@ -215,7 +215,7 @@ class OrganizerService:
         )
 
     def _check_family(self, team, configuration):
-        # V62 improvement 6: economically distinct families, enforced not just assigned. A submission
+        # V61 improvement 6: economically distinct families, enforced not just assigned. A submission
         # must declare its mechanism family and match the family assigned to its team, so a team
         # cannot switch to whichever family happened to fit development.
         from . import templates
@@ -233,7 +233,7 @@ class OrganizerService:
     def _identity(self, team, bundle):
         return digest(
             dict(
-                schema="top40-v62-replay-v1",
+                schema="top40-v61-replay-v1",
                 team=team,
                 **self.context,
                 source=bundle["source_identity"],
@@ -253,7 +253,7 @@ class OrganizerService:
         identity = digest(registration)
         relative = f"preregistrations/{team}/{number}/{identity}.json"
         record = dict(
-            schema="top40-v62-hypothesis-registration-v1",
+            schema="top40-v61-hypothesis-registration-v1",
             binding=self.context,
             team=team,
             round=number,
@@ -353,11 +353,11 @@ class OrganizerService:
             report["binding"].get(k) != v for k, v in self.context.items()
         ):
             raise ValueError("publication cannot change the original V14 numerical execution")
-        expected = digest(dict(schema="top40-v62-replay-v1", team=team, **report["binding"]))
+        expected = digest(dict(schema="top40-v61-replay-v1", team=team, **report["binding"]))
         if expected != identity:
             raise ValueError("numerical publication differs from its original ticket identity")
         record = dict(
-            schema="top40-v62-numerical-publication-v1",
+            schema="top40-v61-numerical-publication-v1",
             identity=identity,
             binding=report["binding"],
             path=str(path.relative_to(self.root)),
@@ -375,11 +375,11 @@ class OrganizerService:
         path = private_root(self.root / record["path"], synthetic=self.synthetic)
         report = verify_report(path, binding=record["binding"])
         if (
-            record.get("schema") != "top40-v62-numerical-publication-v1"
+            record.get("schema") != "top40-v61-numerical-publication-v1"
             or record["identity"] != identity
             or digest(report) != record["sha256"]
             or any(report["binding"].get(k) != v for k, v in self.context.items())
-            or digest(dict(schema="top40-v62-replay-v1", team=team, **report["binding"]))
+            or digest(dict(schema="top40-v61-replay-v1", team=team, **report["binding"]))
             != identity
         ):
             raise ValueError("the original numerical publication changed")
@@ -471,7 +471,7 @@ class OrganizerService:
         }
         diagnostics = self._simulation_diagnostics(directory, scenario)
         result = dict(
-            schema="top40-v62-simulation-v1",
+            schema="top40-v61-simulation-v1",
             evidence_scope="training_only",
             source=bundle["source_identity"],
             configuration=bundle["configuration_identity"],
@@ -500,7 +500,7 @@ class OrganizerService:
             self.root,
             relative,
             dict(
-                schema="top40-v62-simulation-receipt-v1",
+                schema="top40-v61-simulation-receipt-v1",
                 team=team,
                 round=number,
                 source=bundle["source_identity"],
@@ -757,7 +757,7 @@ class OrganizerService:
             reviewed.append(kind)
         self.ledger.resume_round_clock(team, number)
         package = dict(
-            schema="top40-v62-evidence-package-v1",
+            schema="top40-v61-evidence-package-v1",
             binding=binding,
             registration=digest(registration),
             comparisons=[] if numerical_only else list(tests),
@@ -802,7 +802,7 @@ class OrganizerService:
         )
         eligible = prior_gates and integrity["status"] == "passed"
         report = dict(
-            schema="top40-v62-research-assessment-v1",
+            schema="top40-v61-research-assessment-v1",
             binding=binding,
             team=team,
             round=number,
@@ -885,7 +885,7 @@ class OrganizerService:
             end=pd.Timestamp(self.design["calendar"]["development"]["end"]),
             root=self.root / "integrity-prefix-cache"
             if self.synthetic
-            else ROOT / "data/top40v62/integrity-prefix-cache",
+            else ROOT / "data/top40v61/integrity-prefix-cache",
             classification=self.classification,
         )
         check(force=True)
@@ -956,7 +956,7 @@ class OrganizerService:
                         )
                     completed = time.monotonic()
                     raw = dict(
-                        schema="top40-v62-candidate-integrity-v1",
+                        schema="top40-v61-candidate-integrity-v1",
                         binding=binding,
                         cost_multiplier=cost,
                         proof=proof,
@@ -1141,7 +1141,7 @@ class OrganizerService:
                 )
             )
         return dict(
-            schema="top40-v62-component-comparison-v1",
+            schema="top40-v61-component-comparison-v1",
             binding=binding,
             registration=digest(registration),
             comparison=test["id"],

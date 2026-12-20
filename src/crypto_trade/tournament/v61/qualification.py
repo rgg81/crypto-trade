@@ -43,26 +43,26 @@ from .paths import private_root
 from .runtime import ROOT, require_runtime
 
 
-# V62 I1 (amended after adversarial review): every src module — including mechanism
+# V61 I1 (amended after adversarial review): every src module — including mechanism
 # attribution — stays INSIDE the engine digest, because the attribution panel feeds the
 # mechanism_consistency gate: gate-input code must never be excludable from engine identity.
 # The organizer TOOL stack (reveal/report scripts outside the decision engine) is instead
 # sealed by its own digest, stamped onto every artifact it produces, disclosed on change,
 # and never part of the release binding or the ledger context.
 ORGANIZER_TOOL_FILES = (
-    "tools/simple/holdout_field_v62.py",
-    "tools/simple/deep_dive_v62.py",
-    "tools/simple/measure_v62.py",
-    "tools/simple/report_v62.py",
-    "tools/simple/after_round_v62.py",
-    "tools/simple/final_report_v62.py",
-    "tools/build_v62_ensemble.py",
-    "tools/build_v62_release.py",
-    "tools/audit_v62_kit.py",
+    "tools/simple/holdout_field_v61.py",
+    "tools/simple/deep_dive_v61.py",
+    "tools/simple/measure_v61.py",
+    "tools/simple/report_v61.py",
+    "tools/simple/after_round_v61.py",
+    "tools/simple/final_report_v61.py",
+    "tools/build_v61_ensemble.py",
+    "tools/build_v61_release.py",
+    "tools/audit_v61_kit.py",
 )
 
 
-BURNED_REGISTRY = "tournament/top40-v62/private/burned_windows.json"
+BURNED_REGISTRY = "tournament/top40-v61/private/burned_windows.json"
 
 
 def _burned_registry_digest(registry_path=None):
@@ -148,13 +148,13 @@ def integrity_prefix_store(store, *, start, end, root, classification):
             base.is_relative_to(anchor)
             for anchor in (
                 Path(tempfile.gettempdir()).resolve(),
-                ROOT / "tournament/top40-v62/private/canaries",
+                ROOT / "tournament/top40-v61/private/canaries",
             )
         ):
             raise ValueError("synthetic integrity prefixes require a generated temporary base")
     else:
         base = private_root(base)
-        if not base.is_relative_to(ROOT / "data/top40v62"):
+        if not base.is_relative_to(ROOT / "data/top40v61"):
             raise ValueError("actual integrity prefixes require the independently copied V14 data")
     if store.kind != "generation" or store.transform is not None:
         raise ValueError("integrity prefixes require an untransformed immutable generation")
@@ -165,7 +165,7 @@ def integrity_prefix_store(store, *, start, end, root, classification):
     if cut <= start or not store.start < cut <= store.end:
         raise ValueError("integrity prefix needs its fixed causal cutoff inside data coverage")
     contract = dict(
-        schema="top40-v62-integrity-prefix-cache-v1",
+        schema="top40-v61-integrity-prefix-cache-v1",
         data=store.id,
         cut=cut.isoformat(),
         classification=classification,
@@ -413,7 +413,7 @@ def evaluate_numerical(
     atomic_json(
         root / "started.json",
         dict(
-            schema="top40-v62-numerical-start-v1",
+            schema="top40-v61-numerical-start-v1",
             binding=binding,
             phase=phase,
             started_at=pd.Timestamp.now(tz="UTC").isoformat(),
@@ -465,7 +465,7 @@ def evaluate_numerical(
             # scenario, covering the full path, every phase, fold and bridge in that report.
             _attach_market_beta(reports[name], run, store, design)
             reports[name]["cost_multiplier"] = multiplier
-        # V62 all-weather regime gates: judge the cost-1.0 book per regime over the frozen
+        # V61 all-weather regime gates: judge the cost-1.0 book per regime over the frozen
         # evaluation scope. Only the measurement spanning the whole scope (catch-up, the continuous
         # full path) carries the regime verdict; shorter phases cannot see every regime window.
         regime_result = None
@@ -494,7 +494,7 @@ def evaluate_numerical(
             arguments = dict(source=snapshot, store=store, cost_multiplier=2.0, **run_args)
             execution_root = root / ("stress-" + specification["id"]) / "execution"
             cache_root = (
-                ROOT / "data/top40v62/stress-cache" if classification == "actual_executed" else None
+                ROOT / "data/top40v61/stress-cache" if classification == "actual_executed" else None
             )
             outcome = execute_stress(
                 specification,
@@ -586,7 +586,7 @@ def evaluate_numerical(
             value["status"] == "failed" for value in stresses.values()
         )
         report = dict(
-            schema="top40-v62-numerical-v1",
+            schema="top40-v61-numerical-v1",
             binding=binding,
             phase=phase,
             bundle=bundle,
@@ -624,7 +624,7 @@ def evaluate_numerical(
         atomic_json(
             root / "failed.json",
             dict(
-                schema="top40-v62-numerical-failure-v1",
+                schema="top40-v61-numerical-failure-v1",
                 binding=binding,
                 error_type=type(error).__name__,
                 performance_complete=False,
@@ -667,7 +667,7 @@ def _attach_market_beta(report, run, store, design):
             continue
         gate = evaluation["phase_gates"][name]
         if gate.get("model") == "regime_scorecard":
-            # V62 decision layer: structure + regime-relative scorecard + cadence-honest block sign
+            # V61 decision layer: structure + regime-relative scorecard + cadence-honest block sign
             # test. No absolute Sharpe, no CI on short windows; concentration reported continuously.
             from .generalization import block_sign_reliability, scorecard_gate
             from .regime_evaluation import phase_scorecard
@@ -728,7 +728,7 @@ def _attach_market_beta(report, run, store, design):
 def _refresh_post_beta_checks(report, thresholds, *, full=None):
     """Recompute the gate-summary checks from the (beta-corrected) persisted block gates.
 
-    V54 FIELD INCIDENT (2026-12-15, inherited by V62): ``crisis_fold_resilience`` was computed inside
+    V54 FIELD INCIDENT (2026-12-15, inherited by V61): ``crisis_fold_resilience`` was computed inside
     ``_report_run`` from PRE-beta fold gates — every fold failed the null-beta cap there, so
     the gate was False for 36/36 field books even when the post-beta folds pass. The original
     refresh repaired the fold verdicts and two summary checks but not this one.
@@ -859,7 +859,7 @@ def _report_run(run, design, origin, end, initial, *, training_only=False):
             all(float(b["maximum_hourly_drawdown"]) <= max_bear_dd for b in bear_blocks)
             and (sum(bear_sharpes) / len(bear_sharpes)) >= min_bear_sh
         )
-    # V62: designated crisis folds (episodes where the visible basket itself crashed) are judged at
+    # V61: designated crisis folds (episodes where the visible basket itself crashed) are judged at
     # per-fold rigor — every one must pass its risk gates, be net positive, and stay inside the
     # crisis drawdown budget. V53's 62.5%-fraction and mean-Sharpe>=0 bear gate let defensive
     # scrapers average calm folds over crisis collapses; here there is no averaging escape.
@@ -923,7 +923,7 @@ def verify_report(path, *, binding):
     identity = report.pop("identity")
     if (
         digest(report) != identity
-        or report["schema"] != "top40-v62-numerical-v1"
+        or report["schema"] != "top40-v61-numerical-v1"
         or report["binding"] != binding
     ):
         raise ValueError("numerical report identity or execution binding changed")
@@ -987,7 +987,7 @@ def verify_prefix(previous_path, continuation_path, *, previous_binding, continu
         if any(new_checkpoints.get(key) != value for key, value in old_checkpoints.items()):
             raise ValueError("full account checkpoint changed at an earlier phase seam")
     return dict(
-        schema="top40-v62-continuation-prefix-v1",
+        schema="top40-v61-continuation-prefix-v1",
         prefix_verified=True,
         previous=previous["identity"],
         continuation=continuation["identity"],

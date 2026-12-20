@@ -1,4 +1,4 @@
-"""V62 Regime-conditional evaluation: honest crash / rally / chop windows + vol-scaled participation.
+"""V61 Regime-conditional evaluation: honest crash / rally / chop windows + vol-scaled participation.
 
 V36 exposed two regime-gate defects:
 1. ``basket_drawdown >= 0.25`` ran unconditionally before ``rally_gain``, misclassifying 9 of 10
@@ -6,7 +6,7 @@ V36 exposed two regime-gate defects:
 2. Raw ``rally_capture_fraction = 0.50`` required +33.6% inside a single +67.1% quarter — incompatible
    with an 8-10% vol, <= 10-12% drawdown risk budget — pushing teams into Round-2/3 over-leverage.
 
-V62 fixes both structurally:
+V61 fixes both structurally:
 - ``crash``: net return <= ``crash_return`` (-15%) OR (peak-to-trough drawdown >= ``crash_drawdown``
   (35%) AND net return < 0). Net bull quarters are never mislabelled as crashes.
 - ``rally``: net return >= ``rally_gain`` (+20%).
@@ -30,7 +30,7 @@ import pandas as pd
 
 @dataclasses.dataclass(frozen=True)
 class RiskBudget:
-    """V62 risk budget: direction within strict drawdown, daily-tail, net, and net/gross caps.
+    """V61 risk budget: direction within strict drawdown, daily-tail, net, and net/gross caps.
 
     V58 law review (I2/I3): chop is judged BASKET-RELATIVE with an absolute large-loss floor,
     and rally participation is aggregated over windows (``rally_min_window_fraction``) instead of
@@ -43,11 +43,11 @@ class RiskBudget:
     net_ceiling: float = 0.45
     net_ratio_ceiling: float = 0.50
     rally_vol_capture_fraction: float = 0.25
-    # B1 (V62 adversarial): vol-scaled capture is exposure-invariant, so a bar on it alone is
+    # B1 (V61 adversarial): vol-scaled capture is exposure-invariant, so a bar on it alone is
     # vacuous (w=1e-11 still "captures"). Rally participation must ALSO clear an absolute raw
     # capture floor versus the basket move, which shrinking toward zero cannot satisfy.
     rally_min_raw_capture: float = 0.08
-    # B2 (V62 adversarial): a book that does not move must not pass. Each phase owes a minimum
+    # B2 (V61 adversarial): a book that does not move must not pass. Each phase owes a minimum
     # realized vol footprint relative to the basket, so degenerate near-zero books are illegal.
     # Calibrated against the witness grid: 0.05 sits ~10^5x above any degenerate book yet below
     # what a legal crash-preserving book is forced to by the worst-day and drawdown caps (0.10
@@ -167,7 +167,7 @@ def regime_gates(book_equity: pd.Series, basket_equity: pd.Series, windows: list
     for window in windows:
         metrics = _window_metrics(book_equity, basket_equity, window)
         failures = []
-        # W6/W7 (V62 adversarial): empty slices and non-finite metrics must never read as a
+        # W6/W7 (V61 adversarial): empty slices and non-finite metrics must never read as a
         # silent pass — comparisons against NaN are all False, so an unguarded window is free.
         if metrics is None:
             verdicts.append(

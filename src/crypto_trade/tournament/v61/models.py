@@ -1,7 +1,7 @@
-"""The V62 model families and the gateways that serve them.
+"""The V61 model families and the gateways that serve them.
 
 V14 ran a single model per edition, and the adapter, the prompt, the relay and the review path all
-read one global `MODEL`. V62 compares families inside one edition, so the family a team runs
+read one global `MODEL`. V61 compares families inside one edition, so the family a team runs
 must travel with the team. This module is the single place that says what each family is.
 
 The Alibaba token-plan gateway (Responses wire, probed 2026-11-20):
@@ -112,7 +112,7 @@ FAMILIES = (
         provider="alibaba",
         wire_reasoning_effort=True,
     ),
-    # V62 named families (gateway /models confirmed 2026-12-14): five attributable router ids,
+    # V61 named families (gateway /models confirmed 2026-12-14): five attributable router ids,
     # two teams each, restoring the model-attributability that V53's all-`auto` field lost.
     # Same token-plan chat-completions wire as `auto`, so reasoning arrives as reasoning_content.
     Family(
@@ -173,7 +173,7 @@ FAMILIES = (
 
 BY_KEY = {family.key: family for family in FAMILIES}
 BY_MODEL = {family.model: family for family in FAMILIES}
-# The V62 field runs the Alibaba token-plan `auto` router for all twelve teams on the Hermes
+# The V61 field runs the Alibaba token-plan `auto` router for all twelve teams on the Hermes
 # harness; the reviewer identity follows DEFAULT.
 DEFAULT = BY_KEY["auto"]
 
@@ -182,14 +182,14 @@ def family(key):
     try:
         return BY_KEY[key]
     except KeyError:
-        raise ValueError(f"unknown V62 model family: {key}") from None
+        raise ValueError(f"unknown V61 model family: {key}") from None
 
 
 def for_model(model):
     try:
         return BY_MODEL[model]
     except KeyError:
-        raise ValueError(f"{model} is not one of the V62 model families") from None
+        raise ValueError(f"{model} is not one of the V61 model families") from None
 
 
 def roster_assignments():

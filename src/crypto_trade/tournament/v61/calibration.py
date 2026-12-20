@@ -89,8 +89,8 @@ def _current_plan(plan, design, *, synthetic):
         ),
     )
     if (
-        plan.get("schema") != "top40-v62-calibration-plan-v3"
-        or plan.get("policy_revision") != "top40-v62-statistical-policy-v3"
+        plan.get("schema") != "top40-v61-calibration-plan-v3"
+        or plan.get("policy_revision") != "top40-v61-statistical-policy-v3"
         or plan.get("method") != "joint_fixed_bootstrap_and_grouped_t_location_shifts_v3"
         or plan.get("statistical_design") != statistical_identity(design)
         or plan.get("producer_sources") != _sources()
@@ -158,7 +158,7 @@ def declare(
     if any(design[name] is None for name in ("calendar", "evaluation", "execution")):
         raise ValueError("calibration needs explicit calendar, inference and execution criteria")
     # The field denominator is a property of the edition, not of the calibration code. V14 ran ten
-    # teams; V62 runs twelve. A bound keeps a typo from declaring an absurd field.
+    # teams; V61 runs twelve. A bound keeps a typo from declaring an absurd field.
     denominator = design["roster"]["field_denominator"]
     if not 2 <= denominator <= 32:
         raise ValueError("a calibration field must hold between 2 and 32 teams")
@@ -199,8 +199,8 @@ def declare(
     if days < max(2, inference["block_days"]):
         raise ValueError("the actual primary observation window cannot support the block")
     plan = dict(
-        schema="top40-v62-calibration-plan-v3",
-        policy_revision="top40-v62-statistical-policy-v3",
+        schema="top40-v61-calibration-plan-v3",
+        policy_revision="top40-v61-statistical-policy-v3",
         statistical_design=statistical_identity(design),
         producer_sources=_sources(),
         experiments=experiments,
@@ -525,7 +525,7 @@ def execute(root, *, design):
             raise TimeoutError("the original bounded calibration experiment exceeded its clock")
 
     ticket = dict(
-        schema="top40-v62-calibration-start-v3",
+        schema="top40-v61-calibration-start-v3",
         fixture_mode=plan["synthetic"],
         plan=plan_sha,
         producer_sources=_sources(),
@@ -551,7 +551,7 @@ def execute(root, *, design):
                 for local, observations in enumerate(values):
                     fields.append(_field_record(first + local, observations, lower[local], plan))
             raw = dict(
-                schema="top40-v62-calibration-fields-v3",
+                schema="top40-v61-calibration-fields-v3",
                 fixture_mode=plan["synthetic"],
                 plan=plan_sha,
                 regime=regime,
@@ -562,7 +562,7 @@ def execute(root, *, design):
             summaries[regime] = _summarize(raw, plan)
         check()
         result = dict(
-            schema="top40-v62-calibration-experiment-v3",
+            schema="top40-v61-calibration-experiment-v3",
             fixture_mode=plan["synthetic"],
             plan=_entry(root / "plan.json"),
             admission=_entry(root / "started.json"),
@@ -597,7 +597,7 @@ def _validated_experiment(entry, *, design, synthetic):
 
     path = artifact(entry, synthetic=synthetic)
     result, _ = _read(path.parent, path.name)
-    if result.get("schema") != "top40-v62-calibration-experiment-v3":
+    if result.get("schema") != "top40-v61-calibration-experiment-v3":
         raise ValueError("an actual current host experiment is required, not a passed scalar")
     plan_path = artifact(result["plan"], synthetic=synthetic)
     plan, plan_sha = _read(plan_path.parent, plan_path.name)
@@ -607,7 +607,7 @@ def _validated_experiment(entry, *, design, synthetic):
     if (
         result.get("fixture_mode") is not synthetic
         or result.get("classification") != "synthetic"
-        or admission.get("schema") != "top40-v62-calibration-start-v3"
+        or admission.get("schema") != "top40-v61-calibration-start-v3"
         or admission.get("fixture_mode") is not synthetic
         or plan["statistical_design"] != statistical_identity(design)
         or plan["producer_sources"] != _sources()
@@ -628,7 +628,7 @@ def _validated_experiment(entry, *, design, synthetic):
         raw_path = artifact(raw_entry, synthetic=synthetic)
         raw, _ = _read(raw_path.parent, raw_path.name)
         if (
-            raw.get("schema") != "top40-v62-calibration-fields-v3"
+            raw.get("schema") != "top40-v61-calibration-fields-v3"
             or raw.get("fixture_mode") is not synthetic
             or raw["plan"] != plan_sha
             or raw["regime"] in summaries
@@ -651,7 +651,7 @@ def bind_calibration(root, *, design, experiment, synthetic=False):
         root,
         "binding.json",
         dict(
-            schema="top40-v62-calibration-binding-v3",
+            schema="top40-v61-calibration-binding-v3",
             criteria=criterion_identity(design),
             statistical_design=statistical_identity(design),
             calibrated_generation=design["data"]["identity"] if design["data"] is not None else None,
@@ -696,7 +696,7 @@ def qualify_release(release, *, team=None, authorization=None):
     path = artifact(release.artifacts["calibration"], synthetic=release.synthetic)
     binding, binding_sha = _read(path.parent, path.name)
     if (
-        binding.get("schema") != "top40-v62-calibration-binding-v3"
+        binding.get("schema") != "top40-v61-calibration-binding-v3"
         or binding.get("criteria") != criterion_identity(release.design)
         or binding.get("statistical_design") != statistical_identity(release.design)
         or binding.get("producer_sources") != _sources()

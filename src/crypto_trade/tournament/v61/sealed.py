@@ -146,7 +146,7 @@ def freeze_field(service):
                 )
             )
     value = dict(
-        schema="top40-v62-frozen-field-v1",
+        schema="top40-v61-frozen-field-v1",
         binding=service.context,
         frozen_at=datetime.now(UTC).isoformat(),
         original_field_denominator=denominator,
@@ -471,7 +471,7 @@ def evaluate_field(service, *, phase, authorization=None):
         results.append(result)
         if phase == "catchup" and passed and release is not None:
             eligibility = dict(
-                schema="top40-v62-paper-eligibility-v1",
+                schema="top40-v61-paper-eligibility-v1",
                 release=release.identity,
                 binding=entry["binding"],
                 team=team,
@@ -487,7 +487,7 @@ def evaluate_field(service, *, phase, authorization=None):
             )
             _publish_paper_eligibility(release, eligibility)
     report = dict(
-        schema="top40-v62-sealed-field-report-v1",
+        schema="top40-v61-sealed-field-report-v1",
         binding=service.context,
         field=field["identity"],
         original_field_denominator=field["original_field_denominator"],

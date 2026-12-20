@@ -1,4 +1,4 @@
-"""V62 two-layer causal risk helpers shipped inside t62sdk.
+"""V61 two-layer causal risk helpers shipped inside t61sdk.
 
 Layer 1 (per-position): volatility-adaptive stops clipped to ctx.limits ([0.03, 0.18]).
 Layer 2 (portfolio): strictly causal equity-curve drawdown throttle (drawdown_risk_scale),

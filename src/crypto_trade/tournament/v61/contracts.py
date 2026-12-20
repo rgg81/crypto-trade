@@ -129,7 +129,7 @@ def registration_schema():
     )
     schema = obj(
         dict(
-            schema=dict(const="top40-v62-mechanism-v1"),
+            schema=dict(const="top40-v61-mechanism-v1"),
             mechanism=obj(
                 dict(
                     compensation=text,
@@ -155,7 +155,7 @@ def registration_schema():
     )
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "V62 executable mechanism contract",
+        "title": "V61 executable mechanism contract",
         "description": (
             "Preregister the mechanism before any measurement. Every component declares a "
             "falsifiable claim and at least three comparison tests covering one ablation, one "

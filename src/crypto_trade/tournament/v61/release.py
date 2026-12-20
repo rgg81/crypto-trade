@@ -43,7 +43,7 @@ PRODUCERS = dict(
 )
 SOFTWARE_TEST_PATHS = (
     "tests/tournament/v16",
-    "tests/tournament/v62",
+    "tests/tournament/v61",
     "tests/tournament/v9/test_execution.py",
     "tests/tournament/v9/test_host_and_workflow.py",
     "tests/tournament/v9/test_ipc_mailbox.py",
@@ -145,7 +145,7 @@ class PreparedRelease:
             sdk_parent=kit,
             sandbox="plain" if self.synthetic else "bwrap",
             cpus=(15,),
-            sdk_package="t62sdk",
+            sdk_package="t61sdk",
         )
 
     def status(self):
@@ -171,15 +171,15 @@ def _verify_route(release, name, value):
     """Route-qualification record verification is not part of this lineage.
 
     The V13-era `top40-v13-route-qualification-v1` record machinery (PRODUCERS registry,
-    attempts/*.json admissions) was never carried into V54/V55/V62; the review and paper_data
+    attempts/*.json admissions) was never carried into V54/V55/V61; the review and paper_data
     call sites that import it are unreachable from the field path. Field start rests on the
     data/software/calibration routes, the conformance suite (synthetic round + paper cycle +
     append rehearsal) and the gateway preflight. Fails loudly rather than silently.
     """
 
     raise NotImplementedError(
-        "route qualification records are not produced in the V62 lineage; see "
-        "V62-FREEZE-RECEIPTS.md (field authority = data/software/calibration + check_edition + preflight)"
+        "route qualification records are not produced in the V61 lineage; see "
+        "V61-FREEZE-RECEIPTS.md (field authority = data/software/calibration + check_edition + preflight)"
     )
 
 
@@ -188,7 +188,7 @@ def _authority(authorization, release, action):
     if authorization.resolve() != authorization:
         raise ValueError("authorization must be a real path")
     record, _ = _read(authorization.parent, authorization.name)
-    if record.get("schema") != "top40-v62-authorization-v1":
+    if record.get("schema") != "top40-v61-authorization-v1":
         raise ValueError("authorization must be V14-native")
     if record.get("release") != release.identity:
         raise ValueError("authorization binds a different release")
@@ -216,8 +216,8 @@ def load_release(path):
     if not release_file.exists():
         raise ValueError("release.json not found")
     release, _ = _read(release_file.parent, release_file.name)
-    if not isinstance(release, dict) or release.get("schema") != "top40-v62-release-v1":
-        raise ValueError("not a V62 release")
+    if not isinstance(release, dict) or release.get("schema") != "top40-v61-release-v1":
+        raise ValueError("not a V61 release")
     missing = [k for k in ("design", "binding", "artifacts", "identity") if k not in release]
     if missing:
         raise ValueError(f"release.json missing required keys: {missing}")
@@ -261,7 +261,7 @@ def load_release(path):
     )
 
 
-SEAL_LEDGER = "tournament/top40-v62/private/seal-ledger.jsonl"
+SEAL_LEDGER = "tournament/top40-v61/private/seal-ledger.jsonl"
 
 
 def _ledger_path():
@@ -405,7 +405,7 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
     if offenders:
         raise ValueError("SEALED WINDOW BURNED — refusing to build release:\n  " + "\n  ".join(offenders))
     synthetic = design["data"]["evidence_class"] == "synthetic"
-    root_base = ROOT / "tournament/top40-v62/private/canaries" if synthetic else ROOT / "state/top40v62"
+    root_base = ROOT / "tournament/top40-v61/private/canaries" if synthetic else ROOT / "state/top40v61"
     root = private_root(root_base / digest(design), synthetic=synthetic)
     root.mkdir(parents=True, mode=0o700, exist_ok=True)
     binding = dict(
@@ -436,7 +436,7 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
         if not extension.get("verified") or not extension.get("prefix_hash"):
             raise ValueError("a release extension must carry a verified byte-identical-prefix proof")
     release = dict(
-        schema="top40-v62-release-v1",
+        schema="top40-v61-release-v1",
         binding=binding,
         design=design,
         artifacts=artifacts,
@@ -447,7 +447,7 @@ def prepare_release(*, inventory, kit, generation, exposures, calibration, toolc
         synthetic=design["data"]["evidence_class"] == "synthetic",
     )
     release_path = root / release["identity"]
-    # V62 I2: idempotent rebuild. Re-running a build whose computed identity already exists
+    # V61 I2: idempotent rebuild. Re-running a build whose computed identity already exists
     # is a RESUME, not an error (V56 lost reveal time to FileExistsError mid-rebuild chains).
     # Reuse only on byte-identical release.json; a DIFFERENT payload under the same identity
     # path would be an integrity violation and must fail loudly.
@@ -546,11 +546,11 @@ def qualify_route(release, route, *, team=None, authorization=None):
         from .calibration import qualify_release as cal_qualify
         return cal_qualify(release, team=team, authorization=authorization)
     elif route in ("paper_route", "independent_review"):
-        # The record machinery behind these routes never existed in the V54/V55/V62 lineage
+        # The record machinery behind these routes never existed in the V54/V55/V61 lineage
         # (paper_data has no qualify_release; review expects producer records the CLI never
         # writes). Field authority in this lineage is data/software/calibration + conformance
-        # + preflight; do not silently half-run these. See V62-FREEZE-RECEIPTS.md.
-        raise NotImplementedError(f"route {route} is not implemented in the V62 lineage")
+        # + preflight; do not silently half-run these. See V61-FREEZE-RECEIPTS.md.
+        raise NotImplementedError(f"route {route} is not implemented in the V61 lineage")
     elif route == "native":
         from .native_qualification import qualify_provider
         return qualify_provider(release, team=team, authorization=authorization)

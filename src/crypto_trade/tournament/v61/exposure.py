@@ -30,14 +30,14 @@ def initialize(root, *, prefix, binding, synthetic=False):
     if (
         not synthetic
         and data
-        != (ROOT / "tournament/top40-v62/private/inherited-v12/exposure.jsonl").read_bytes()
+        != (ROOT / "tournament/top40-v61/private/inherited-v12/exposure.jsonl").read_bytes()
     ):
         raise ValueError(
             "actual V14 runtime must retain the complete byte-identical inherited exposure prefix"
         )
     inherited = hashchain.read_chain(source)
     pin = dict(
-        schema="top40-v62-exposure-prefix-v1",
+        schema="top40-v61-exposure-prefix-v1",
         source=prefix,
         binding=binding,
         bytes=len(data),
@@ -81,7 +81,7 @@ def _verify(root, pin, *, allow_initial=False, publish=False):
         old, _ = _read(root, head_path.name)
         count = old["entries"]
         if (
-            old.get("schema") != "top40-v62-exposure-head-v1"
+            old.get("schema") != "top40-v61-exposure-head-v1"
             or old.get("binding") != pin["binding"]
             or count > len(chain)
             or hashchain.head(chain[:count]) != old["head"]
@@ -92,7 +92,7 @@ def _verify(root, pin, *, allow_initial=False, publish=False):
     elif not allow_initial or len(chain) != pin["entries"]:
         raise ValueError("the monotonic runtime exposure checkpoint is missing")
     checkpoint = dict(
-        schema="top40-v62-exposure-head-v1",
+        schema="top40-v61-exposure-head-v1",
         binding=pin["binding"],
         entries=len(chain),
         head=hashchain.head(chain),
@@ -109,7 +109,7 @@ def record_exposure(root, context, operation_id, actor, purpose, period, source_
     root = private_root(root, synthetic=context.get("classification") == "synthetic")
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     entry = dict(
-        schema="top40-v62-exposure-event-v1",
+        schema="top40-v61-exposure-event-v1",
         operation_id=operation_id,
         actor=actor,
         purpose=purpose,

@@ -1,4 +1,4 @@
-"""The V62-owned interpreter and host limits; no other edition's runtime is accepted."""
+"""The V61-owned interpreter and host limits; no other edition's runtime is accepted."""
 
 from __future__ import annotations
 
@@ -23,11 +23,11 @@ def require_runtime():
         or Path(sys.prefix) != expected
         or Path(sys.prefix).resolve() != expected
     ):
-        raise ValueError("V62 requires this worktree's locked Python 3.13 environment")
+        raise ValueError("V61 requires this worktree's locked Python 3.13 environment")
     if os.sched_getaffinity(0) != {15}:
-        raise ValueError("V62 execution requires CPU 15 only")
+        raise ValueError("V61 execution requires CPU 15 only")
     if any(os.environ.get(name) != "1" for name in THREAD_VARIABLES):
-        raise ValueError("V62 execution requires one numerical library thread")
+        raise ValueError("V61 execution requires one numerical library thread")
 
 
 def runtime_status():

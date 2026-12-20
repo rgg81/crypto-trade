@@ -1,4 +1,4 @@
-"""Unit tests for V62 equal-weight ensemble builder, paper desk tooling, and live paper risk watchdog."""
+"""Unit tests for V61 equal-weight ensemble builder, paper desk tooling, and live paper risk watchdog."""
 
 from __future__ import annotations
 
@@ -21,15 +21,15 @@ def _load_tool(name: str):
 
 
 def test_normalize_desk_name_supports_teams_and_ensembles():
-    paper_v62 = _load_tool("paper_v62")
-    assert paper_v62.normalize_desk_name("3") == "team-03"
-    assert paper_v62.normalize_desk_name("05") == "team-05"
-    assert paper_v62.normalize_desk_name("team-06") == "team-06"
-    assert paper_v62.normalize_desk_name("ensemble-stage2") == "ensemble-stage2"
+    paper_v61 = _load_tool("paper_v61")
+    assert paper_v61.normalize_desk_name("3") == "team-03"
+    assert paper_v61.normalize_desk_name("05") == "team-05"
+    assert paper_v61.normalize_desk_name("team-06") == "team-06"
+    assert paper_v61.normalize_desk_name("ensemble-stage2") == "ensemble-stage2"
 
 
 def test_qualified_desk_bundle_resolves_exact_catchup_bundle(tmp_path):
-    paper_v62 = _load_tool("paper_v62")
+    paper_v61 = _load_tool("paper_v61")
     rel = tmp_path / "release"
     bundle_id = "abc123def456"
     rep_dir = rel / "catchup" / "team-05" / "report"
@@ -44,7 +44,7 @@ def test_qualified_desk_bundle_resolves_exact_catchup_bundle(tmp_path):
         json.dumps([{"team": "team-05", "round": 2, "family": "convex_vol_breakout"}])
     )
 
-    src, cfg, rep_p, bound, rnd, fam = paper_v62.qualified_desk_bundle(rel, "team-05")
+    src, cfg, rep_p, bound, rnd, fam = paper_v61.qualified_desk_bundle(rel, "team-05")
     assert src == b_dir / "strategy.py"
     assert cfg["vol_target"] == 0.065
     assert rep_p == rep_dir / "report.json"
@@ -54,15 +54,15 @@ def test_qualified_desk_bundle_resolves_exact_catchup_bundle(tmp_path):
 
 
 def test_paper_watchdog_detects_drawdown_tail_parity_and_cost_drift():
-    paper_v62 = _load_tool("paper_v62")
-    clean = paper_v62.evaluate_watchdog(
+    paper_v61 = _load_tool("paper_v61")
+    clean = paper_v61.evaluate_watchdog(
         dict(hours=100, net_return=0.01, max_hourly_drawdown=0.02, worst_day_return=-0.01, halted=False, ruined=False),
         parity_result=dict(passed=True),
         forward_2x=dict(hours=100, net_return=0.008),
     )
     assert clean["ok"] and clean["alerts"] == []
 
-    bad = paper_v62.evaluate_watchdog(
+    bad = paper_v61.evaluate_watchdog(
         dict(hours=100, net_return=-0.05, max_hourly_drawdown=0.095, worst_day_return=-0.035, halted=True, ruined=False),
         parity_result=dict(passed=False),
         forward_2x=dict(hours=100, net_return=-0.07),
@@ -76,18 +76,18 @@ def test_paper_watchdog_detects_drawdown_tail_parity_and_cost_drift():
 
 
 def test_ensemble_builder_emits_isolated_strategy_with_dd_throttle(tmp_path, monkeypatch):
-    from crypto_trade.tournament.v62 import design as D, export as E
+    from crypto_trade.tournament.v61 import design as D, export as E
 
     monkeypatch.setattr(E, "require_runtime", lambda: None)
-    kit_dir = tmp_path / "kit-v62"
-    d = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    kit_dir = tmp_path / "kit-v61"
+    d = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
     E.export_kit(kit_dir, design=D.validate_design(d, require_frozen=False), synthetic=True)
     assert E.verify_kit(kit_dir, design=d)
 
-    builder = _load_tool("build_v62_ensemble")
+    builder = _load_tool("build_v61_ensemble")
     leg_a = (
         "from __future__ import annotations\n"
-        "from t62sdk import Book, Position\n"
+        "from t61sdk import Book, Position\n"
         "def build_strategy(cfg):\n"
         "    class S:\n"
         "        def decide(self, ctx):\n"
@@ -101,7 +101,7 @@ def test_ensemble_builder_emits_isolated_strategy_with_dd_throttle(tmp_path, mon
     )
     leg_b = (
         "from __future__ import annotations\n"
-        "from t62sdk import Book, Position\n"
+        "from t61sdk import Book, Position\n"
         "def build_strategy(cfg):\n"
         "    class S:\n"
         "        def decide(self, ctx):\n"
@@ -132,10 +132,10 @@ def test_ensemble_builder_emits_isolated_strategy_with_dd_throttle(tmp_path, mon
 
     if str(kit_dir) not in sys.path:
         sys.path.insert(0, str(kit_dir))
-    from t62sdk import BookLimits
+    from t61sdk import BookLimits
 
     ns = {}
-    exec(compile(source, "<ensemble-v62-test>", "exec"), ns)
+    exec(compile(source, "<ensemble-v61-test>", "exec"), ns)
     strat = ns["build_strategy"](
         {"max_abs_net": 0.45, "max_net_ratio": 0.45, "portfolio_dd_throttle": {"soft_dd": 0.04, "hard_dd": 0.08, "min_scale": 0.25}}
     )

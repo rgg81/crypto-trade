@@ -1,9 +1,9 @@
-"""V62 Stage-2 Blind Multi-Family & Cross-Model Ensemble Selection (zero holdout visibility).
+"""V61 Stage-2 Blind Multi-Family & Cross-Model Ensemble Selection (zero holdout visibility).
 
 V49 proved that greedy selection from the single highest IS score can lock onto an overfit anchor
 correlated (`0.52-0.65`) with other families and miss valid 3-family diversified portfolios.
 
-In V62, the ensemble construction rule is frozen in ``design["generalization"]["stage2_ensemble"]``
+In V61, the ensemble construction rule is frozen in ``design["generalization"]["stage2_ensemble"]``
 BEFORE holdout is ever opened. Selection uses strictly pre-holdout IS/Dev evidence (``< development.end``):
 1. Eligibility filters: IS book gates passed, ablation certified, 8-shock stress suite passed.
 2. Combinatorial diversification search: over all valid distinct-family subsets of size
@@ -252,9 +252,9 @@ def select_blind_ensemble_legs(
 
     qualified = len(selected) >= min_fam
     return dict(
-        schema="top40-v62-stage2-blind-ensemble-v1",
+        schema="top40-v61-stage2-blind-ensemble-v1",
         qualified=qualified,
-        # V62 I6: explicit formation status so a family shortfall is labeled, not silently
+        # V61 I6: explicit formation status so a family shortfall is labeled, not silently
         # "unformed". With allow_family_shortfall_composite, a correlation-diversified
         # subset below min_families is emitted as 'composite_fallback' — an honest,
         # clearly-labeled organizer diagnostic — never a certified blind stage-2 ensemble.

@@ -1,7 +1,7 @@
-"""V62: generic-model tournament improvements over V27.
+"""V61: generic-model tournament improvements over V27.
 
 V27 measured generalization honestly but rewarded development fit, so the field overfit development
-and no book generalized. V62 implements the seven priorities from the V27 reflection
+and no book generalized. V61 implements the seven priorities from the V27 reflection
 (``tournament/top40-v16/NEXT-EDITION.md`` section 3):
 
 1. walk-forward regime feedback during research (``walkforward``),

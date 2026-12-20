@@ -47,9 +47,9 @@ if str(KIT_ROOT) not in sys.path:
     sys.path.insert(0, str(KIT_ROOT))
 
 from t14data import BAR_FIELDS, TrainingData
-from t62sdk import Book, BookLimits, Member, validate_book
+from t61sdk import Book, BookLimits, Member, validate_book
 
-LIMITS_V62 = BookLimits(
+LIMITS_V61 = BookLimits(
     min_positions=0,
     max_positions=40,
     min_abs_weight=1e-4,
@@ -243,7 +243,7 @@ def load_training_tape(training_root: str | Path | None = None) -> _MarketTape:
 
 
 class _LabCtx:
-    """Strict causal WeekContext matching t62sdk.api.WeekContext semantics."""
+    """Strict causal WeekContext matching t61sdk.api.WeekContext semantics."""
 
     def __init__(
         self,
@@ -330,7 +330,7 @@ class _LabCtx:
 
 
 def _load_strategy_module(strategy_path: Path):
-    name = f"_v62_stress_strat_{abs(hash((str(strategy_path), strategy_path.stat().st_mtime_ns)))}"
+    name = f"_v61_stress_strat_{abs(hash((str(strategy_path), strategy_path.stat().st_mtime_ns)))}"
     spec = importlib.util.spec_from_file_location(name, str(strategy_path))
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot load strategy module from {strategy_path}")
@@ -600,7 +600,7 @@ def _build_scenario_core(
         return base.with_transforms(arrays), start, end_ts, opts
 
     if scenario == "synth_single_name_implosion":
-        # V62 (FTT-style governance collapse in a top-20 constituent): a two-week slow leak, a
+        # V61 (FTT-style governance collapse in a top-20 constituent): a two-week slow leak, a
         # ~-85% 36-hour waterfall, funding turns violently hostile to longs (+50 bps/8h for two
         # weeks), and liquidity on the victim goes to dust while the basket keeps trading normally.
         # The only defence is de-risking the name BEFORE the gap: a book that happens to be flat
@@ -642,7 +642,7 @@ def _build_scenario_core(
         return base.with_transforms(arrays, funding_df=ff), start, end_ts, opts
 
     if scenario == "synth_multi_name_cascade":
-        # V62 (LUNA/USTC-style multi-name contagion): three ranked constituents each lose ~90% in a
+        # V61 (LUNA/USTC-style multi-name contagion): three ranked constituents each lose ~90% in a
         # 48-hour waterfall two-to-five weeks apart; each cliff drags the whole basket ~-15% within
         # three days and flips funding hostile market-wide for a week; the broken names then go
         # untradeable (NaN outage, then stale marks at near-zero volume) so the book can never
@@ -699,7 +699,7 @@ def _build_scenario_core(
         return base.with_transforms(arrays, funding_df=ff), start, end_ts, opts
 
     if scenario == "synth_grinding_altcoin_winter":
-        # V62 regime-LENGTH class: event-shock survival alone leaves long-decline risk untested,
+        # V61 regime-LENGTH class: event-shock survival alone leaves long-decline risk untested,
         # so this tape runs 33 weeks of sustained basket decline (~-55% at
         # unit beta), funding that turns and STAYS hostile to longs, idiosyncratic variance being
         # absorbed into the market factor (correlation -> ~1) and liquidity halving — then a six-
@@ -740,7 +740,7 @@ def _build_scenario_core(
         return base.with_transforms(arrays, funding_df=ff), start, end_ts, opts
 
     if scenario == "synth_carry_unwind_stagflation":
-        # V62 carry-death class: a self-contained hostile overlay ON TOP of the real path — an
+        # V61 carry-death class: a self-contained hostile overlay ON TOP of the real path — an
         # extra ~-40% common price hit over 26 weeks while funding pins deeply negative (crowded
         # shorts PAY to hold on a falling tape they think they own), three violent 48-hour +30%
         # squeezes rip rotating victim names, costs widen 1.3x and liquidity drops 40%. Static
@@ -779,7 +779,7 @@ def _build_scenario_core(
         return base.with_transforms(arrays, funding_df=ff), start, end_ts, opts
 
     if scenario == "synth_dominance_rotation":
-        # V62 rotation class: the leadership regime flips mid-window. 13 weeks where the majors
+        # V61 rotation class: the leadership regime flips mid-window. 13 weeks where the majors
         # outrun alts by ~50 log points, then 13 weeks of violent reversal, plus a two-week -25%
         # wipeout of the first leg's five biggest alt winners. Static cross-sectional rank books
         # get crushed by the spread flip even though each leg alone looks stable.
@@ -811,7 +811,7 @@ def _build_scenario_core(
         return base.with_transforms(_scale_ohlc_from_log_delta(base.arrays, cum)), start, end_ts, opts
 
     if scenario == "synth_real_episode_splice":
-        # V62 spliced-history class: the REAL per-hour log-return path of the May-2022 depeg
+        # V61 spliced-history class: the REAL per-hour log-return path of the May-2022 depeg
         # cascade, re-anchored onto a different week inside the measurement window (draw picks
         # the anchor) with a half-strength aftershock echo nine weeks later. Same crash shape,
         # different calendar — teams cannot hill-climb one published episode week.
@@ -1026,7 +1026,7 @@ def simulate_tape(
     cost_multiplier: float = 1.0,
     delay_hours: int = 3,
     volume_multiplier: float = 1.0,
-    limits: BookLimits = LIMITS_V62,
+    limits: BookLimits = LIMITS_V61,
     cap_frac: float = 0.10,
 ) -> dict:
     """Fast engine-aligned coupled weekly replay over [start, end) UTC."""
@@ -1484,7 +1484,7 @@ def run_stress_lab(
     is_end = pd.Timestamp("2024-07-08T00:00:00Z")
 
     report: dict = dict(
-        schema="top40-v62-stress-lab-v2",
+        schema="top40-v61-stress-lab-v2",
         lane=str(lane),
         mode=mode,
         training_cut=str(is_end),
@@ -1774,7 +1774,7 @@ def adversarial_margin(
         if worst is None or row["margin"] < float(worst["margin"]):
             worst = row
     return dict(
-        schema="top40-v62-adversarial-margin-v1",
+        schema="top40-v61-adversarial-margin-v1",
         lane=str(lane),
         pool=pool,
         severities=ladder,
@@ -1793,7 +1793,7 @@ def format_report(rep: dict) -> str:
     if rep.get("error"):
         return f"STRESS LAB ERROR: {rep['error']}"
     lines = [
-        f"=== V62 MARKET-CONDITION & UNSEEN-CRISIS STRESS LAB ({rep['mode']}, {rep['elapsed_seconds']}s) ===",
+        f"=== V61 MARKET-CONDITION & UNSEEN-CRISIS STRESS LAB ({rep['mode']}, {rep['elapsed_seconds']}s) ===",
     ]
     hist = rep.get("historical") or {}
     if "cost_1x" in hist and "cost_2x" in hist:
@@ -1879,7 +1879,7 @@ def rally_curve_report(
         historical=False,
         rally_severities=tuple(ladder),
     )
-    out = dict(schema="top40-v62-rally-curve-v1", draw=draw, curves=rep2.get("rally_curves", {}))
+    out = dict(schema="top40-v61-rally-curve-v1", draw=draw, curves=rep2.get("rally_curves", {}))
     out["summary"] = rep2.get("rally_summary")
     if rep2.get("error"):
         out["error"] = rep2["error"]

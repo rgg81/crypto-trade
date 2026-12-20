@@ -22,7 +22,7 @@ from crypto_trade.tournament.v9.policy import BookLimits, StrategyRuntime, Unive
 
 from .contracts import MAXIMUM_COMPONENT_TESTS
 
-SCHEMA = "top40-v62-design-v1"
+SCHEMA = "top40-v61-design-v1"
 STRESS_FAMILIES = (
     "directional_gap",
     "trend_reversal_whipsaw",
@@ -76,12 +76,12 @@ DRAFT_MODEL_FAMILIES = {
 
 
 def draft_design():
-    """Fresh V62 design defaults: 12 teams (all Alibaba token-plan `auto`, per organizer
+    """Fresh V61 design defaults: 12 teams (all Alibaba token-plan `auto`, per organizer
     token-economy directive) on the Hermes harness, regime-scorecard gates, severity-ladder stress
     lab, fixed regimes, two-layer risk, Stage-2 ensemble."""
     return dict(
         schema=SCHEMA,
-        edition="top40-v62",
+        edition="top40-v61",
         state="draft",
         objective="falsifiable_economics_generalization_resilience_reliable_net_sharpe",
         roster=dict(
@@ -119,7 +119,7 @@ def draft_design():
         calibration=None,
         regimes=None,
         generalization=dict(
-            schema="top40-v62-generalization-v1",
+            schema="top40-v61-generalization-v1",
             decay_weight=0.5,
             signal_test=dict(
                 groups=24,
@@ -195,7 +195,7 @@ def _sha(value, name):
 
 
 def _validate_regimes(value, *, frozen):
-    """The frozen regime split + risk budget (V62 all-weather evaluation)."""
+    """The frozen regime split + risk budget (V61 all-weather evaluation)."""
 
     if value is None:
         if frozen:
@@ -208,8 +208,8 @@ def _validate_regimes(value, *, frozen):
     if not isinstance(value, dict) or set(value) - {"feasibility_carry_daily"} != expected_regimes:
         raise ValueError(f"regimes requires exactly {sorted(expected_regimes)} (+"
                          "optional feasibility_carry_daily)")
-    if value["schema"] != "top40-v62-regimes-v1":
-        raise ValueError("regimes requires the V62 regime schema")
+    if value["schema"] != "top40-v61-regimes-v1":
+        raise ValueError("regimes requires the V61 regime schema")
     scope = value["evaluation_scope"]
     if not isinstance(scope, list) or not scope or not set(scope) <= {"training", "development", "holdout", "catchup"}:
         raise ValueError("regime evaluation_scope must be nonempty calendar phases")
@@ -306,7 +306,7 @@ def _validate_generalization(value, *, frozen):
         "stage2_ensemble",
         "frozen_at",
         "frozen_by",
-        # V62 pre-registered additions (V54 brief P1-P6); optional so drafts stay valid,
+        # V61 pre-registered additions (V54 brief P1-P6); optional so drafts stay valid,
         # but a frozen design that carries them must satisfy their own sub-schemas.
         "fold_layers",
         "materiality",
@@ -327,12 +327,12 @@ def _validate_generalization(value, *, frozen):
     required_gen = allowed_gen - optional_gen
     if not isinstance(value, dict) or not (required_gen <= set(value) <= allowed_gen):
         raise ValueError(f"generalization requires {sorted(required_gen)} (optional: {sorted(optional_gen)})")
-    if value["schema"] != "top40-v62-generalization-v1":
-        raise ValueError("generalization schema must be top40-v62-generalization-v1")
+    if value["schema"] != "top40-v61-generalization-v1":
+        raise ValueError("generalization schema must be top40-v61-generalization-v1")
     gl = value.get("fold_layers")
     if gl is not None:
-        if gl.get("schema") != "top40-v62-fold-layers-v1" or not isinstance(gl.get("sealed_fold_ids"), list):
-            raise ValueError("fold_layers requires schema top40-v62-fold-layers-v1 and sealed_fold_ids")
+        if gl.get("schema") != "top40-v61-fold-layers-v1" or not isinstance(gl.get("sealed_fold_ids"), list):
+            raise ValueError("fold_layers requires schema top40-v61-fold-layers-v1 and sealed_fold_ids")
         if not gl["sealed_fold_ids"]:
             raise ValueError("fold_layers.sealed_fold_ids must be non-empty")
     mat = value.get("materiality")
@@ -365,8 +365,8 @@ def _validate_generalization(value, *, frozen):
             raise ValueError("capacity.mode must be rank_only (P4 is ranking, not a gate)")
     sc = value.get("stress_certification")
     if sc is not None:
-        if sc.get("schema") != "top40-v62-stress-certification-v1":
-            raise ValueError("stress_certification schema must be top40-v62-stress-certification-v1")
+        if sc.get("schema") != "top40-v61-stress-certification-v1":
+            raise ValueError("stress_certification schema must be top40-v61-stress-certification-v1")
         for key in ("bear_suite", "rally_suite", "bear_ladder", "rally_ladder", "certification_draws"):
             if not isinstance(sc.get(key), list) or not sc[key]:
                 raise ValueError(f"stress_certification.{key} must be a non-empty list")
@@ -380,8 +380,8 @@ def _validate_generalization(value, *, frozen):
         _number(bs.get("minimum_positive_fraction", 0.5), "stress_certification.block_sign.minimum_positive_fraction")
     mr = value.get("mechanism_registry")
     if mr is not None:
-        if mr.get("schema") != "top40-v62-mechanism-registry-v1":
-            raise ValueError("mechanism_registry schema must be top40-v62-mechanism-registry-v1")
+        if mr.get("schema") != "top40-v61-mechanism-registry-v1":
+            raise ValueError("mechanism_registry schema must be top40-v61-mechanism-registry-v1")
         if not isinstance(mr.get("families"), dict) or not mr["families"]:
             raise ValueError("mechanism_registry requires families")
         for fam, spec in mr["families"].items():
@@ -445,7 +445,7 @@ def _validate_generalization(value, *, frozen):
         raise ValueError("freeze the generalization criteria with provenance before feedback")
 
 
-BURNED_WINDOWS_REGISTRY = "tournament/top40-v62/private/burned_windows.json"
+BURNED_WINDOWS_REGISTRY = "tournament/top40-v61/private/burned_windows.json"
 
 
 def sealed_window_freshness(design, registry_path=None):
@@ -604,7 +604,7 @@ def registry_contains(snapshot: dict, live: dict) -> list:
 def validate_design(value, *, require_frozen=False):
     value = copy.deepcopy(value)
     _keys(value, draft_design(), "V14 design")
-    if value["schema"] != SCHEMA or value["edition"] != "top40-v62":
+    if value["schema"] != SCHEMA or value["edition"] != "top40-v61":
         raise ValueError("a V14-native design is required")
     if value["state"] not in ("draft", "frozen"):
         raise ValueError("design state must be draft or frozen")
@@ -882,13 +882,13 @@ def validate_design(value, *, require_frozen=False):
             "phase-specific numerical gates",
         )
         for name, gate in evaluation["phase_gates"].items():
-            # V62: a phase is gated either by the legacy absolute ladder ("absolute") or by the
+            # V61: a phase is gated either by the legacy absolute ladder ("absolute") or by the
             # regime-relative scorecard plus the cadence-honest block sign test ("regime_scorecard").
             # V53 measured the failure of the absolute model directly: an absolute Sharpe floor in a
             # window whose basket fell -65% tested the market, and a CI gate on ~52 weekly decisions
             # was unreachable arithmetic. Scorecard phases carry no point-Sharpe hurdle and no CI.
             base = {"minimum_net_sharpe", "require_inference"}
-            # "model" is a V62 addition; gates that omit it keep their exact V53-era shape and are
+            # "model" is a V61 addition; gates that omit it keep their exact V53-era shape and are
             # judged by the legacy absolute ladder (shared fixture designs ride on this).
             model = gate.get("model", "absolute")
             expected = base | ({"model"} if "model" in gate else set())
@@ -981,7 +981,7 @@ def validate_design(value, *, require_frozen=False):
                 raise ValueError(f"{layer_name}_fold_ids must name declared folds")
             if stamped and set(ids) != stamped:
                 raise ValueError(f"{layer_name}_fold_ids must equal the folds stamped layer={layer_name}")
-        # V62: designated crisis folds are gated individually (no averaging with calm folds).
+        # V61: designated crisis folds are gated individually (no averaging with calm folds).
         if "crisis_fold_ids" in thresholds:
             if not isinstance(thresholds["crisis_fold_ids"], list) or not all(
                 isinstance(x, str) and x for x in thresholds["crisis_fold_ids"]

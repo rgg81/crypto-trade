@@ -1,7 +1,7 @@
 """Improvement 5: structural anti-overfitting.
 
 V27 teams tuned lookback/tilt/vol-target to fit the development rally (team-07 changed vol_target at
-round close just to clear a cost gate). V62 constrains overfitting structurally rather than by asking
+round close just to clear a cost gate). V61 constrains overfitting structurally rather than by asking
 teams to be disciplined:
 
 - a cap on the number of tunable parameters (degrees of freedom);

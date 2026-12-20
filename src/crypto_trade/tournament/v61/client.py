@@ -1,4 +1,4 @@
-"""Participant V62 client source. It depends only on the separately exported mailbox ABI."""
+"""Participant V61 client source. It depends only on the separately exported mailbox ABI."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def structural_preflight(source):
 def request(operation, **payload):
     address = os.environ.get("T14_HOST_MAILBOX")
     if not address:
-        raise ValueError("V62 facilities require the organizer's isolated team mailbox")
+        raise ValueError("V61 facilities require the organizer's isolated team mailbox")
     data = json.dumps(dict(operation=operation, **payload), allow_nan=False).encode() + b"\n"
     if len(data) > MAX_MESSAGE:
         raise ValueError("request exceeds the participant protocol envelope")
@@ -69,7 +69,7 @@ def request(operation, **payload):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="V62 registered economic and generalization research"
+        description="V61 registered economic and generalization research"
     )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("budget")

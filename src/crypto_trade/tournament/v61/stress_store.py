@@ -23,7 +23,7 @@ from crypto_trade.tournament.v9.store import ARRAYS, TABLES, CausalStore, _Froze
 from .paths import private_root
 from .runtime import ROOT
 
-SCHEMA = "top40-v62-sparse-stress-generation-v1"
+SCHEMA = "top40-v61-sparse-stress-generation-v1"
 
 
 def array_digest(array):
@@ -44,11 +44,11 @@ def _base(path, identity, classification):
         from crypto_trade.tournament.v9.data_repository import repo_root
 
         private_root(path)
-        if not (path.is_relative_to(ROOT / "data/top40v62") or path.is_relative_to(repo_root())):
+        if not (path.is_relative_to(ROOT / "data/top40v61") or path.is_relative_to(repo_root())):
             raise ValueError("actual sparse stress requires this edition's data base or shared data repository")
     elif not (
         path.is_relative_to(Path(tempfile.gettempdir()).resolve())
-        or path.is_relative_to(ROOT / "tournament/top40-v62/private/canaries")
+        or path.is_relative_to(ROOT / "tournament/top40-v61/private/canaries")
     ):
         raise ValueError("synthetic sparse stress requires a generated temporary or canary base")
     return CausalStore.open(path, expected_id=identity, kind="generation")

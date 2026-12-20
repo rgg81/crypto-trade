@@ -1,4 +1,4 @@
-"""V62 chat-completions wire adapter for the NVIDIA NIM gateway.
+"""V61 chat-completions wire adapter for the NVIDIA NIM gateway.
 
 The NVIDIA integrate.api.nvidia.com host serves the OpenAI chat-completions wire only
 (`/v1/responses` returns 404 at the path level, probed 2026-12-02), so a team pinned to
