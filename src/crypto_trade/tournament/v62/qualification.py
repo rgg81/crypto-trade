@@ -489,7 +489,7 @@ def evaluate_numerical(
             )
             # Beta needs the store, which _report_run does not receive. Attach it here, once per
             # scenario, covering the full path, every phase, fold and bridge in that report.
-            _attach_market_beta(reports[name], run, store, design)
+            _attach_market_beta(reports[name], run, store, design, sleeve_family)
             # V62-B2: own-decision rank-IC, diagnostic only (never a gate), cost-scenario local.
             from .rank_ic import weekly_rank_ic
 
@@ -665,8 +665,13 @@ def evaluate_numerical(
         raise
 
 
-def _attach_market_beta(report, run, store, design):
-    """Give every measured window its own beta to the equal-weight universe."""
+def _attach_market_beta(report, run, store, design, sleeve_family=None):
+    """Give every measured window its own beta to the equal-weight universe.
+
+    V62-A2: the post-beta scorecard refresh re-grades `regime_scorecard` blocks through
+    `phase_scorecard`, which is tier-aware, so the sleeve's family MUST travel with the beta
+    refresh or a market-neutral sleeve would be re-graded against the directional rally law.
+    """
     from .generalization import market_beta
 
     calendar = design["calendar"]

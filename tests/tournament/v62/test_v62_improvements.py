@@ -716,3 +716,24 @@ def test_v62_b3_generic_symmetric_stresses_are_transforms_not_shapes():
     cs_lr = _window_lr(SL.build_synthetic_scenario(base, "synth_correlation_spike")[0])
     mkt = np.median(base_lr, axis=1, keepdims=True)
     assert np.allclose((cs_lr - mkt).std(axis=0), 0.32 * (base_lr - mkt).std(axis=0), rtol=1e-3)
+
+
+def test_v62_a2_sleeve_family_threads_into_post_beta_refresh():
+    """Regression (found by the A1 feasibility replay, not by unit fixtures): the tier-aware
+    scorecard refresh inside _attach_market_beta references `sleeve_family`, so the parameter
+    must exist on the function and the evaluate_numerical call site must pass it. A missing
+    thread is a NameError that only fires on a REAL store (beta attaches once per scenario),
+    i.e. it would have crashed the field, not the certificate. Pin the signature and the
+    call site directly."""
+    import inspect
+    from pathlib import Path as _P
+
+    from crypto_trade.tournament.v62 import qualification as Q
+
+    params = inspect.signature(Q._attach_market_beta).parameters
+    assert "sleeve_family" in params
+    src = (_P(Q.__file__)).read_text()
+    assert "_attach_market_beta(reports[name], run, store, design, sleeve_family)" in src
+    # the A2 reference inside the function body must resolve to the parameter, not a free name
+    body = inspect.getsource(Q._attach_market_beta)
+    assert "family=sleeve_family" in body

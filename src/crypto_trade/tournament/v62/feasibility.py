@@ -281,7 +281,10 @@ def feasibility_report(
         shutil.rmtree(kit_dir, ignore_errors=True)
         from .export import export_kit
 
-        export_kit(kit_dir, design=design, synthetic=True)
+        # A real (sealed-generation) replay exports a non-synthetic kit under an organizer root and
+        # is bound to the frozen design; a synthetic-root replay uses the temp-tree scratch path.
+        # The flag MUST mirror `classification` or private_root() refuses one of kit_dir/replay root.
+        export_kit(kit_dir, design=design, synthetic=classification == "synthetic")
 
         def evaluate(source_path, configuration, root, sleeve_family, phase):
             from dataclasses import replace as _replace
@@ -315,7 +318,10 @@ def feasibility_report(
             if work_root is not None:
                 root = Path(work_root) / "replay" / phase / name
                 shutil.rmtree(root, ignore_errors=True)
-                lane = root / "lane"
+                # evaluate_numerical demands a FRESH (empty) receipt root — the lane lives beside it,
+                # not inside it, and is rewritten per witness.
+                lane = Path(work_root) / "lanes" / phase / name
+                shutil.rmtree(lane, ignore_errors=True)
                 lane.mkdir(parents=True, exist_ok=True)
                 source_path = lane / "strategy.py"
                 source_path.write_text(WITNESS_SOURCE)

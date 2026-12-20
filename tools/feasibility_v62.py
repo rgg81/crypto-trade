@@ -35,7 +35,9 @@ def main() -> int:
     ap.add_argument("--design", type=Path, default=Path("tournament/top40-v62/design.json"))
     ap.add_argument("--out", type=Path, default=Path("state/top40v62/feasibility.json"))
     ap.add_argument("--work", type=Path, default=Path("state/top40v62/feasibility-work"),
-                    help="scratch kit + per-witness replay lanes/reports (organizer-side)")
+                    help="scratch kit + per-witness replay lanes/reports (organizer-side; "
+                         "MUST be under an organizer root — the replay runs on the real sealed "
+                         "generation as actual_executed, so private_root() forbids temp paths)")
     ap.add_argument("--cpus", default="15", help="comma list of authorized worker CPUs")
     ap.add_argument("--all-phases", action="store_true",
                     help="also report holdout/catchup diagnostics (retrospective_screening only; "
