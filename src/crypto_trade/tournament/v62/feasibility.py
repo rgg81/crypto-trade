@@ -326,10 +326,9 @@ def feasibility_report(
                 source_path = lane / "strategy.py"
                 source_path.write_text(WITNESS_SOURCE)
             report = evaluate(source_path, configuration, root, witness["family"], phase)
-            if root is not None:
-                (root / "report.json").write_text(
-                    json.dumps(report, sort_keys=True, default=str)
-                )
+            # evaluate_numerical already persists + seals root/report.json (0o400, identity-
+            # digested); rewriting it here would clobber an immutable receipt. The returned
+            # dict feeds the verdict; the disk record is the sealed one.
             scenarios = {
                 sc: _scenario_verdict((report.get("scenarios") or {}).get(sc) or {}, phase)
                 for sc in SCENARIOS
