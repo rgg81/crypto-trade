@@ -44,8 +44,9 @@ def registration_schema():
             )
         ),
         description=(
-            "The window this comparison is measured over, end-exclusive. Use a training fold or "
-            "the development phase; the dates must match the published calendar exactly."
+            "The window this comparison is measured over, end-exclusive. Use a training fold "
+            "window; the development ladder is measured organizer-side and self-reports over it "
+            "are unverifiable. Dates must match the published calendar exactly."
         ),
     )
     control = dict(

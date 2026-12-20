@@ -565,7 +565,12 @@ def _load(path_mod, name):
 
 
 def test_write_feedback_allows_own_team_id_and_blocks_foreign(tmp_path):
-    """CRIT-1: the tripwire must not decapitate the field — own-lane ids are legitimate."""
+    """CRIT-1 (pass-1 sealed): own-lane ids are legitimate; foreign ids must never reach the lane.
+
+    The V62 feedback law now sanitizes development failures to gate names at the choke point, so
+    prose smuggling is stripped BEFORE the tripwire; whatever survives must still be blocked. Both
+    paths keep a foreign id out of every lane-written artifact.
+    """
     ar = _load("tools/simple/after_round_v62.py", "ar3")
     summary = dict(
         identity="abc", invalid_reason=None, numerical_status="ok", period="p",
@@ -578,12 +583,55 @@ def test_write_feedback_allows_own_team_id_and_blocks_foreign(tmp_path):
                                 structural=dict(passed=True, failures=[]))
     assert dest.is_file() and (tmp_path / "lane" / "feedback.md").is_file()
     summary2 = dict(summary, failures=["compare with team-11"])
+    smacked = False
+    dest2 = None
     try:
-        ar.write_feedback(tmp_path, "team-07", 2, summary2, period="p",
-                          measured_at="2026-12-17T00:00:00Z", name="fb2")
-        raise AssertionError("foreign team id must block")
+        dest2, _ = ar.write_feedback(tmp_path, "team-07", 2, summary2, period="p",
+                                     measured_at="2026-12-17T00:00:00Z", name="fb2")
     except AssertionError as exc:
+        smacked = True
         assert "team-11" in str(exc)
+    if not smacked:
+        assert dest2 is not None
+        lane_blob = "".join(
+            p.read_text() for p in (tmp_path / "lane").rglob("*") if p.is_file()
+        ) + dest2.read_text()
+        assert "team-11" not in lane_blob, (
+            "foreign team id escaped the gate-name seal into the lane")
+
+
+def test_feedback_seal_strips_dev_values_and_dates_keeps_gate_names(tmp_path):
+    """L-F1/L-F2 pin: the lane artifact is the TRAINING projection + gate names only.
+
+    Development-span values, dates and window stamps must be absent from every lane-written
+    byte; the NAMES of binding gates must survive the seal (a stripped-clean silence would send
+    the team into the next round blind, which is the other failure mode).
+    """
+    ar = _load("tools/simple/after_round_v62.py", "ar4")
+    summary = dict(
+        identity="abc", invalid_reason=None, numerical_status="failed", period="p",
+        full_path={"net_sharpe": 0.8, "annualized_volatility_fraction": 0.2},
+        development={"net_sharpe": 1.4, "start": "2024-07-15T00:00:00Z"},
+        folds={"rows": [{"fold": "fold-1", "net_sharpe": 0.9, "net_return": 0.02,
+                         "maximum_daily_drawdown": 0.03, "market_beta": 0.1,
+                         "minimum_effective_breadth": 15.0, "worst_day_return": -0.01,
+                         "annualized_volatility_fraction": 0.2,
+                         "annualized_one_way_turnover": 40.0}]},
+        views={"cost-2.0": {"folds": {"rows": []}, "development": {"net_sharpe": 1.1}}},
+        failures=["sign_test:2/4<0.60", "development"],
+    )
+    ar.configure_seal_bounds({"calendar": {"training": {"end": "2024-07-08T00:00:00Z"},
+                                           "development": {"start": "2024-07-15T00:00:00Z"}}})
+    (tmp_path / "lane").mkdir()
+    dest, _ = ar.write_feedback(tmp_path, "team-07", 1, summary, period="p",
+                                measured_at="2026-12-17T00:00:00Z",
+                                structural=dict(passed=True, failures=[]))
+    blob = dest.read_text() + (tmp_path / "lane" / "feedback.md").read_text()
+    assert "2024-07-15" not in blob, "sealed development span named in lane"
+    assert "1.40" not in blob, "development Sharpe value leaked to lane"
+    assert "block_sign_reliability" in blob, "binding gate name was over-sealed"
+    assert "development_ladder_gate" in blob
+    assert "training_summary" in blob
 
 
 def test_repair_prompt_allows_own_team_id_and_blocks_foreign():
@@ -834,3 +882,26 @@ def test_check_edition_honours_design_arg():
     import pathlib as _pl
     src = (_pl.Path(__file__).parents[3] / "tools/check_edition_v62.py").read_text()
     assert "--design" in src and "_DESIGN_OVERRIDE" in src
+
+
+def test_kit_audit_catches_bare_edition_token_and_sealed_span_dates():
+    """L-F3 pin: the audit tool must see what the reviewer's poisoned copy proved it missed."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("audit62b", ROOT / "tools/audit_v62_kit.py")
+    assert spec is not None and spec.loader is not None
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    probs: list = []
+    m._scan_text("# mirror top40-v61 field, dev 2024-07-15..2025-06-30", "x.py", probs,
+                 code=True, date_low=("2024-07-15", "2026-11-24"))
+    assert any("bare prior-edition" in p for p in probs)
+    assert any("sealed-span date" in p for p in probs)
+    clean: list = []
+    m._scan_text("v30 = std(tail)  # training end 2024-07-08; built 2026-12-01", "ok.py", clean,
+                 code=True, date_low=("2024-07-15", "2026-11-24"))
+    assert not clean, clean
+    fb: list = []
+    m._scan_text('{"visible_end": "2025-01-06", "measured_at": "2026-12-17"}', "fb.json", fb,
+                 code=False, date_low=("2024-07-09", "2026-11-24"))
+    assert any("2025-01-06" in p for p in fb) and not any("2026-12-17" in p for p in fb), fb

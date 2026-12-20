@@ -192,6 +192,10 @@ class OrganizerService:
             source, private_root(self.root / "bundles", synthetic=self.synthetic), configuration
         )
         source_id = hashlib.sha256(path.read_bytes()).hexdigest()
+        # NOTE (pass-1 reviewer F4 triage): this development.start-1h fence is the AST-review
+        # symbol universe (names a source must NOT hardcode) — it is NOT a data grant. Lane tape
+        # mounts and every phase run end at calendar boundaries; training reports carry no bar
+        # past calendar.training.end.
         exposed = frozenset(
             self.store.exposed_symbols(
                 pd.Timestamp(self.design["calendar"]["development"]["start"])

@@ -2,7 +2,7 @@
 
 1. **Start from your lane**:
    - Round 1: copy `/work/kit/templates/strategy.py` and `/work/kit/templates/configuration.json` into `/work/lane/`.
-   - Rounds 2–3: inspect `/work/lane/previous-round/feedback.md` first — pay close attention to **2x-cost performance**, **bear-fold resilience (`fold-1..fold-3`)**, **`|net|` and `|net|/gross`**, **walk-forward regime feedback**, and your **round-over-round risk delta** (never inflate volatility/drawdown to chase a single window!).
+   - Rounds 2–3: inspect `/work/lane/previous-round/feedback.md` first — pay close attention to **2x-cost fold performance**, **bear-fold resilience (`fold-1..fold-3`)**, **`|net|` and `|net|/gross`**, **walk-forward regime feedback**, and your **round-over-round risk delta** (never inflate volatility/drawdown to chase a single window!).
 2. **Design for all-weather survival BEFORE tuning**:
    - Stay strictly inside your assigned strategy family and `<= 5` tunable parameters.
    - Build both layers of risk control into your baseline from Minute 1:
@@ -39,5 +39,7 @@
    - Mechanism (P2): your family's declared mechanism will be certified against your realized P&L
      attribution (funding share / dispersion tercile / persistent-move share / rally share). Design
      so the mechanism you claim is the mechanism that PAYS.
-   - Use research-layer folds only (P1): sealed folds are invisible until they open; treat sealed-layer
-     numbers in any tool output as absent, not as zero.
+   - Folds are fully transparent (P1/A6): all eight predeclared training folds are the validation
+     layer and every fold leg shows in your feedback; the development ladder itself stays sealed
+     (verdict + gate names only), so treat any development-span number you do not see as absent,
+     not as zero.

@@ -1,12 +1,14 @@
 """Measure the lane a team leaves behind, and write rich V62 feedback for the next round.
 
-V62 feedback law:
-1. Structural admission checks (source review, <= 8 tunable parameter cap, assigned strategy family).
+V62 feedback law (pass-1 leakage seal):
+1. Structural admission checks (source review, <= 5 tunable parameter cap, assigned strategy family).
 2. Walk-forward regime feedback (crash / rally / chop verdicts, beta-adjusted alpha, repair hint)
-   computed strictly over research-visible windows up to ``calendar.development.end`` (fail-closed;
-   never exposes holdout or catch-up).
-3. Full cost-1.0 and cost-2.0 breakdown, per-fold table, beta/net/breadth/turnover/stop-share
-   diagnostics so each team can iterate scientifically between rounds.
+   computed strictly over the TRAINING tape up to ``calendar.training.end`` (fail-closed). The
+   development ladder is organizer-side: the lane receives the verdict bit and the NAMES of failed
+   gates — never development values, dates, window stamps, or basket returns.
+3. Training folds are fully transparent (A6/P1): every fold leg at 1x and 2x, gate failures,
+   synthetic training-built stress curves, and round-over-round training risk deltas.
+   Development, holdout and catch-up stay sealed until the reveal.
 
     python tools/simple/after_round_v62.py --release <release> --stage <stage> --team <team> --round N
 """
@@ -120,12 +122,13 @@ def structural_admission(release_path: Path, team: str, source: Path, configurat
 # report the complete, predeclared fold set; robustness selection is the transparent minimax.
 
 
-def compute_walk_forward(release_path: Path, report_dir: Path, report: dict) -> dict | None:
-    """Compute fail-closed V62 walk-forward regime feedback strictly through development.end."""
+def compute_walk_forward(release_path: Path, report_dir: Path, report: dict, family=None) -> dict | None:
+    """Compute fail-closed V62 walk-forward regime feedback strictly through training.end."""
     from crypto_trade.tournament.v62 import walkforward
     from crypto_trade.tournament.v62.regime_evaluation import (
         basket_daily_equity,
         classify_from_design,
+        rally_participation_exempt,
         risk_budget_from_design,
     )
     from crypto_trade.tournament.v62.release import load_release
@@ -144,8 +147,15 @@ def compute_walk_forward(release_path: Path, report_dir: Path, report: dict) -> 
     daily = frame.set_index(pd.to_datetime(frame["day"], utc=True))["return"]
     book_equity = (1.0 + daily).cumprod()
 
-    visible_end = pd.Timestamp(design["calendar"]["development"]["end"])
-    assert visible_end == pd.Timestamp(design["calendar"]["development"]["end"])
+    # V62 pass-1 leakage seal (reviewer F1): walk-forward rides the TRAINING tape only. The old
+    # bound ran to development.end, handing every lane the sealed window's regime composition,
+    # basket returns and end date — the exact fit-to-sealed-tape channel the prior-edition reflection
+    # named (development Sharpe drifting upward round over round, with most holdout books
+    # flipping sign against their development trend).
+    visible_end = pd.Timestamp(design["calendar"]["training"]["end"])
+    assert visible_end <= pd.Timestamp(design["calendar"]["development"]["start"]), (
+        "feedback boundary must not cross into the sealed development window"
+    )
     origin = pd.Timestamp(design["evaluation"]["folds"][0]["start"])
 
     basket = basket_daily_equity(release.store)
@@ -169,6 +179,9 @@ def compute_walk_forward(release_path: Path, report_dir: Path, report: dict) -> 
         visible_end=visible_end,
         net_exposure=net_exposure,
         declared_net_ratio=declared_net_ratio,
+        # A2 law (reviewer pass-1 Q4): exempt sleeves must not be shown a rally FAIL that the
+        # frozen tier law waives — feedback must match the grader, not the old blanket mandate.
+        rally_exempt=rally_participation_exempt(design, family),
     )
     # Double-check fail-closed boundary on every returned window.
     for w in feedback.get("windows") or []:
@@ -413,6 +426,104 @@ def _host_neutral(obj):
     return obj
 
 
+# ---------------------------------------------------------------- pass-1 leakage seal (F1/F2)
+_ISO_DATE = __import__("re").compile(r"\d{4}-\d{2}-\d{2}")
+_DEV_METRIC_KEY = __import__("re").compile(
+    r'"(?:development|development_market_beta|development_net_return|development_drawdown'
+    r'|daily_returns|views|full_path|rank_ic)"\s*:'
+)
+# Set by configure_seal_bounds() from the frozen design; None keeps the date rule dormant (tests).
+_SEAL_BOUNDS: dict = {}
+
+
+def configure_seal_bounds(design: dict):
+    """Pin the guard's sealed-span fence to the frozen calendar before any lane write."""
+    _SEAL_BOUNDS["training_end"] = str(design["calendar"]["training"]["end"])[:10]
+
+
+def _gate_names(tokens):
+    """Development-ladder failures reduced to their GATE NAMES.
+
+    Pass-1 decision (feedback law): a lane may learn WHICH gates bind it (an earlier-edition
+    lesson: silence about failure causes breeds wasted rounds) but never sealed-span values,
+    fractions, dates or window stamps (a later lesson: exact dev numbers became a fit-to-tape
+    conformance channel).
+    """
+    out = set()
+    for token in tokens or []:
+        head = str(token).split("@", 1)[0]
+        m = _re.match(r"[A-Za-z][A-Za-z0-9_:]*", head)
+        name = (m.group(0) if m else "gate_failure").rstrip(":")
+        # Names are colon-hierarchies (scorecard:risk:net_ratio_ceiling); details are numeric
+        # tails (sign_test:2/4<0.60). Keep leading alphabetic segments, drop digit-bearing ones —
+        # the fraction itself is a sealed-span measurement and never travels to the lane.
+        segments = [s for s in name.split(":") if not any(ch.isdigit() for ch in s)]
+        name = ":".join(segments) or "gate_failure"
+        if name == "sign_test":
+            name = "block_sign_reliability"
+        elif name == "development":
+            name = "development_ladder_gate"
+        out.add(name)
+    return sorted(out) or ["gate_failure"]
+
+
+def _fold_col(rows, key, fn):
+    vals = [float(r[key]) for r in rows or []
+            if isinstance(r, dict) and r.get(key) is not None]
+    return fn(vals) if vals else None
+
+
+def seal_for_lane(summary: dict) -> dict:
+    """Strip every development-span value from the lane summary; keep training-transparency.
+
+    The organizer keeps the full report beside it (v62_meta.json, release side, never mounted);
+    this is the ONLY view the lane receives. Development influence survives as the numerical
+    verdict bit and sanitized failed-gate names.
+    """
+    s = dict(summary)
+    views = s.pop("views", None) or {}
+    s.pop("development", None)
+    s.pop("full_path", None)
+    s.pop("period", None)
+    s.pop("daily_returns", None)
+    rows_1x = list((s.get("folds") or {}).get("rows") or [])
+    rows_2x = list(((views.get("cost-2.0") or {}).get("folds") or {}).get("rows") or [])
+    s["folds"] = dict(s.get("folds") or {}, rows=rows_1x, rows_2x=rows_2x)
+    both = rows_1x + rows_2x
+    sh1 = sorted(float(r["net_sharpe"]) for r in rows_1x if r.get("net_sharpe") is not None)
+    s["training_summary"] = {
+        "folds_total": len(rows_1x),
+        "folds_positive_1x": sum(1 for r in rows_1x if (r.get("net_return") or 0.0) > 0.0),
+        "folds_positive_2x": sum(1 for r in rows_2x if (r.get("net_return") or 0.0) > 0.0),
+        "worst_fold_sharpe_1x": _fold_col(rows_1x, "net_sharpe", min),
+        "worst_fold_sharpe_2x": _fold_col(rows_2x, "net_sharpe", min),
+        "median_fold_sharpe_1x": sh1[len(sh1) // 2] if sh1 else None,
+        "max_fold_daily_dd_pct": _fold_col(both, "maximum_daily_drawdown", max),
+        "max_fold_abs_beta": _fold_col(
+            both, "market_beta", lambda v: max(abs(x) for x in v)) if both else None,
+        "min_fold_breadth": _fold_col(both, "minimum_effective_breadth", min),
+        "worst_fold_day": _fold_col(both, "worst_day_return", min),
+        "mean_fold_annualized_vol": _fold_col(both, "annualized_volatility_fraction",
+                                              lambda v: sum(v) / len(v)),
+        "max_fold_annualized_turnover": _fold_col(both, "annualized_one_way_turnover", max),
+    }
+    s["failures"] = _gate_names(summary.get("failures"))
+    s["feedback_law"] = "v62_training_transparent_dev_sealed_gate_names"
+    return s
+
+
+def seal_diagnostics_for_lane(diag: dict) -> dict:
+    d = dict(diag or {})
+    for key in ("development_market_beta", "development_net_return", "development_drawdown",
+                "rank_ic", "market_beta", "maximum_absolute_net_exposure",
+                "maximum_declared_net_exposure", "minimum_effective_breadth",
+                "mean_effective_breadth", "invalid_decision_share", "stop_share",
+                "stop_exits", "fills_total"):
+        d.pop(key, None)
+    # bear_fold_* diagnostics are TRAINING fold rows (fold-1..3 inside the mounted tape): keep.
+    return d
+
+
 def _guard_no_leak(text, where, own=None):
     """Pass-2 HIGH-3 (pass-3 corrected): scan the COMPLETE composed participant-visible payload
     at the write site. The lane's OWN team id legitimately appears in its own feedback and in
@@ -421,6 +532,19 @@ def _guard_no_leak(text, where, own=None):
     hit = _LEAK_PROSE.search(str(text))
     if hit:
         raise AssertionError(f"participant-visible leak blocked at {where}: {hit.group(0)!r}")
+    # V62 pass-1 (reviewer F2): the old tripwire could not SEE the sealed-span class of leak at
+    # all — dev metrics rode into the lane as ordinary numbers. Fence tape dates past training.end
+    # and any development metric block, measured_at wall-clock stamps excepted.
+    body = str(text)
+    key_hit = _DEV_METRIC_KEY.search(body)
+    if key_hit:
+        raise AssertionError(f"sealed-phase metric blocked at {where}: {key_hit.group(0)!r}")
+    bound = _SEAL_BOUNDS.get("training_end")
+    if bound:
+        allowed = _SEAL_BOUNDS.get("allowed_dates") or set()
+        for m in _ISO_DATE.finditer(body):
+            if m.group(0) > bound and m.group(0) not in allowed:
+                raise AssertionError(f"sealed-span date blocked at {where}: {m.group(0)!r}")
     path_hit = _LEAK_PATH.search(str(text))
     if path_hit:
         raise AssertionError(f"organizer path leak blocked at {where}: {path_hit.group(0)!r}")
@@ -446,13 +570,17 @@ def write_feedback(
     name="feedback",
 ):
     lane = Path(stage) / "lane"
+    # Pass-1 leakage seal: the lane view is the TRAINING projection + gate names. Everything the
+    # summary carried about the sealed development span is stripped at this single choke point.
+    summary = seal_for_lane(summary)
+    diagnostics = seal_diagnostics_for_lane(diagnostics or {})
     payload = {key: value for key, value in summary.items() if key != "period"}
     payload.update(
         schema="top40-v62-simple-feedback-v2",
         team=team,
         round=number,
         measured_at=measured_at,
-        period=period,
+        period=None,
         structural=structural,
         walk_forward=walk_forward,
         diagnostics=diagnostics or {},
@@ -460,10 +588,14 @@ def write_feedback(
         interpretation=(
             "Measured by the host from the files you left in the lane at the end of the round. "
             "This is the same engine and the same gates as every other measurement; nothing in "
-            "this record is a self-reported number. Holdout and catch-up remain strictly sealed."
+            "this record is a self-reported number. V62 feedback law: training folds, walk-forward "
+            "on the training tape and synthetic stresses are fully transparent; the development "
+            "ladder stays organizer-side — you receive its verdict and the NAMES of the gates "
+            "that bind you, never its values or dates. Holdout and catch-up remain strictly sealed."
         ),
         measured_your_files=measured_your_files,
     )
+    _SEAL_BOUNDS["allowed_dates"] = {str(measured_at)[:10]}
     repeated = repeated_book(stage, payload.get("identity"))
     if repeated is not None:
         payload["repeated_round"] = repeated
@@ -471,20 +603,21 @@ def write_feedback(
     if prev_fb_path.is_file():
         try:
             prev_fb = json.loads(prev_fb_path.read_text())
-            prev_full = prev_fb.get("full_path") or {}
-            prev_v2 = (prev_fb.get("views") or {}).get("cost-2.0") or {}
+            prev_ts = prev_fb.get("training_summary") or {}
+            cur_ts = payload.get("training_summary") or {}
             prev_diag = prev_fb.get("diagnostics") or {}
-            cur_full = payload.get("full_path") or {}
-            cur_v2 = (payload.get("views") or {}).get("cost-2.0") or {}
             cur_diag = payload.get("diagnostics") or {}
+            # Round-over-round discipline rides TRAINING aggregates only (never dev-span vol/DD).
             payload["risk_delta"] = dict(
                 prev_round=prev_fb.get("round"),
-                prev_vol=prev_full.get("annualized_volatility_fraction"),
-                cur_vol=cur_full.get("annualized_volatility_fraction"),
-                prev_dd=prev_full.get("account_drawdown"),
-                cur_dd=cur_full.get("account_drawdown"),
-                prev_sh2x=prev_v2.get("net_sharpe"),
-                cur_sh2x=cur_v2.get("net_sharpe"),
+                prev_worst_fold_sh=prev_ts.get("worst_fold_sharpe_2x"),
+                cur_worst_fold_sh=cur_ts.get("worst_fold_sharpe_2x"),
+                prev_folds_positive=prev_ts.get("folds_positive_2x"),
+                cur_folds_positive=cur_ts.get("folds_positive_2x"),
+                prev_mean_fold_vol=prev_ts.get("mean_fold_annualized_vol"),
+                cur_mean_fold_vol=cur_ts.get("mean_fold_annualized_vol"),
+                prev_max_fold_dd=prev_ts.get("max_fold_daily_dd_pct"),
+                cur_max_fold_dd=cur_ts.get("max_fold_daily_dd_pct"),
                 prev_bear_sh=prev_diag.get("bear_fold_mean_sharpe"),
                 cur_bear_sh=cur_diag.get("bear_fold_mean_sharpe"),
             )
@@ -501,33 +634,15 @@ def write_feedback(
 
 
 def render(payload):
-    """A crisp, actionable V62 verdict with cost-1x/2x, folds, and walk-forward regime feedback."""
+    """A crisp, actionable V62 verdict: training folds + stresses transparent, ladder sealed."""
     from crypto_trade.tournament.v62 import walkforward
 
-    full = payload.get("full_path") or {}
-    development = payload.get("development") or {}
-    views = payload.get("views") or {}
-    v2 = views.get("cost-2.0") or {}
-    dev2 = v2.get("development") or {}
+    ts = payload.get("training_summary") or {}
     diag = payload.get("diagnostics") or {}
     structural = payload.get("structural") or {}
 
     def num(value, scale=1.0, digits=2):
         return "n/a" if value is None else f"{value * scale:.{digits}f}"
-
-    ric = diag.get("rank_ic")
-    if isinstance(ric, dict) and ric.get("weeks"):
-        rank_ic_line = (
-            f"signal rank-IC      {ric['mean']:+.3f} weekly (t={ric['t_stat']}, "
-            f"{ric['positive_fraction'] * 100:.0f}% of {ric['weeks']} "
-            f"entry weeks positive)   (diagnostic: your weights vs next {ric['horizon_days']}d returns — "
-            "conformance says safe, rank-IC says informative)"
-        )
-    else:
-        rank_ic_line = (
-            "signal rank-IC      n/a (fewer than 4 dated weekly positions — the book barely "
-            "expressed a cross-sectional view)"
-        )
 
     failures = payload.get("failures") or []
     lines = [
@@ -535,36 +650,37 @@ def render(payload):
         "",
         f"identity            {str(payload.get('identity') or 'n/a')[:16]}",
         f"numerical_status    {payload.get('numerical_status')}",
+        f"failed gates        {', '.join(str(f) for f in failures) or '(none)'}",
         f"structural_passed   {structural.get('passed', 'n/a')} "
         f"(family={structural.get('declared_family')}, "
         f"params={structural.get('tunable_params')}/{structural.get('max_tunable_params')})",
         "",
-        "## Headline performance (cost-1.0 / cost-2.0)",
+        "## Development ladder (V62 feedback law: sealed — verdict + gate names only)",
         "",
-        f"net Sharpe          {num(full.get('net_sharpe'))} / {num(v2.get('net_sharpe'))}",
-        f"development Sharpe  {num(development.get('net_sharpe'))} / {num(dev2.get('net_sharpe'))}   (needs >= 0.50 at BOTH costs)",
-        f"net return          {num(full.get('net_return'), 100.0)}% / {num(v2.get('net_return'), 100.0)}%",
-        f"dev net return      {num(diag.get('development_net_return'), 100.0)}%",
-        f"ann. volatility     {num(full.get('annualized_volatility_fraction'), 100.0)}%",
-        f"mean gross          {num(full.get('mean_gross_exposure'))}",
-        f"account drawdown    {num(full.get('account_drawdown'), 100.0)}% / {num(v2.get('account_drawdown'), 100.0)}%   (limit 12%)",
-        f"worst day           {num(full.get('worst_day_return'), 100.0)}%   (limit -4.0%)",
-        f"underwater          {num(full.get('maximum_underwater_hours'), 1.0, 0)} h   (limit 13,140)",
-        f"turnover (1-way/yr) {num(full.get('annualized_one_way_turnover'))}   (limit 104)",
-        f"fill cost / yr      {num(full.get('annualized_fill_cost_fraction'), 100.0)}% / {num(v2.get('annualized_fill_cost_fraction'), 100.0)}%   (limit 5%)",
-        f"market beta         {num(diag.get('market_beta'))}   (dev {num(diag.get('development_market_beta'))}, limit |beta| <= 0.50)",
-        f"max |net exposure|  {num(diag.get('maximum_absolute_net_exposure'))}   (limit <= 0.45)",
-        f"max |net|/gross     {num(diag.get('maximum_declared_net_exposure'))}   (limit <= 0.50 — net_to_gross_ratio)",
-        f"bear folds (research view) mean Sh {num(diag.get('bear_fold_mean_sharpe'))} (>= 0.0), max DD {num(diag.get('bear_fold_max_drawdown'), 100.0)}% (<= 10.0%)",
-        f"max symbol share    {num(full.get('maximum_symbol_gross_share'))}   (limit <= 0.25)",
-        f"active hours        {num(full.get('active_hour_fraction'), 100.0)}%   (limit >= 10%)",
-        f"stop exit share     {num(diag.get('stop_share'), 100.0)}% ({diag.get('stop_exits', 'n/a')}/{diag.get('fills_total', 'n/a')} fills)",
-        rank_ic_line,
+        "The development window is scored organizer-side with the same gates you can read in "
+        "PARTICIPANT-RULES. Iterate on the TRAINING view below; do not fit a sealed tape you "
+        "cannot see.",
+        "",
+        "## Training-fold aggregates (the visible exam)",
+        "",
+        f"folds positive      {ts.get('folds_positive_1x')}/{ts.get('folds_total')} 1x, "
+        f"{ts.get('folds_positive_2x')}/{ts.get('folds_total')} 2x   (needs >= 5/8 at both)",
+        f"worst fold Sharpe   {num(ts.get('worst_fold_sharpe_1x'))} / 2x "
+        f"{num(ts.get('worst_fold_sharpe_2x'))}   (minimax-ranked)",
+        f"median fold Sharpe  {num(ts.get('median_fold_sharpe_1x'))}",
+        f"max fold daily DD   {num(ts.get('max_fold_daily_dd_pct'), 100.0)}%   (crisis budget 10%)",
+        f"max fold |beta|     {num(ts.get('max_fold_abs_beta'))}   (limit <= 0.50)",
+        f"min fold breadth    {num(ts.get('min_fold_breadth'), 1.0, 1)}   (floor 13)",
+        f"worst fold day      {num(ts.get('worst_fold_day'), 100.0)}%   (limit -4.0%)",
+        f"mean fold ann. vol  {num(ts.get('mean_fold_annualized_vol'), 100.0)}%",
+        f"max fold turnover   {num(ts.get('max_fold_annualized_turnover'))} 1-way/yr   (limit 104)",
+        f"bear folds (fold-1..3, research view) mean Sh {num(diag.get('bear_fold_mean_sharpe'))} "
+        f"(>= 0.0), max DD {num(diag.get('bear_fold_max_drawdown'), 100.0)}% (<= 10.0%)",
         "",
     ]
 
     folds = (payload.get("folds") or {}).get("rows") or []
-    folds2 = (v2.get("folds") or {}).get("rows") or []
+    folds2 = (payload.get("folds") or {}).get("rows_2x") or []
     folds2_map = {r["fold"]: r for r in folds2}
     if folds:
         lines.append(
@@ -584,18 +700,21 @@ def render(payload):
     rd = payload.get("risk_delta")
     if isinstance(rd, dict) and rd.get("prev_round") is not None:
         lines += [
-            f"## Round-over-round risk discipline (Round {rd['prev_round']} -> Round {payload['round']})",
+            f"## Round-over-round training discipline (Round {rd['prev_round']} -> Round {payload['round']})",
             "",
-            f"ann. volatility     {num(rd.get('prev_vol'), 100.0)}% -> {num(rd.get('cur_vol'), 100.0)}%",
-            f"account drawdown    {num(rd.get('prev_dd'), 100.0)}% -> {num(rd.get('cur_dd'), 100.0)}%",
-            f"cost-2.0 Sharpe     {num(rd.get('prev_sh2x'))} -> {num(rd.get('cur_sh2x'))}",
+            f"folds positive 2x   {rd.get('prev_folds_positive')} -> {rd.get('cur_folds_positive')}",
+            f"worst fold Sh 2x    {num(rd.get('prev_worst_fold_sh'))} -> {num(rd.get('cur_worst_fold_sh'))}",
+            f"mean fold vol       {num(rd.get('prev_mean_fold_vol'), 100.0)}% -> "
+            f"{num(rd.get('cur_mean_fold_vol'), 100.0)}%",
+            f"max fold DD         {num(rd.get('prev_max_fold_dd'), 100.0)}% -> "
+            f"{num(rd.get('cur_max_fold_dd'), 100.0)}%",
             f"bear-fold Sharpe    {num(rd.get('prev_bear_sh'))} -> {num(rd.get('cur_bear_sh'))}",
             "",
         ]
 
     wf = payload.get("walk_forward")
     if isinstance(wf, dict) and wf.get("regimes"):
-        lines.append("## Walk-forward regime feedback (research-visible through development.end ONLY)")
+        lines.append("## Walk-forward regime feedback (TRAINING tape through training.end ONLY)")
         lines.append("")
         lines.append(walkforward.render_feedback(wf))
         lines.append("")
@@ -852,7 +971,13 @@ def main(argv):
             work.rename(out)
 
     summary = summarise(dict(report, root=str(out)))  # V62-A6: full transparent fold set, unfenced
-    walk_forward = compute_walk_forward(release_path, out, report)
+    # Pass-1 leakage seal: pin the guard's fence from the frozen calendar, then the lane view is
+    # the training projection only (write_feedback enforces it at the single choke point).
+    from crypto_trade.tournament.v62.release import load_release as _load_release
+
+    configure_seal_bounds(_load_release(release_path).design)
+    walk_forward = compute_walk_forward(release_path, out, report,
+                                        family=structural.get("assigned_family"))
     diagnostics = compute_diagnostics(out, report, research_ids=None)
     synthetic_crises = compute_synthetic_crises(
         release_path,

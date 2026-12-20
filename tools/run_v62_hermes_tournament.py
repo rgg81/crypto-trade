@@ -355,7 +355,7 @@ def build_prompt(
             f"ROUND WRAP-UP / STRUCTURAL REPAIR (Round {number} of {total_rounds}).\n\n"
             f"Your lane requires repair before host measurement:\n{joined}\n\n"
             f"{repeat_rule}\n"
-            f"Requirements: assigned family is '{family}', max 8 tunable numeric/bool parameters in configuration.json, "
+            f"Requirements: assigned family is '{family}', max 5 tunable numeric/bool parameters in configuration.json, "
             f"allowlisted imports only, no ticker/date/epoch literals, no `.open` attribute access, use `ctx.limits`.\n"
             f"Run `python /work/kit/check_lane.py /work/lane --family {family}` and confirm it prints PREFLIGHT PASSED.\n"
             f"Commit your files cleanly and finish promptly."
