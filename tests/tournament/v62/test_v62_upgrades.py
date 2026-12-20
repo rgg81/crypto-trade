@@ -651,9 +651,19 @@ def test_v62_witness_sources_pass_participant_ast_review():
     class _Store:
         symbols = ("AAAUSDT", "BBBUSDT")
 
+    design = {"calendar": {"development": {"start": "2024-07-15T00:00:00+00:00"}}}
     for name, wit in F.WITNESS_SOURCES.items():
-        findings = F._review_witness(_Store(), F.WITNESS_SOURCE, dict(wit["configuration"]))
+        findings = F._review_witness(
+            _Store(), design, F.WITNESS_SOURCE, dict(wit["configuration"])
+        )
         assert not findings, (name, findings)
+
+    # F6 (adversarial pass 1): the certificate mirror must also refuse ticker-shaped strings
+    # hidden in the CONFIGURATION, exactly like the participant admission route does.
+    smuggled = F._review_witness(
+        _Store(), design, F.WITNESS_SOURCE, {"mode": "tilt", "bench": "FLOKIUSDT 2025-01-01"}
+    )
+    assert smuggled, "config-repr review missing from the certificate path"
 
 
 def _engine_scenario(passed, phase="development"):
@@ -683,6 +693,19 @@ def _engine_scenario(passed, phase="development"):
         folds={"fold-1": {"gates": {"status": "passed"}},
                "fold-2": {"gates": {"status": "passed" if passed else "failed"}}},
         phases={phase: block},
+        generalization=dict(
+            status="passed" if passed else "failed",
+            checks={
+                "all_fold_risk_activity_costs": True,
+                "positive_fold_fraction": passed,
+                "crisis_fold_resilience": passed,
+                "bear_fold_resilience": passed,
+                "full_account_safety": True,
+                "carried_account_drawdown": True,
+                "complete_account_survived": True,
+                "development": passed,
+            },
+        ),
         account_halted=False, account_ruined=False, operational_halt=False,
     )
 
@@ -698,8 +721,12 @@ def test_v62_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
         # The two legal archetypes (tilt + carry) pass at BOTH costs; degeneracies fail the
         # scorecard; the NRV shape misses the cost-2.0 sign block.
         passed = configuration.get("mode") in ("tilt", "carry")
-        return {"scenarios": {sc: _engine_scenario(passed, phase)
-                              for sc in ("cost-1.0", "cost-2.0")}}
+        return {
+            "scenarios": {sc: _engine_scenario(passed, phase)
+                          for sc in ("cost-1.0", "cost-2.0")},
+            "numerical_status": "passed" if passed else "failed",
+            "stresses": {"shock-1": {"status": "passed"}},
+        }
 
     report = F.feasibility_report(design, None, phases=("development",), evaluate=fake_evaluate)
     assert report["schema"] == "v62.feasibility.engine-1"
@@ -716,7 +743,7 @@ def test_v62_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
 
     path = tmp_path / "feasibility.json"
     path.write_text(json.dumps(report))
-    ok = F.verify_certificate(design, path)
+    ok = F.verify_certificate(design, path, require_artifacts=False)
     assert ok["ok"] is True, ok
     assert ok["passing_books"] == ["carry_harvest", "momentum_tilt"]
     # A1 ≥2 law: exactly one legal passing witness must NOT certify the ladder.
@@ -724,11 +751,12 @@ def test_v62_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
         design, None, phases=("development",),
         evaluate=lambda sp, cfg, root, fam, ph: {
             "scenarios": {sc: _engine_scenario(cfg.get("mode") == "tilt", ph)
-                          for sc in ("cost-1.0", "cost-2.0")}})
+                          for sc in ("cost-1.0", "cost-2.0")},
+            "numerical_status": "passed" if cfg.get("mode") == "tilt" else "failed"})
     assert only_one["feasible"] is False and only_one["nontrivial"] is True
     one_path = tmp_path / "feasibility-one.json"
     one_path.write_text(json.dumps(only_one))
-    one_check = F.verify_certificate(design, one_path)
+    one_check = F.verify_certificate(design, one_path, require_artifacts=False)
     assert one_check["ok"] is False and any(
         p.startswith("fewer_than_two_legal_witnesses_pass") for p in one_check["problems"]
     ), one_check
@@ -970,3 +998,116 @@ def test_v62_waiver_never_escapes_large_loss_floor():
     cw = [w for w in fb["windows"] if w["regime"] == "chop"][0]
     assert cw["chop_alpha_waived"] is True
     assert "chop_large_loss" in cw["failures"]
+
+
+# --------------------------------------------------------------------------- pass-1 F2/F3
+def test_v62_certificate_f2_grader_verdict_is_the_law(tmp_path):
+    """The run7/run8 false-positive shape: every per-scenario obligation the certificate used to
+    read passes, yet the grader's own numerical_status says FAILED. That witness must NOT pass."""
+    from crypto_trade.tournament.v62 import feasibility as F
+
+    design = _feas_design()
+
+    def grader_says_no(sp, cfg, root, fam, ph):
+        ok = cfg.get("mode") in ("tilt", "carry")
+        return {
+            "scenarios": {sc: _engine_scenario(ok, ph) for sc in ("cost-1.0", "cost-2.0")},
+            "numerical_status": "failed",  # the exact divergence: subset green, summary red
+            "stresses": {"shock-1": {"status": "passed"}},
+        }
+
+    report = F.feasibility_report(design, None, phases=("development",), evaluate=grader_says_no)
+    assert report["feasible"] is False
+    row = report["books"]["development"]["momentum_tilt"]
+    assert row["passed"] is False
+    assert row["obligations"]["folds"] and row["obligations"]["phase_gate"]
+    assert row["obligations"]["grader"] is False
+
+
+def test_v62_certificate_f3_artifact_chain_blocks_self_attestation(tmp_path):
+    """A passing row must walk back to a sealed replay receipt; hand-written certificates die."""
+    from crypto_trade.tournament.v62 import feasibility as F
+    from crypto_trade.tournament.v9.artifacts import digest
+
+    design = _feas_design()
+
+    def good(sp, cfg, root, fam, ph):
+        ok = cfg.get("mode") in ("tilt", "carry")
+        rep = {
+            "phase": "development",
+            "scenarios": {sc: _engine_scenario(ok, ph) for sc in ("cost-1.0", "cost-2.0")},
+            "numerical_status": "passed" if ok else "failed",
+            "stresses": {"shock-1": {"status": "passed"}},
+        }
+        if root is not None:
+            root.mkdir(parents=True, exist_ok=True)
+            rep["identity"] = digest(rep)
+            (root / "report.json").write_text(json.dumps(rep))
+        return rep
+
+    work = tmp_path / "work"
+    report = F.feasibility_report(design, None, phases=("development",), evaluate=good,
+                                  work_root=work)
+    cert = tmp_path / "feasibility.json"
+    cert.write_text(json.dumps(report))
+    checked = F.verify_certificate(design, cert)  # default: artifacts REQUIRED
+    assert checked["ok"] is True, checked
+
+    # (1) hand-written: strip the artifact bindings -> refused.
+    hand = json.loads(cert.read_text())
+    for row in hand["books"]["development"].values():
+        for key in ("report_rel", "report_sha256", "report_identity"):
+            row.pop(key, None)
+    hand["work_root"] = None
+    hp = tmp_path / "hand.json"
+    hp.write_text(json.dumps(hand))
+    hc = F.verify_certificate(design, hp)
+    assert hc["ok"] is False
+    assert any(p.startswith("witness_artifact_unverified") for p in hc["problems"]), hc
+
+    # (2) tampered receipt bytes -> sha mismatch on the walk.
+    victim = work / "replay" / "development" / "momentum_tilt" / "report.json"
+    victim.write_text(victim.read_text().replace("passed", "pasSed"))
+    tc = F.verify_certificate(design, cert)
+    assert tc["ok"] is False
+    assert any("artifact_sha256_mismatch" in p for p in tc["problems"]), tc
+
+
+def test_v62_f5_numeric_tokens_in_strings_count_against_the_cap():
+    from crypto_trade.tournament.v62.anti_overfit import count_tunable_params
+
+    smuggled = {"family": "trend",
+                "recipe": "lookback=672,horizon=168,per_side=8,stop=3.0,soft_dd=0.04"}
+    assert count_tunable_params(smuggled) == 5
+    clean = {"family": "trend", "mode": "tilt", "vol_target": 0.12}
+    assert count_tunable_params(clean) == 1
+    # The kit-side duplicate (check_lane embedded script) must keep the same rule.
+    from crypto_trade.tournament.v62 import export as _ex
+    src = _ex.CHECK_LANE_SCRIPT
+    assert "count_tunable(value)" in src and r"-?\d+(?:\.\d+)?" in src
+
+
+def test_v62_f7_sign_not_run_is_a_failure_not_a_pass():
+    from crypto_trade.tournament.v62.generalization import scorecard_gate
+
+    structural = {"checks": {"account_safety": True, "turnover": True}, "failures": []}
+    card = {
+        "status": "passed",
+        "windows": [dict(regime="chop", passed=True, failures=[]),
+                    dict(regime="crash", passed=True, failures=[])],
+        "regimes": {"chop": {"passed": True, "windows": 1},
+                    "crash": {"passed": True, "windows": 1},
+                    "rally": {"passed": True, "windows": 0}},
+        "risk": {"passed": True, "failures": []},
+    }
+    sign_not_run = {"status": "not_run", "blocks": 1, "positive_blocks": 0,
+                    "positive_fraction": None, "minimum_positive_fraction": 0.6}
+    out = scorecard_gate(structural, card, sign_not_run)
+    assert out["status"] == "failed"
+    assert any(f.startswith("sign_test:not_run") for f in out["failures"])
+    # A genuinely failed sign block keeps its detailed token, without duplicating the generic one.
+    sign_failed = {"status": "failed", "blocks": 4, "positive_blocks": 2,
+                   "positive_fraction": 0.5, "minimum_positive_fraction": 0.6}
+    out2 = scorecard_gate(structural, card, sign_failed)
+    assert out2["status"] == "failed"
+    assert [f for f in out2["failures"] if f.startswith("sign_test:")] == ["sign_test:2/4<0.60"]

@@ -551,6 +551,10 @@ def scorecard_gate(structural, scorecard, sign, *, concentration=None):
             f"{sign['positive_blocks']}/{sign['blocks']}"
             f"<{sign['minimum_positive_fraction']:.2f}"
         )
+    elif sign.get("status") != "passed":
+        # V62 adversarial pass-1 F7: same B6 class as the card — a `not_run` sign block carried no
+        # failure token and silently passed the phase gate. Any non-passed sign status is a failure.
+        failures.append(f"sign_test:{sign.get('status', 'missing')}")
     out = dict(
         status="passed" if not failures else "failed",
         checks=checks,

@@ -506,6 +506,10 @@ def count_tunable(value) -> int:
         return 1
     if isinstance(value, (int, float)):
         return 1
+    if isinstance(value, str):
+        # A string is the same hiding trick one type down: numeric degrees of freedom embedded in
+        # "lookback=672,horizon=168,..." are counted, exactly as the grader's certification does.
+        return len(re.findall(r"-?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?", value))
     if isinstance(value, dict):
         return sum(count_tunable(v) for v in value.values())
     if isinstance(value, (list, tuple)):

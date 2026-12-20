@@ -15,6 +15,7 @@ These are admission checks on a submission, applied before the book is measured 
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 
@@ -31,13 +32,21 @@ def count_tunable_params(configuration: dict) -> int:
 
     A nested dict must not hide parameters from the cap — counting only top-level values let a team
     put all its degrees of freedom one level down and bypass the budget.
+
+    V62 adversarial pass-1 F5: a string value is the same hiding trick one type down —
+    ``{"recipe": "lookback=672,horizon=168,..."}`` carried eight degrees of freedom the old
+    counter saw as zero. Numeric tokens embedded in strings are counted per occurrence.
     """
+
+    _numeric_in_string = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
 
     def count(value) -> int:
         if isinstance(value, bool):
             return 1
         if isinstance(value, (int, float)):
             return 1
+        if isinstance(value, str):
+            return len(_numeric_in_string.findall(value))
         if isinstance(value, dict):
             return sum(count(item) for item in value.values())
         if isinstance(value, (list, tuple)):

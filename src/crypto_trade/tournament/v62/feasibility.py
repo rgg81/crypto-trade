@@ -75,8 +75,8 @@ _COMMON_IMPORTS = (
     "import numpy as np\n"
     "import pandas as pd\n\n"
     "from t62sdk import (\n"
-    "    Book, Position, drawdown_risk_scale, dual_window_vol, enforce_exposure_limits,\n"
-    "    stop_from_vol,\n"
+    "    Book, Position, crash_de_risk_scale, drawdown_risk_scale, dual_window_vol,\n"
+    "    enforce_exposure_limits, factor_health_scale, stop_from_vol,\n"
     ")\n"
 )
 
@@ -90,15 +90,41 @@ def build_strategy(configuration):
     target = float(configuration.get("vol_target", 0.10))
 
     class Witness:
+        def __init__(self):
+            # Own realised per-decision book returns: the causal history factor_health_scale
+            # needs. The kit teaches this risk layer; a witness that ignores it is not a
+            # representative of what the kit lets a team build.
+            self.period_returns = []
+            self.prev_weights = None
+            self.prev_prices = None
+
         def decide(self, ctx):
             if mode == "flat" or getattr(ctx.account, "halted", False):
+                self.prev_weights = None
                 return Book(())
             universe = [member.symbol for member in ctx.universe]
+            close = ctx.bars("close", hours=max(lookback, 960), symbols=universe)
+            close = close.dropna(axis=1, how="all")
+            if close.empty or close.shape[1] < 2 * per_side:
+                return Book(())
+            # Mark-to-market the PREVIOUS book over the held interval (causal, no future bars).
+            if self.prev_weights is not None and self.prev_prices is not None:
+                cols = [s for s in self.prev_weights.index if s in close.columns]
+                if cols:
+                    now = close[cols].iloc[-1]
+                    base = self.prev_prices[cols]
+                    ok = (base > 0.0) & np.isfinite(now) & np.isfinite(base)
+                    if bool(ok.any()):
+                        move = (now[ok] / base[ok]) - 1.0
+                        self.period_returns.append(
+                            float((move * self.prev_weights[cols][ok]).sum())
+                        )
             if mode == "carry":
                 fund = ctx.funding(days=max(1, horizon // 24), symbols=universe)
                 if fund.empty or "rate" not in fund:
                     return Book(())
                 rate = fund.groupby("symbol")["rate"].mean().dropna()
+                rate = rate[[s for s in rate.index if s in close.columns]]
                 if len(rate) < 2 * per_side:
                     return Book(())
                 ranked = rate.sort_values(ascending=False)
@@ -107,11 +133,8 @@ def build_strategy(configuration):
                 unit = pd.Series(0.0, index=longs + shorts, dtype=float)
                 unit.loc[longs] = 0.5 / float(per_side)
                 unit.loc[shorts] = -0.5 / float(per_side)
-                close = ctx.bars("close", hours=lookback, symbols=universe)
             else:
-                close = ctx.bars("close", hours=lookback, symbols=universe)
-                close = close.dropna(axis=1, how="all")
-                if len(close) <= horizon or close.shape[1] < 2 * per_side:
+                if len(close) <= horizon:
                     return Book(())
                 score = (close.iloc[-1] / close.iloc[-1 - horizon] - 1.0).dropna()
                 score = score[score != 0.0]
@@ -137,10 +160,17 @@ def build_strategy(configuration):
 
             returns = np.log(close.where(close > 0.0) / close.where(close > 0.0).shift(1))
             pvol = dual_window_vol(returns, unit)
+            # The three causal risk layers the kit teaches: account drawdown governor, acute
+            # market-crash throttle, and the book's own factor-health scale on its realised
+            # weekly streak. A witness without them is not the strongest kit-legal book.
             dd_scale = drawdown_risk_scale(ctx.account, soft_dd=0.04, hard_dd=0.09, min_scale=0.20)
-            gross = max(0.0, min((target * dd_scale) / max(float(pvol), 1e-6), 0.90))
+            crash_scale = crash_de_risk_scale(close)
+            health = factor_health_scale(self.period_returns, floor=0.35, lookback=8)
+            risk_scale = float(dd_scale) * float(crash_scale) * float(health)
+            gross = max(0.0, min((target * risk_scale) / max(float(pvol), 1e-6), 0.90))
             weights = enforce_exposure_limits(unit * gross, ctx.limits)
             if weights.empty:
+                self.prev_weights = None
                 return Book(())
             daily_vol = returns[list(weights.index)].tail(7 * 24).std() * np.sqrt(24.0)
             default_stop = float(np.clip(0.08, ctx.limits.min_stop, ctx.limits.max_stop))
@@ -149,6 +179,10 @@ def build_strategy(configuration):
                 Position(symbol, float(weight), float(stops.get(symbol, default_stop)))
                 for symbol, weight in sorted(weights.items())
             ]
+            # Remember the book and the prices it was struck at; the next decision marks it
+            # to market to feed the causal health layer.
+            self.prev_weights = weights.astype(float)
+            self.prev_prices = close[list(weights.index)].iloc[-1].astype(float)
             return Book(tuple(positions))
 
     return Witness()
@@ -217,6 +251,11 @@ def _scenario_verdict(scenario: dict, phase: str) -> dict:
         folds_all_passed=bool(folds) and all(s == "passed" for s in folds.values()),
         phase_gate_status=gates.get("status", "missing"),
         phase_gate_failures=list(gates.get("failures") or [])[:12],
+        # V62 adversarial pass-1 F2: the grader's OWN per-scenario generalization summary
+        # (positive_fold_fraction, crisis/bear fold resilience, account safety, phase health)
+        # is part of the certificate law. The subset read of runs 6-8 let witnesses pass the
+        # certificate while numerical_status said FAILED on the same receipts.
+        generalization_status=(scenario.get("generalization") or {}).get("status", "missing"),
         scorecard_status="passed" if checks.get("regime_scorecard") else "failed",
         sign_status="passed" if checks.get("block_sign_reliability") else "failed",
         positive_fraction=sign.get("positive_fraction"),
@@ -231,25 +270,57 @@ def _scenario_verdict(scenario: dict, phase: str) -> dict:
     )
 
 
-def witness_passed(scenarios: dict[str, dict]) -> dict:
-    """Both cost scenarios must clear every development obligation; report WHICH did not."""
+def witness_passed(scenarios: dict[str, dict], *, numerical_status=None) -> dict:
+    """Both cost scenarios must clear every development obligation; report WHICH did not.
+
+    V62-A1/field law (adversarial pass-1 F2): the certificate's bar is the GRADER'S OWN verdict —
+    `numerical_status == "passed"`, the same field the IS round uses (qualification integrates both
+    cost scenarios' generalization summaries, all predeclared host stresses, and the regime law
+    into it). The per-scenario subset (folds, phase gate, account survival, generalization status)
+    is kept as diagnostics so a failing witness shows where, but it never overrides the summary.
+    """
     failed = [
         sc
         for sc, v in scenarios.items()
-        if not (v["folds_all_passed"] and v["phase_gate_status"] == "passed" and v["account_alive"])
+        if not (
+            v["folds_all_passed"]
+            and v["phase_gate_status"] == "passed"
+            and v["account_alive"]
+            and v.get("generalization_status") == "passed"
+        )
     ]
-    return dict(passed=bool(scenarios) and not failed, failing_scenarios=failed)
+    grader_ok = numerical_status == "passed"
+    return dict(
+        passed=bool(scenarios) and not failed and grader_ok,
+        failing_scenarios=failed,
+        numerical_status_ok=grader_ok,
+    )
 
 
-def _review_witness(store, source: str, configuration: dict) -> list:
-    """Kit-law admission for the witness: the same AST review a participant submission faces."""
+def _review_witness(store, design: dict, source: str, configuration: dict) -> list:
+    """Kit-law admission for the witness: the SAME review a participant submission faces.
+
+    V62 adversarial pass-1 F6: the participant route (service) reviews the source against
+    symbols exposed up to one hour before the development window AND runs a second review over
+    the configuration repr, so ticker-shaped strings cannot hide in parameters. A certificate
+    that only reviews the source would call a book KIT-LEGAL that the field then refuses.
+    """
     from crypto_trade.tournament.v9.source_review import review as source_review
 
     try:
-        asset_names = frozenset(store.symbols)
+        exposed = frozenset(
+            store.exposed_symbols(
+                pd.Timestamp(design["calendar"]["development"]["start"])
+                - pd.Timedelta(hours=1)
+            )
+        )
     except Exception:  # noqa: BLE001 - fake stores in unit paths simply carry no symbols
-        asset_names = frozenset()
-    findings = source_review(source, asset_names=asset_names, sdk_package="t62sdk")
+        try:
+            exposed = frozenset(store.symbols)
+        except Exception:  # noqa: BLE001
+            exposed = frozenset()
+    findings = list(source_review(source, sdk_package="t62sdk", asset_names=exposed))
+    findings += list(source_review("PARAMETERS = " + repr(configuration), asset_names=exposed))
     return [getattr(f, "kind", str(f)) for f in findings]
 
 
@@ -264,10 +335,12 @@ def _brief(row: dict) -> dict:
             sc: dict(
                 passed=bool(v["folds_all_passed"]
                            and v["phase_gate_status"] == "passed"
-                           and v["account_alive"]),
+                           and v["account_alive"]
+                           and v.get("generalization_status") == "passed"),
                 phase_gate_status=v["phase_gate_status"],
                 phase_gate_failures=v["phase_gate_failures"],
                 folds_all_passed=v["folds_all_passed"],
+                generalization_status=v.get("generalization_status"),
                 account_alive=v["account_alive"],
             )
             for sc, v in (row.get("scenarios") or {}).items()
@@ -334,7 +407,7 @@ def feasibility_report(
                 worker=_replace(worker, configuration=configuration),
                 root=root, configuration=configuration,
                 classification=classification, phase=phase, policy=engine_policy(design),
-                run_stresses=False, sleeve_family=sleeve_family,
+                run_stresses=True, sleeve_family=sleeve_family,
             )
 
     results: dict = {}
@@ -342,7 +415,7 @@ def feasibility_report(
         per: dict = {}
         for name, witness in WITNESS_SOURCES.items():
             configuration = dict(witness["configuration"])
-            review_findings = _review_witness(store, WITNESS_SOURCE, configuration)
+            review_findings = _review_witness(store, design, WITNESS_SOURCE, configuration)
             root = None
             source_path = None
             if work_root is not None:
@@ -363,19 +436,29 @@ def feasibility_report(
                 sc: _scenario_verdict((report.get("scenarios") or {}).get(sc) or {}, phase)
                 for sc in SCENARIOS
             }
-            verdict = witness_passed(scenarios)
+            numerical_status = report.get("numerical_status")
+            verdict = witness_passed(scenarios, numerical_status=numerical_status)
             primary = scenarios.get("cost-1.0") or next(iter(scenarios.values()), {})
-            per[name] = dict(
+            row: dict = dict(
                 family=witness["family"],
                 configuration=configuration,
                 source_review_passed=not review_findings,
                 source_review_findings=review_findings[:8],
                 passed=bool(verdict["passed"] and not review_findings),
                 failing_scenarios=verdict["failing_scenarios"],
+                numerical_status=numerical_status,
+                stress_statuses={
+                    sid: (blk or {}).get("status", "missing")
+                    for sid, blk in (report.get("stresses") or {}).items()
+                },
                 obligations=dict(
                     folds=bool(primary.get("folds_all_passed")),
                     phase_gate=primary.get("phase_gate_status") == "passed",
                     accounts=bool(primary.get("account_alive")),
+                    generalization=all(
+                        v.get("generalization_status") == "passed" for v in scenarios.values()
+                    ),
+                    grader=numerical_status == "passed",
                     source_review=not review_findings,
                 ),
                 scorecard_status=primary.get("scorecard_status"),
@@ -391,6 +474,16 @@ def feasibility_report(
                 sharpe=round(primary.get("sharpe", 0.0), 4),
                 scenarios=scenarios,
             )
+            # V62 adversarial pass-1 F3: the certificate must not be a self-attestation. Bind
+            # every witness row to its sealed replay artifact so verify_certificate can walk the
+            # digest chain instead of trusting the row.
+            if root is not None and work_root is not None:
+                receipt = Path(root) / "report.json"
+                if receipt.is_file():
+                    row["report_rel"] = str(receipt.relative_to(Path(work_root)))
+                    row["report_sha256"] = hashlib.sha256(receipt.read_bytes()).hexdigest()
+                    row["report_identity"] = report.get("identity")
+            per[name] = row
         results[phase] = per
 
     dev = results.get("development") or {}
@@ -427,6 +520,9 @@ def feasibility_report(
         criterion_phase="development",
         classification=classification,
         phases=list(phases),
+        # F3: the replay tree this certificate was generated from; verify_certificate walks the
+        # sealed receipts under it. None only for injected unit paths (require_artifacts=False).
+        work_root=str(Path(work_root)) if work_root is not None else None,
         risk_budget=dataclasses.asdict(regime_evaluation.risk_budget_from_design(design)),
         windows=windows,
         books={
@@ -440,7 +536,49 @@ def feasibility_report(
     )
 
 
-def verify_certificate(design: dict, cert_path) -> dict:
+def _verify_witness_artifact(row: dict, cert_path: Path, work_root) -> str | None:
+    """Walk one witness row back to its sealed replay receipt. Returns a problem string or None.
+
+    V62 adversarial pass-1 F3: `verify_certificate` used to trust the row entirely — a
+    hand-written JSON passed the freeze gate. Every claim row must now name a receipt under the
+    certificate's work_root whose bytes hash to the recorded sha256, whose self-digest chain
+    closes, and whose own numerical_status agrees with the row.
+    """
+    from crypto_trade.tournament.v9.artifacts import digest
+
+    rel = row.get("report_rel")
+    recorded_sha = row.get("report_sha256")
+    recorded_identity = row.get("report_identity")
+    if not (rel and recorded_sha and recorded_identity):
+        return "row_missing_artifact_binding"
+    candidates = []
+    if work_root:
+        candidates.append(Path(work_root) / rel)
+    candidates.append(cert_path.parent / rel)
+    path = next((c for c in candidates if c.is_file()), None)
+    if path is None:
+        return "artifact_not_on_disk"
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != recorded_sha:
+        return "artifact_sha256_mismatch"
+    try:
+        artifact = json.loads(raw)
+    except Exception:  # noqa: BLE001
+        return "artifact_unreadable"
+    if artifact.get("identity") != recorded_identity:
+        return "artifact_identity_mismatch"
+    body = dict(artifact)
+    body.pop("identity")
+    if digest(body) != recorded_identity:
+        return "artifact_digest_chain_broken"
+    if artifact.get("phase") != "development":
+        return "artifact_phase_not_development"
+    if artifact.get("numerical_status") != row.get("numerical_status"):
+        return "artifact_numerical_status_disagrees"
+    return None
+
+
+def verify_certificate(design: dict, cert_path, *, require_artifacts: bool = True) -> dict:
     """check_edition/launch gate: the feasibility certificate must be present, schema-valid,
     bound to THIS exact design, feasible, nontrivial, and internally consistent. A criteria freeze
     without a fresh certificate is the V58 failure mode this edition exists to prevent.
@@ -493,6 +631,31 @@ def verify_certificate(design: dict, cert_path) -> dict:
     for name, row in dev.items():
         if row.get("passed") and row.get("source_review_passed") is not True:
             problems.append(f"witness_failed_ast_review:{name}")
+    if require_artifacts:
+        # F3: a passing witness is only real if its sealed replay artifact is on disk, hashes to
+        # the recorded digest, closes its own identity chain, and agrees with the row's verdict.
+        work_root = cert.get("work_root")
+        for name, row in dev.items():
+            if row.get("passed"):
+                problem = _verify_witness_artifact(row, path, work_root)
+                if problem:
+                    problems.append(f"witness_artifact_unverified:{name}:{problem}")
+            elif name in DEGENERACY_WITNESSES:
+                # The nontriviality claim must also be artifact-backed: the degeneracy really ran
+                # and the grader really refused it.
+                problem = _verify_witness_artifact(row, path, work_root)
+                if problem:
+                    problems.append(f"degeneracy_unverified:{name}:{problem}")
+                elif row.get("numerical_status") == "passed":
+                    problems.append(f"degeneracy_artifact_passed:{name}")
+            elif (
+                row.get("report_rel")
+                and row.get("numerical_status") == "passed"
+                and row.get("source_review_passed")
+            ):
+                # A row marked failed while the grader AND the review said passed is fabricated.
+                # (Failing via source_review while numerical_status passed is legitimate law.)
+                problems.append(f"witness_row_contradicts_artifact:{name}")
     return dict(
         ok=not problems,
         problems=problems,

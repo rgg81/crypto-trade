@@ -63,10 +63,11 @@ def main() -> int:
         print(f"== {phase} ==")
         if phase == "development" and report.get("windows"):
             print("  windows: " + " ".join(f"{w['start']}:{w['regime']}" for w in report["windows"]))
-        print(f"  {'book':22s} {'pass':5s} {'card':7s} {'sign':7s} {'pos_frac':8s} "
+        print(f"  {'book':22s} {'pass':5s} {'nstat':7s} {'card':7s} {'sign':7s} {'pos_frac':8s} "
               f"{'dd':6s} {'worst':6s} {'beta':6s} {'net':7s} {'Sh':6s} failures")
         for name, r in sorted(report["books"][phase].items()):
             print(f"  {name:22s} {'PASS' if r['passed'] else 'fail':5s} "
+                  f"{str(r.get('numerical_status')):7s} "
                   f"{str(r['scorecard_status']):7s} {str(r['sign_status']):7s} "
                   f"{('' if r['positive_fraction'] is None else format(r['positive_fraction'], '.2f')):8s} "
                   f"{r['max_drawdown']*100:5.1f}% {r['worst_day']*100:5.2f}% "
