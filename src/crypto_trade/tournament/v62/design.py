@@ -62,6 +62,7 @@ OPTIONAL_THRESHOLDS = (
     "crisis_fold_ids",
     "crisis_fold_maximum_drawdown",
     "crisis_fold_maximum_loss",
+    "crisis_set_maximum_loss",
     "sealed_fold_ids",
     "research_fold_ids",
 )
@@ -1055,6 +1056,22 @@ def validate_design(value, *, require_frozen=False):
             _number(thresholds["crisis_fold_maximum_loss"], "crisis_fold_maximum_loss")
             if not 0 < thresholds["crisis_fold_maximum_loss"] <= 0.25:
                 raise ValueError("crisis_fold_maximum_loss must be a fraction in (0,0.25]")
+            # Pass-2 F4: per-fold floors alone admit a book that bleeds up to the floor in
+            # EVERY collapse fold (compounding past −6% across the crisis set while mean-
+            # Sharpe stays ≥0 under variance drag). The crisis SET gets its own compounded
+            # budget — survival is judged per fold AND in aggregate, no averaging escape.
+            if "crisis_set_maximum_loss" not in thresholds:
+                raise ValueError(
+                    "crisis_fold_ids requires an explicit crisis_set_maximum_loss budget"
+                )
+            _number(thresholds["crisis_set_maximum_loss"], "crisis_set_maximum_loss")
+            if not 0 < thresholds["crisis_set_maximum_loss"] <= 0.5:
+                raise ValueError("crisis_set_maximum_loss must be a fraction in (0,0.5]")
+            if thresholds["crisis_set_maximum_loss"] < thresholds["crisis_fold_maximum_loss"]:
+                raise ValueError(
+                    "crisis_set_maximum_loss must be >= the per-fold budget (one fold at its "
+                    "own bound may not vacate the set wall)"
+                )
         grouped = evaluation["grouped_mean_inference"]
         _keys(grouped, {"method", "alpha", "minimum_mean_lower_bound"}, "grouped mean inference")
         _number(grouped["alpha"], "grouped field alpha")

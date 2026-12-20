@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import argparse
 import json
-import re as _re
 import os
+import re as _re
 import shutil
 import subprocess
 import sys
@@ -439,6 +439,12 @@ _SEAL_BOUNDS: dict = {}
 def configure_seal_bounds(design: dict):
     """Pin the guard's sealed-span fence to the frozen calendar before any lane write."""
     _SEAL_BOUNDS["training_end"] = str(design["calendar"]["training"]["end"])[:10]
+    # Pass-2 row-allowlist: fold rows are keyed by the design's declared fold ids; anything
+    # else riding the rows array (a synthetic "fold-ladder" row) is a smuggling channel.
+    _SEAL_BOUNDS["fold_ids"] = {
+        str(f.get("id")) for f in (design.get("evaluation") or {}).get("folds") or []
+        if f.get("id")
+    }
 
 
 def _gate_names(tokens):
@@ -473,6 +479,58 @@ def _fold_col(rows, key, fn):
     return fn(vals) if vals else None
 
 
+def _sanitize_visible_text(value, own=None):
+    """Pass-2 F3/F4: free text the grader authors (structural repair failures quoting source
+    files, refusal messages) may carry ISO dates, epoch timestamps, or identifiers that the
+    numeric tripwires cannot see. Sanitize at the choke point: redact date-shaped and epoch-like
+    number runs and foreign team ids, hard-cap length."""
+    text = str(value)[:240]
+    text = _re.sub(r"/(?:home|mnt/[a-zA-Z])/[^\s\"']*", "[path]", text)  # host paths
+    if _ISO_DATE is not None:
+        text = _ISO_DATE.sub("[date]", text)
+    text = _re.sub(r"\b1\d{9}(?:\.\d+)?\b", "[ts]", text)  # 10-digit epoch seconds
+    text = _re.sub(r"\b1\d{12}\b", "[ts]", text)  # 13-digit epoch millis
+    if own is not None:
+        text = _re.sub(r"\bteam-\d+\b", lambda m: m.group(0) if m.group(0) == own else "[team]", text)
+    return text
+
+
+def publish_feedback_safe(stage, team, number, summary, **kwargs):
+    """Pass-2 seal law: a guard trip must never ABORT a real round's feedback — the team still
+    gets its verdict bit and gate names. If the sealed payload trips a tripwire, fall back to a
+    content-free structural_failed record; the full event is left on the organizer side."""
+    try:
+        return write_feedback(stage, team, number, summary, **kwargs)
+    except AssertionError as exc:  # noqa: PERF203
+        minimal = dict(
+            identity=(summary or {}).get("identity"),
+            invalid_reason=None,
+            numerical_status="structural_failed",
+            period=None,
+            full_path={},
+            development={},
+            folds={},
+            views={},
+            failures=["feedback_seal_refusal_contact_organizer"],
+        )
+        for key in ("structural", "walk_forward", "synthetic_crises"):
+            kwargs.pop(key, None)
+        kwargs["diagnostics"] = {}
+        print(f"SEAL_REFUSAL_FALLBACK team={team} round={number}: {exc}", file=sys.stderr)
+        return write_feedback(stage, team, number, minimal, **kwargs)
+
+
+def seal_structural_for_lane(structural, own=None):
+    """Lane view of structural admission: the verdict bit + sanitized repair hints only."""
+    if not isinstance(structural, dict):
+        return None
+    failures = structural.get("failures") or []
+    return {
+        "passed": bool(structural.get("passed")),
+        "failures": [_sanitize_visible_text(f, own=own) for f in list(failures)[:12]],
+    }
+
+
 def seal_for_lane(summary: dict) -> dict:
     """Strip every development-span value from the lane summary; keep training-transparency.
 
@@ -486,9 +544,16 @@ def seal_for_lane(summary: dict) -> dict:
     s.pop("full_path", None)
     s.pop("period", None)
     s.pop("daily_returns", None)
-    rows_1x = list((s.get("folds") or {}).get("rows") or [])
-    rows_2x = list(((views.get("cost-2.0") or {}).get("folds") or {}).get("rows") or [])
-    s["folds"] = dict(s.get("folds") or {}, rows=rows_1x, rows_2x=rows_2x)
+    fold_ids = _SEAL_BOUNDS.get("fold_ids")
+    def _legal_rows(rows):
+        out = [r for r in rows if isinstance(r, dict) and r.get("net_return") is not None]
+        if fold_ids:
+            out = [r for r in out if str(r.get("fold")) in fold_ids]
+        return out
+    rows_1x = _legal_rows((s.get("folds") or {}).get("rows") or [])
+    rows_2x = _legal_rows(((views.get("cost-2.0") or {}).get("folds") or {}).get("rows") or [])
+    # REBUILT, not merged: stale aggregate keys (fractions computed pre-filter) cannot survive.
+    s["folds"] = {"rows": rows_1x, "rows_2x": rows_2x}
     both = rows_1x + rows_2x
     sh1 = sorted(float(r["net_sharpe"]) for r in rows_1x if r.get("net_sharpe") is not None)
     s["training_summary"] = {
@@ -518,7 +583,11 @@ def seal_diagnostics_for_lane(diag: dict) -> dict:
                 "rank_ic", "market_beta", "maximum_absolute_net_exposure",
                 "maximum_declared_net_exposure", "minimum_effective_breadth",
                 "mean_effective_breadth", "invalid_decision_share", "stop_share",
-                "stop_exits", "fills_total"):
+                "stop_exits", "fills_total",
+                # Pass-2 F6: the per-row ledger can be keyed by arbitrary (even injected) names
+                # and carries sealed-span columns; the training_summary above already gives the
+                # team everything lawful to act on.
+                "rows"):
         d.pop(key, None)
     # bear_fold_* diagnostics are TRAINING fold rows (fold-1..3 inside the mounted tape): keep.
     return d
@@ -574,6 +643,7 @@ def write_feedback(
     # summary carried about the sealed development span is stripped at this single choke point.
     summary = seal_for_lane(summary)
     diagnostics = seal_diagnostics_for_lane(diagnostics or {})
+    structural = seal_structural_for_lane(structural, own=team) if structural else None
     payload = {key: value for key, value in summary.items() if key != "period"}
     payload.update(
         schema="top40-v62-simple-feedback-v2",
@@ -908,7 +978,7 @@ def main(argv):
             views={},
             failures=structural["failures"],
         )
-        destination, _ = write_feedback(
+        destination, _ = publish_feedback_safe(
             args.stage,
             args.team,
             args.round,
@@ -1009,7 +1079,7 @@ def main(argv):
         )
         + "\n"
     )
-    destination, _ = write_feedback(
+    destination, _ = publish_feedback_safe(
         args.stage,
         args.team,
         args.round,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -689,9 +690,18 @@ def _engine_scenario(passed, phase="development"):
         "maximum_absolute_net_exposure": 0.40,
         "market_beta": 0.30,
     }
+    # Pass-2 anchored verifier: every DESIGN-DECLARED fold must be present with a finite net,
+    # crisis-passing gates and drawdown — the fixture mirrors the real receipt shape (fold-1..8).
+    fold_blocks = {
+        f"fold-{i}": {
+            "gates": {"status": "passed" if (passed or i != 2) else "failed"},
+            "net_return": 0.02 if passed else -0.05,
+            "maximum_hourly_drawdown": 0.05,
+        }
+        for i in range(1, 9)
+    }
     return dict(
-        folds={"fold-1": {"gates": {"status": "passed"}},
-               "fold-2": {"gates": {"status": "passed" if passed else "failed"}}},
+        folds=fold_blocks,
         phases={phase: block},
         generalization=dict(
             status="passed" if passed else "failed",
@@ -1041,8 +1051,17 @@ def test_v62_certificate_f3_artifact_chain_blocks_self_attestation(tmp_path):
         }
         if root is not None:
             root.mkdir(parents=True, exist_ok=True)
+            # Real receipts carry per-book identity and bind the exact design/generation,
+            # so the fixture respects the pass-2 uniqueness + anchoring laws.
+            rep["book_identity"] = {"witness": root.name}
+            rep["binding"] = {
+                "design": F.design_digest(design),
+                "data": design["data"]["identity"],
+            }
             rep["identity"] = digest(rep)
             (root / "report.json").write_text(json.dumps(rep))
+            # Mirror the production receipt seal (replay writer seals report.json 0o400).
+            os.chmod(root / "report.json", 0o400)
         return rep
 
     work = tmp_path / "work"
@@ -1063,14 +1082,122 @@ def test_v62_certificate_f3_artifact_chain_blocks_self_attestation(tmp_path):
     hp.write_text(json.dumps(hand))
     hc = F.verify_certificate(design, hp)
     assert hc["ok"] is False
-    assert any(p.startswith("witness_artifact_unverified") for p in hc["problems"]), hc
+    # Pass-2 anchoring names the failure per family: an unbound row (no report_rel) dies even
+    # earlier than the artifact walk. Either way the hand-written certificate must be refused.
+    assert any(
+        p.startswith(("witness_row_unbound", "witness_artifact_unverified"))
+        for p in hc["problems"]
+    ), hc
 
-    # (2) tampered receipt bytes -> sha mismatch on the walk.
+    # (2) tampered receipt bytes -> sha mismatch on the walk. The seal normally refuses this
+    # write outright; emulate a full-privilege replacement to pin the digest layer too.
     victim = work / "replay" / "development" / "momentum_tilt" / "report.json"
+    victim.chmod(0o600)
     victim.write_text(victim.read_text().replace("passed", "pasSed"))
+    victim.chmod(0o400)
     tc = F.verify_certificate(design, cert)
     assert tc["ok"] is False
     assert any("artifact_sha256_mismatch" in p for p in tc["problems"]), tc
+
+
+def test_v62_certificate_pass2_forgery_families_all_refused(tmp_path):
+    """Adversarial pass-2 F1/F2 verbatim: genuine receipts + flipped row flags, fabricated
+    receipts whose digest is recomputed, and shared identities must ALL die."""
+    from crypto_trade.tournament.v62 import feasibility as F
+    from crypto_trade.tournament.v9.artifacts import digest
+
+    design = _feas_design()
+
+    def good(sp, cfg, root, fam, ph):
+        ok = cfg.get("mode") in ("tilt", "carry")
+        rep = {
+            "phase": "development",
+            "scenarios": {sc: _engine_scenario(ok, ph) for sc in ("cost-1.0", "cost-2.0")},
+            "numerical_status": "passed" if ok else "failed",
+            "stresses": {"shock-1": {"status": "passed"}},
+        }
+        if root is not None:
+            root.mkdir(parents=True, exist_ok=True)
+            rep["book_identity"] = {"witness": root.name}
+            rep["binding"] = {
+                "design": F.design_digest(design),
+                "data": design["data"]["identity"],
+            }
+            rep["identity"] = digest(rep)
+            (root / "report.json").write_text(json.dumps(rep))
+            # Mirror the production receipt seal (replay writer seals report.json 0o400).
+            os.chmod(root / "report.json", 0o400)
+        return rep
+
+    work = tmp_path / "work"
+    report = F.feasibility_report(design, None, phases=("development",), evaluate=good,
+                                  work_root=work)
+    cert = tmp_path / "feasibility.json"
+    cert.write_text(json.dumps(report))
+    assert F.verify_certificate(design, cert)["ok"] is True  # genuine baseline
+
+    # F1: flip `passed` on the FAILED witnesses without touching receipts.
+    flip = json.loads(cert.read_text())
+    flipped = 0
+    for name, row in flip["books"]["development"].items():
+        if name in ("template_nrv", "momentum_tilt"):
+            row["passed"] = True
+            row["numerical_status"] = "passed"
+            flipped += 1
+    assert flipped == 2
+    fp = tmp_path / "flip.json"
+    fp.write_text(json.dumps(flip))
+    fc = F.verify_certificate(design, fp)
+    assert fc["ok"] is False, fc
+    assert any("row_passed_flag_not_reproducible_from_artifact" in p for p in fc["problems"]), fc
+
+    # F2a: one genuine passing receipt backing BOTH passing rows (identity reuse).
+    reuse = json.loads(cert.read_text())
+    tilt_row = reuse["books"]["development"]["momentum_tilt"]
+    carry_row = reuse["books"]["development"]["carry_harvest"]
+    for key in ("report_rel", "report_sha256", "report_identity"):
+        carry_row[key] = tilt_row[key]
+    rp = tmp_path / "reuse.json"
+    rp.write_text(json.dumps(reuse))
+    rc = F.verify_certificate(design, rp)
+    assert rc["ok"] is False, rc
+    assert any("artifact_identity_reused_across_rows" in p for p in rc["problems"]), rc
+
+    # F2b: fabricated receipt for a failing witness.
+    fab = json.loads(cert.read_text())
+    nrv_path = work / "replay" / "development" / "template_nrv" / "report.json"
+    # (i) the seal itself: a direct overwrite of a sealed 0o400 receipt fails at the FS layer
+    # (this is the write-once law that killed run5's silent-rewrite bug).
+    with pytest.raises(PermissionError):
+        nrv_path.write_text(json.dumps(fab))
+    # (ii) delete-and-recreate with a recomputed digest: the replacement is a plain writable
+    # file, and the verifier's seal law rejects it.
+    nrv_path.unlink()
+    forged = {
+        "phase": "development",
+        "numerical_status": "passed",
+        "scenarios": {sc: _engine_scenario(True, "development")
+                      for sc in ("cost-1.0", "cost-2.0")},
+        "stresses": {"shock-1": {"status": "passed"}},
+        "book_identity": {"witness": "template_nrv"},
+    }
+    forged["binding"] = {"design": fab["design_digest"], "data": design["data"]["identity"]}
+    forged["identity"] = digest(forged)
+    nrv_path.write_text(json.dumps(forged))  # 0o600 fresh write — NOT the seal shape
+    import hashlib
+    nrv = fab["books"]["development"]["template_nrv"]
+    nrv["passed"] = True
+    nrv["numerical_status"] = "passed"
+    nrv["report_identity"] = forged["identity"]
+    nrv["report_sha256"] = hashlib.sha256(nrv_path.read_bytes()).hexdigest()
+    fp2 = tmp_path / "fab.json"
+    fp2.write_text(json.dumps(fab))
+    vc = F.verify_certificate(design, fp2)
+    assert vc["ok"] is False, vc
+    assert any("artifact_unsealed" in p for p in vc["problems"]), vc
+    # Residual class (documented law): a forger with FULL write access to work_root could
+    # recreate the whole tree sealed and consistent; that class is refused operationally by the
+    # freeze-time receipt replay re-derivation and by the certificate digest landing in git.
 
 
 def test_v62_f5_numeric_tokens_in_strings_count_against_the_cap():

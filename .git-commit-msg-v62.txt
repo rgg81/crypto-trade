@@ -1,0 +1,46 @@
+fix(v62): adversarial pass-1 leakage batch — feedback sealed to training, audit sees dates
+
+Absorbs the leakage reviewer's surviving findings (F2/F3/F4, L-F1/L-F2) after
+the certificate batch 22faac6b:
+
+- after_round feedback law (the big one): per-round lane feedback is now the
+  TRAINING projection only. Walk-forward was riding the tape through
+  development.end — handing every lane the sealed window's regime composition,
+  basket returns and end date, the exact fit-to-sealed-tape channel the prior
+  reflection named. visible_end is pinned to calendar.training.end (asserted),
+  the development ladder reaches the lane as the verdict bit plus sanitized
+  GATE NAMES (colon-hierarchy preserved, numeric details stripped — a gate name
+  teaches, a fraction locates the window), and seal_for_lane /
+  seal_diagnostics_for_lane strip every dev-span value (development, full_path,
+  views, rank_ic dated entry weeks, dev beta/return) at the single choke point
+  before the tripwire. Round-over-round risk_delta now rides training
+  aggregates only. The organizer keeps the full report in v62_meta.json,
+  release side, never mounted.
+- _guard_no_leak learned the sealed-span class it was blind to: ISO dates
+  past training.end (measured_at wall clock excepted) and development metric
+  keys now hard-block lane writes.
+- A2 law-vs-feedback divergence fixed: walk-forward feedback receives
+  rally_exempt=rally_participation_exempt(design, family) — neutral sleeves
+  are no longer shown a false rally FAIL the tier law exempts (this was
+  steering teams away from the tier V62 created).
+- kit audit (tools/audit_v62_kit.py) gains the missed detectors: top40-v61
+  tokens were absent from FORBIDDEN (jumped 60->never 61); bare lowercase
+  prior-edition tokens inside .py (enumerated set — v30 stays a window
+  variable); a calendar-relative sealed-span date fence from the frozen
+  design; and --feedback audits generated lane artifacts, wall-clock dates
+  past catch-up end excluded.
+- contracts/runner/workflow stale law text: REGISTRATION said participants
+  may self-report development-phase windows (they never see that tape); the
+  repair prompt still advertised the old 8-param cap; WORKFLOW P1 still
+  described sealed fold layers A6 deleted. All rewritten to V62 law.
+- reviewer F4 (training report carries 6 bridge days) verified FALSE on
+  current code — the phase run ends at interval(calendar[phase])[1]; the
+  development.start-1h fence is the AST-review symbol universe, annotated in
+  service.py so it is not re-flagged.
+- test_write_feedback pin updated to the seal law (gate-name stripping blocks
+  smuggling structurally; whatever survives is still tripwired), new pins:
+  test_feedback_seal_strips_dev_values_and_dates_keeps_gate_names,
+  test_kit_audit_catches_bare_edition_token_and_sealed_span_dates.
+
+tests/tournament/v62: 166 passed. Witness/certificate changes land separately
+with the run10 verdict.

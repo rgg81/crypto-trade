@@ -30,6 +30,18 @@ def descriptor(path):
 def main():
     design = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
 
+    # V62 adversarial pass-2 (task-2 readiness): no release/kit is built against a design whose
+    # I1 certificate is missing, stale (design/implementation rebind) or forged. The anchored
+    # verifier is the same law check_edition applies at freeze.
+    from crypto_trade.tournament.v62 import feasibility as v62_feasibility
+
+    cert_path = Path(ROOT) / "state/top40v62/feasibility.json"
+    cert = v62_feasibility.verify_certificate(design, cert_path)
+    if not cert.get("ok"):
+        problems = "; ".join(cert.get("problems", [])[:6]) or "certificate missing"
+        sys.exit(f"build_v62_release: I1 certificate REFUSED — {problems}")
+    print(f"build_v62_release: I1 certificate bound (books: {','.join(cert['passing_books'])})")
+
     kit_dir = PRIVATE / "kit-v62"
     kit = dict(
         path=str(kit_dir / "manifest.json"),

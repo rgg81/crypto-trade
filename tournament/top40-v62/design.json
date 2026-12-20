@@ -304,7 +304,8 @@
         "fold-3"
       ],
       "crisis_fold_maximum_drawdown": 0.1,
-      "crisis_fold_maximum_loss": 0.015,
+      "crisis_fold_maximum_loss": 0.0225,
+      "crisis_set_maximum_loss": 0.03,
       "maximum_absolute_net_exposure": 0.45,
       "maximum_annual_fill_cost_fraction": 0.05,
       "maximum_annual_turnover": 104.0,

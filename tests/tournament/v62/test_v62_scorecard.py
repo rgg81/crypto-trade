@@ -338,7 +338,9 @@ def test_post_beta_refresh_repairs_crisis_fold_resilience():
     thresholds = {
         "crisis_fold_ids": ["fold-1", "fold-2", "fold-3"],
         "crisis_fold_maximum_drawdown": 0.10,
-        "crisis_fold_maximum_loss": 0.015,
+        "crisis_fold_maximum_loss": 0.0225,
+        "crisis_set_maximum_loss": 0.03,
+        "minimum_positive_fold_fraction": 0.625,
     }
     _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
     assert report["generalization"]["checks"]["crisis_fold_resilience"] is True
@@ -351,7 +353,7 @@ def test_post_beta_refresh_repairs_crisis_fold_resilience():
     assert report["generalization"]["status"] == "failed"
 
     # V62 redesign pins: per-fold SURVIVAL replaces per-fold profitability. A defensive
-    # market-neutral book that merely bleeds inside the collapse fold passes (−1.4% >= −1.5%),
+    # market-neutral book that merely bleeds inside the collapse fold passes (−1.4% >= −2.25%),
     # but exceeding the loss budget fails even with pristine gates and drawdown — the wall
     # is explicitly NOT "profitable in the worst 13 weeks of the tape at 2x costs", which
     # the A1 engine replay certified as unsatisfiable (0/5 witnesses, run9 + run11).
@@ -360,13 +362,49 @@ def test_post_beta_refresh_repairs_crisis_fold_resilience():
     report["folds"]["fold-2"]["net_return"] = -0.014
     _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
     assert report["generalization"]["checks"]["crisis_fold_resilience"] is True
-    report["folds"]["fold-2"]["net_return"] = -0.016
+    report["folds"]["fold-2"]["net_return"] = -0.024
     _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
     assert report["generalization"]["checks"]["crisis_fold_resilience"] is False
     # A missing net reading fails closed, never vacuously.
     del report["folds"]["fold-2"]["net_return"]
     _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
     assert report["generalization"]["checks"]["crisis_fold_resilience"] is False
+    # Pass-2 F4: bleeding up to the per-fold bound in EVERY crisis fold is not resilience.
+    for fid in ("fold-1", "fold-2", "fold-3"):
+        report["folds"][fid] = {
+            "maximum_hourly_drawdown": 0.03,
+            "net_return": -0.022,
+            "gates": {"status": "passed"},
+        }
+    _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
+    assert report["generalization"]["checks"]["crisis_fold_resilience"] is False  # ~ -6.5% set
+    report["folds"]["fold-2"]["net_return"] = 0.02
+    _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
+    assert report["generalization"]["checks"]["crisis_fold_resilience"] is True
+    # Pass-2 F3: declared crisis folds MISSING from the report vacate nothing.
+    del report["folds"]["fold-3"]
+    _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
+    assert report["generalization"]["checks"]["crisis_fold_resilience"] is False
+
+
+def test_refresh_status_requires_true_booleans_not_truthy_strings():
+    # Pass-2 F3: `all(checks.values())` once let a string verdict count as a pass.
+    from crypto_trade.tournament.v62.qualification import _refresh_post_beta_checks
+
+    report = {
+        "folds": {},
+        "phases": {},
+        "generalization": {
+            "status": "failed",
+            "checks": {"crisis_fold_resilience": "yes-please", "positive_fold_fraction": True},
+        },
+    }
+    _refresh_post_beta_checks(
+        report,
+        {"crisis_fold_ids": [], "crisis_fold_maximum_loss": 0.0225, "crisis_set_maximum_loss": 0.03},
+        full=None,
+    )
+    assert report["generalization"]["status"] == "failed"
 
 
 # ---------------------------------------------------------------- V62-A2 two-tier sleeve mandates

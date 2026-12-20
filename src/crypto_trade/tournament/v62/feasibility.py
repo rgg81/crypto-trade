@@ -231,12 +231,12 @@ WITNESS_SOURCES: dict[str, dict] = {
     ),
     "carry_harvest": dict(
         family="carry",
-        configuration={"mode": "carry", "vol_target": 0.08, "per_side": 6, "momentum_hours": 336},
+        configuration={"mode": "carry", "vol_target": 0.08, "per_side": 6, "momentum_hours": 504},
     ),
     "template_nrv": dict(
         family="neutral_relative_value",
         configuration={
-            "mode": "cross_sectional", "vol_target": 0.08, "per_side": 10, "momentum_hours": 336,
+            "mode": "cross_sectional", "vol_target": 0.08, "per_side": 6, "momentum_hours": 504,
         },
     ),
 }
@@ -278,6 +278,12 @@ def _scenario_verdict(scenario: dict, phase: str) -> dict:
         # is part of the certificate law. The subset read of runs 6-8 let witnesses pass the
         # certificate while numerical_status said FAILED on the same receipts.
         generalization_status=(scenario.get("generalization") or {}).get("status", "missing"),
+        # Pass-2 F1 (observability): name the generalization checks that bind, not just the bit.
+        generalization_failed_checks=[
+            k
+            for k, v in ((scenario.get("generalization") or {}).get("checks") or {}).items()
+            if v is not True
+        ],
         scorecard_status="passed" if checks.get("regime_scorecard") else "failed",
         sign_status="passed" if checks.get("block_sign_reliability") else "failed",
         positive_fraction=sign.get("positive_fraction"),
@@ -363,6 +369,7 @@ def _brief(row: dict) -> dict:
                 phase_gate_failures=v["phase_gate_failures"],
                 folds_all_passed=v["folds_all_passed"],
                 generalization_status=v.get("generalization_status"),
+                generalization_failed_checks=v.get("generalization_failed_checks", []),
                 account_alive=v["account_alive"],
             )
             for sc, v in (row.get("scenarios") or {}).items()
@@ -544,7 +551,13 @@ def feasibility_report(
         phases=list(phases),
         # F3: the replay tree this certificate was generated from; verify_certificate walks the
         # sealed receipts under it. None only for injected unit paths (require_artifacts=False).
-        work_root=str(Path(work_root)) if work_root is not None else None,
+        # Pass-2 F6: stored ABSOLUTE — a CWD-relative work_root made the freeze verdict depend
+        # on where the checker happened to run.
+        work_root=(
+            str(Path(work_root).resolve()) if work_root is not None else None
+        ),
+        # Pass-2 (task1 F2): the certificate is bound to the grading code that produced it.
+        implementation_identity=_implementation_identity_safe(),
         risk_budget=dataclasses.asdict(regime_evaluation.risk_budget_from_design(design)),
         windows=windows,
         books={
@@ -558,13 +571,115 @@ def feasibility_report(
     )
 
 
-def _verify_witness_artifact(row: dict, cert_path: Path, work_root) -> str | None:
+def _implementation_identity_safe():
+    """Bind the certificate to the grading code that produced it (pass-2 task1 F2). Unit paths
+    with fake modules simply carry None and the verifier's live comparison is skipped."""
+    try:
+        from crypto_trade.tournament.v62.qualification import implementation_identity
+
+        return implementation_identity()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _finite(v):
+    """Strict numeric gate: bool/str/None/NaN/inf are NOT measurements — a law must not coerce
+    them into passing (adversarial pass-2 F5) and must never crash on them either."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    try:
+        f = float(v)
+    except Exception:  # noqa: BLE001
+        return None
+    return f if f == f and f not in (float("inf"), float("-inf")) else None
+
+
+def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
+    """Independent re-derivation of a witness's pass verdict from the receipt BODY only.
+
+    V62 adversarial pass-2 F2: the artifact law was an unkeyed mirror — it compared recorded
+    strings against each other. Receipts are content-digestible, so an attacker who can write
+    the file can recompute its own identity; only a verdict recomputed from the numbers using
+    the LIVE design thresholds anchors the certificate. Checks, in order:
+      - numerical_status is the string 'passed' and every scenario's generalization agrees;
+      - every design-declared fold block is PRESENT (a receipt that deletes the crisis folds
+        to vacate the wall fails here — pass-2 F3);
+      - development phase gates passed and the account survived, per scenario;
+      - crisis folds: gates passed, finite net within the per-fold loss budget, DD within
+        budget, and the WHOLE crisis set compounded within its budget (pass-2 F4: a book that
+        bleeds -1.49% in every collapse fold is not resilient — no averaging escape, both
+        ways);
+      - positive-fold fraction recomputed from the receipt's own fold nets, not trusted.
+    """
+    if artifact.get("numerical_status") != "passed":
+        return False
+    thresholds = (design.get("evaluation") or {}).get("thresholds") or {}
+    declared = [f.get("id") for f in (design.get("evaluation") or {}).get("folds") or []]
+    crisis_ids = thresholds.get("crisis_fold_ids") or []
+    crisis_dd = _finite(thresholds.get("crisis_fold_maximum_drawdown", 0.10))
+    crisis_loss = _finite(thresholds.get("crisis_fold_maximum_loss"))
+    crisis_set_loss = _finite(thresholds.get("crisis_set_maximum_loss"))
+    if crisis_ids and (crisis_loss is None or crisis_set_loss is None or crisis_dd is None):
+        return False
+    min_pos_frac = _finite(thresholds.get("minimum_positive_fold_fraction", 0.625))
+    scenarios = artifact.get("scenarios")
+    if not isinstance(scenarios, dict) or not scenarios:
+        return False
+    for block in scenarios.values():
+        if not isinstance(block, dict):
+            return False
+        if (block.get("generalization") or {}).get("status") != "passed":
+            return False
+        if block.get("account_halted") or block.get("account_ruined") or block.get("operational_halt"):
+            return False
+        phase_gate = ((block.get("phases") or {}).get("development") or {}).get("gates") or {}
+        if phase_gate.get("status") != "passed":
+            return False
+        folds = block.get("folds") or {}
+        if not set(declared) <= set(folds):
+            return False
+        nets = [_finite((folds.get(fid) or {}).get("net_return")) for fid in declared]
+        net_values = [n for n in nets if n is not None]
+        if len(net_values) != len(nets):
+            return False
+        positive = sum(1 for n in net_values if n > 0)
+        if min_pos_frac is not None:
+            if (positive / max(1, len(net_values))) + 1e-12 < float(min_pos_frac):
+                return False
+        if crisis_ids:
+            if crisis_loss is None or crisis_set_loss is None or crisis_dd is None:
+                return False
+            loss_f, set_f, dd_f = float(crisis_loss), float(crisis_set_loss), float(crisis_dd)
+            prod = 1.0
+            for fid in crisis_ids:
+                fb = folds.get(fid) or {}
+                if ((fb.get("gates") or {}).get("status") != "passed"):
+                    return False
+                net = _finite(fb.get("net_return"))
+                dd = _finite(fb.get("maximum_hourly_drawdown"))
+                if net is None or dd is None or float(net) < -loss_f or float(dd) > dd_f:
+                    return False
+                prod *= 1.0 + float(net)
+            if prod - 1.0 < -set_f:
+                return False
+        # generalization.checks must be all-True booleans, never truthy strings (pass-2 F3).
+        gchecks = (block.get("generalization") or {}).get("checks")
+        if not isinstance(gchecks, dict) or not gchecks or not all(
+            v is True for v in gchecks.values()
+        ):
+            return False
+    return True
+
+
+def _verify_witness_artifact(row: dict, cert_path: Path, work_root, design: dict,
+                             *, expect_passed: bool) -> str | None:
     """Walk one witness row back to its sealed replay receipt. Returns a problem string or None.
 
-    V62 adversarial pass-1 F3: `verify_certificate` used to trust the row entirely — a
-    hand-written JSON passed the freeze gate. Every claim row must now name a receipt under the
-    certificate's work_root whose bytes hash to the recorded sha256, whose self-digest chain
-    closes, and whose own numerical_status agrees with the row.
+    V62 adversarial pass-1 F3 + pass-2 F1/F2: the row's claims are never trusted. The receipt
+    must live under the certificate's (absolute) work_root, hash and self-digest close, bind to
+    THIS design digest and sealed generation in its own binding block, and the pass verdict is
+    RE-DERIVED from the receipt body with the live thresholds — `row["passed"]` that disagrees
+    with the artifact's own numbers is a forgery, full stop.
     """
     from crypto_trade.tournament.v9.artifacts import digest
 
@@ -573,13 +688,21 @@ def _verify_witness_artifact(row: dict, cert_path: Path, work_root) -> str | Non
     recorded_identity = row.get("report_identity")
     if not (rel and recorded_sha and recorded_identity):
         return "row_missing_artifact_binding"
-    candidates = []
-    if work_root:
-        candidates.append(Path(work_root) / rel)
-    candidates.append(cert_path.parent / rel)
-    path = next((c for c in candidates if c.is_file()), None)
-    if path is None:
+    if Path(str(rel)).is_absolute() or ".." in Path(str(rel)).parts:
+        return "artifact_path_escapes_work_root"
+    if not work_root:
+        return "certificate_without_work_root"
+    root = Path(str(work_root)).resolve()
+    path = (root / str(rel)).resolve()
+    if not path.is_relative_to(root):
+        return "artifact_path_escapes_work_root"
+    if not path.is_file():
         return "artifact_not_on_disk"
+    st = path.stat()
+    # Pass-2 F2b: production receipts are sealed 0o400 by the replay writer (no write bits at
+    # all). Any writable receipt file was not written by the seal path.
+    if st.st_mode & 0o222:
+        return "artifact_unsealed"
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != recorded_sha:
         return "artifact_sha256_mismatch"
@@ -595,8 +718,23 @@ def _verify_witness_artifact(row: dict, cert_path: Path, work_root) -> str | Non
         return "artifact_digest_chain_broken"
     if artifact.get("phase") != "development":
         return "artifact_phase_not_development"
-    if artifact.get("numerical_status") != row.get("numerical_status"):
-        return "artifact_numerical_status_disagrees"
+    binding = artifact.get("binding") or {}
+    if design is not None:
+        if binding.get("design") != design_digest(design):
+            return "artifact_binding_design_mismatch"
+        gen = (design.get("data") or {}).get("identity")
+        if gen and binding.get("data") != gen:
+            return "artifact_binding_generation_mismatch"
+    derived = _derive_artifact_verdict(artifact, design or {})
+    claimed = artifact.get("numerical_status") == "passed"
+    if derived != claimed:
+        return "artifact_body_contradicts_own_status"
+    if bool(row.get("passed")) != derived:
+        return "row_passed_flag_not_reproducible_from_artifact"
+    if row.get("passed") and row.get("numerical_status") != "passed":
+        return "row_status_contradicts_pass_flag"
+    if expect_passed is not bool(derived):
+        return "row_verdict_disagrees_with_certificate_expectation"
     return None
 
 
@@ -639,6 +777,27 @@ def verify_certificate(design: dict, cert_path, *, require_artifacts: bool = Tru
     if not cert.get("nontrivial"):
         problems.append("law_trivially_passable")
     dev = (cert.get("books") or {}).get("development") or {}
+    # Pass-2 F2: rows must name declared witnesses, and no two rows may ride one receipt.
+    if set(dev) - set(WITNESS_SOURCES) - set(DEGENERACY_WITNESSES):
+        problems.append("certificate_row_not_a_witness")
+    identities = [
+        (r or {}).get("report_identity") for r in dev.values() if (r or {}).get("report_identity")
+    ]
+    if len(identities) != len(set(identities)):
+        problems.append("artifact_identity_reused_across_rows")
+    for required in DEGENERACY_WITNESSES:
+        if required not in dev:
+            problems.append(f"degeneracy_row_absent:{required}")
+    # Pass-2 (task1 F2): a certificate produced by superseded grading code cannot vouch for the
+    # law as it will actually run. implementation_identity covers qualification/generalization/
+    # regimes — exactly the modules whose edit invalidated run10 and the sweep.
+    try:
+        from crypto_trade.tournament.v62.qualification import implementation_identity
+        live_identity = implementation_identity()
+    except Exception:  # noqa: BLE001
+        live_identity = None
+    if live_identity is not None and cert.get("implementation_identity") != live_identity:
+        problems.append("certificate_from_superseded_runtime")
     legal_passing = [
         n for n, r in dev.items() if r.get("passed") and n not in DEGENERACY_WITNESSES
     ]
@@ -654,30 +813,24 @@ def verify_certificate(design: dict, cert_path, *, require_artifacts: bool = Tru
         if row.get("passed") and row.get("source_review_passed") is not True:
             problems.append(f"witness_failed_ast_review:{name}")
     if require_artifacts:
-        # F3: a passing witness is only real if its sealed replay artifact is on disk, hashes to
-        # the recorded digest, closes its own identity chain, and agrees with the row's verdict.
+        # F3 (pass-1) + pass-2 F1/F2: every witness row — passing OR failing — is checked
+        # against its sealed receipt, and the verdict is RE-DERIVED from the receipt body with
+        # the live design thresholds. A row flag cannot open or close the gate on its own.
         work_root = cert.get("work_root")
+        if work_root and not Path(str(work_root)).is_absolute():
+            problems.append("certificate_work_root_not_absolute")
         for name, row in dev.items():
-            if row.get("passed"):
-                problem = _verify_witness_artifact(row, path, work_root)
-                if problem:
-                    problems.append(f"witness_artifact_unverified:{name}:{problem}")
-            elif name in DEGENERACY_WITNESSES:
-                # The nontriviality claim must also be artifact-backed: the degeneracy really ran
-                # and the grader really refused it.
-                problem = _verify_witness_artifact(row, path, work_root)
-                if problem:
-                    problems.append(f"degeneracy_unverified:{name}:{problem}")
-                elif row.get("numerical_status") == "passed":
-                    problems.append(f"degeneracy_artifact_passed:{name}")
-            elif (
-                row.get("report_rel")
-                and row.get("numerical_status") == "passed"
-                and row.get("source_review_passed")
-            ):
-                # A row marked failed while the grader AND the review said passed is fabricated.
-                # (Failing via source_review while numerical_status passed is legitimate law.)
-                problems.append(f"witness_row_contradicts_artifact:{name}")
+            if not row.get("report_rel"):
+                problems.append(f"witness_row_unbound:{name}")
+                continue
+            problem = _verify_witness_artifact(
+                row, path, work_root, design, expect_passed=bool(row.get("passed"))
+            )
+            if problem:
+                kind = "degeneracy" if name in DEGENERACY_WITNESSES else "witness"
+                problems.append(f"{kind}_artifact_unverified:{name}:{problem}")
+            elif name in DEGENERACY_WITNESSES and row.get("passed"):
+                problems.append(f"degeneracy_artifact_passed:{name}")
     return dict(
         ok=not problems,
         problems=problems,

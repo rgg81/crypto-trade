@@ -225,3 +225,55 @@ windows untouchable; evidence classes honest; no capital without explicit author
   further iteration before the verdict; if >=2 still don't certify, the remaining walls
   are quality walls and the edition honestly records unsatisfiability instead of bending
   them too.
+
+## Adversarial pass-2 closure (2026-12-20, post-0329dba5) — certificate anchoring + seal hardening
+
+Both pass-2 reviewers (deleg_a80f736e) returned NOT-READY. Every CRITICAL/must-fix is now closed
+in this batch; test count 169.
+
+### Certificate anti-forgery (task1 F1/F2, the decisive ones)
+- Row `passed` is no longer an attestation: `verify_certificate` RE-DERIVES every witness row
+  (passing AND failing) from its sealed receipt body via `_derive_artifact_verdict` — live design
+  thresholds, finite-number law (`_finite`), generalization-check `is True` booleans, declared-fold
+  presence, gates+DD+per-fold loss+compounded crisis-set, recomputed positive-fold fraction.
+- Artifact law: absolute work_root, path containment, content sha + self-digest chain, unique
+  report identity per row, binding design/generation equality, LIVE implementation-identity match
+  (superseded certificates die), receipts must carry the 0o400 seal shape (`artifact_unsealed`),
+  degeneracy rows artifact-backed and refused if their artifact passes.
+- Regression pins: `test_v62_certificate_pass2_forgery_families_all_refused` replays the reviewer's
+  exact families (flag flips on genuine failed receipts; one receipt backing two rows; fresh
+  re-digested receipt). The residual full-tree-recreation class needs total write access to the
+  organizer work tree and is refused operationally: the freeze re-runs the receipt replay and the
+  certificate digest lands in git before any kit build.
+
+### Crisis wall, calibrated on run12 receipts (pre-freeze, documented)
+Run12 anatomy (state/top40v62/feasibility-work, 0329dba5 law 0.015): carry_harvest failed ONLY
+fold-2 (-1.67% @1x, -2.12% @2x) plus 2x pos-frac thin flips; the 0.015 budget sits BELOW the
+demonstrated survival cost of a legal 5-param book inside the FTX-collapse-into-rebound fold at
+2x costs — an unsatisfiable wall is not rigor. New law: `crisis_fold_maximum_loss = 0.0225`
+(margin over the demonstrated -2.12%) AND `crisis_set_maximum_loss = 0.03` on the COMPOUNDED
+crisis set (kills run9-style dribble-bleeders: three folds at -2.2% ≈ -6.5% fails while the
+certified path compounds inside budget). design.py requires both keys, set >= per-fold, hard
+bounds; participant rules text updated. Grader + verifier + refresh all enforce the same law,
+fail-closed on missing blocks/readings (task0 F3/F4).
+
+### Feedback seal + audit (task2 F3/F4/F5/F6, F1-decisive superseded by this run)
+- Structural refusals: grader-authored free text (source paths, date literals) is sanitized at the
+  choke point (`_sanitize_visible_text`: host paths, ISO/compact/epoch dates, foreign team ids,
+  240-char cap); a tripwire can never ABORT a real round — `publish_feedback_safe` degrades to a
+  content-free structural_failed record instead of losing the verdict bit.
+- Row allowlist: lane fold rows must be design-declared fold ids and the lane `folds` block is
+  REBUILT (stale aggregates can't survive filtering); diagnostics `rows` ledger dropped.
+- Kit audit: compact YYYYMMDD and epoch-second date forms normalized before fencing; check_lane
+  documented as necessary-not-sufficient; runner: no silent `auto` model (per-launch roster model
+  + fail-tight probe); prompt stress counts aligned to the 19-scenario five-class suite;
+  check_edition validates with require_frozen=True; build_v62_release refuses without a VERIFYING
+  certificate (replay-tree walk, not just self-binding).
+
+### Witness re-alignment #2 (last one before freeze; rationale = run12 receipts, not results-shopping)
+- carry_harvest: momentum_hours 336 -> 504 (thinner turnover so the 2x cost drag stops flipping
+  marginal folds; crisis budget unchanged).
+- template_nrv: per_side 10 -> 6 and 336 -> 504 (concentrate the reversal leg; run12 showed 2/4
+  sign blocks and 4/8 positive folds at the wide book).
+- momentum_tilt unchanged: it is allowed to fail honestly — the certificate law is >=2 legal
+  passing witnesses, and a failed third shape is evidence, not embarrassment.

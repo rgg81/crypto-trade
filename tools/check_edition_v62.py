@@ -44,7 +44,7 @@ def main(argv=None) -> int:
     if not design_path.is_absolute():
         design_path = ROOT / design_path
     design = json.loads(design_path.read_text())
-    validated = v62_design.validate_design(design, require_frozen=False)
+    validated = v62_design.validate_design(design, require_frozen=True)
     assert validated["execution"]["book_limits"]["max_stop"] <= 0.18
     assert validated["execution"]["book_limits"]["min_stop"] >= 0.03
     assert validated["evaluation"]["thresholds"]["maximum_net_to_gross_ratio"] == 0.5

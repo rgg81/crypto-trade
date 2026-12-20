@@ -789,22 +789,50 @@ def _refresh_post_beta_checks(report, thresholds, *, full=None):
             checks[name] = (phases[name].get("gates") or {}).get("status") == "passed"
     if "crisis_fold_resilience" in checks:
         crisis_ids = thresholds.get("crisis_fold_ids") or []
-        crisis_dd = float(thresholds.get("crisis_fold_maximum_drawdown", 0.10))
-        crisis_loss = float(thresholds["crisis_fold_maximum_loss"])
-        crisis_blocks = [folds[fid] for fid in crisis_ids if fid in folds]
-        if crisis_blocks:
-            # V62 redesign: per-fold SURVIVAL (loss budget + drawdown + gates), not per-fold
-            # profitability — mirrors _report_run's _crisis_ok, recomputed from the corrected
-            # post-beta fold blocks (see V54 field incident note above).
-            checks["crisis_fold_resilience"] = all(
-                isinstance(b.get("gates"), dict)
-                and b["gates"].get("status") == "passed"
-                and b.get("net_return") is not None
-                and float(b["net_return"]) >= -crisis_loss
-                and float(b["maximum_hourly_drawdown"]) <= crisis_dd
-                for b in crisis_blocks
-            )
-    generalization["status"] = "passed" if all(checks.values()) else "failed"
+        if not crisis_ids:
+            checks["crisis_fold_resilience"] = False
+        else:
+            crisis_dd = float(thresholds.get("crisis_fold_maximum_drawdown", 0.10))
+            crisis_loss = float(thresholds["crisis_fold_maximum_loss"])
+            crisis_set_loss = float(thresholds["crisis_set_maximum_loss"])
+            crisis_blocks = [folds[fid] for fid in crisis_ids if fid in folds]
+            if not set(crisis_ids) <= set(folds):
+                # Pass-2 F3: a declared crisis fold absent from the report is a FAILED wall,
+                # never a vacated one.
+                checks["crisis_fold_resilience"] = False
+            else:
+
+                def _fin(v):
+                    if isinstance(v, bool) or not isinstance(v, (int, float)):
+                        return None
+                    f = float(v)
+                    return f if f == f and f not in (float("inf"), float("-inf")) else None
+
+                def _ok(b):
+                    g = b.get("gates")
+                    net = _fin(b.get("net_return"))
+                    dd = _fin(b.get("maximum_hourly_drawdown"))
+                    return (
+                        isinstance(g, dict)
+                        and g.get("status") == "passed"
+                        and net is not None
+                        and net >= -crisis_loss
+                        and dd is not None
+                        and dd <= crisis_dd
+                    )
+
+                # Pass-2 F3/F4 mirror of _report_run: fail-closed on missing blocks, per-fold
+                # AND compounded crisis-set budgets.
+                prod = 1.0
+                for b in crisis_blocks:
+                    n = _fin(b.get("net_return"))
+                    prod *= 1.0 + (n if n is not None else -1.0)
+                checks["crisis_fold_resilience"] = bool(crisis_blocks) and all(
+                    _ok(b) for b in crisis_blocks
+                ) and (prod - 1.0) >= -crisis_set_loss
+    generalization["status"] = (
+        "passed" if checks and all(v is True for v in checks.values()) else "failed"
+    )
 
 
 def _report_run(run, design, origin, end, initial, *, training_only=False):
@@ -916,22 +944,40 @@ def _report_run(run, design, origin, end, initial, *, training_only=False):
     # the block sign test, and the bear-fold mean-Sharpe floor all keep an all-negative book out.
     crisis_ids = evaluation["thresholds"].get("crisis_fold_ids") or []
     crisis_blocks = [(fid, folds[fid]) for fid in crisis_ids if fid in folds]
-    if crisis_blocks:
+    if crisis_ids:
+        # V62 adversarial pass-2 F3: the keys are written UNCONDITIONALLY when the design
+        # declares crisis folds. A report whose fold blocks are absent/vacated says FAILED —
+        # deleting the evidence never deletes the wall.
         crisis_dd = float(evaluation["thresholds"].get("crisis_fold_maximum_drawdown", 0.10))
         crisis_loss = float(evaluation["thresholds"]["crisis_fold_maximum_loss"])
+        crisis_set_loss = float(evaluation["thresholds"]["crisis_set_maximum_loss"])
+
+        def _finite_number(v):
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                return None
+            f = float(v)
+            return f if f == f and f not in (float("inf"), float("-inf")) else None
 
         def _crisis_ok(b):
             g = b.get("gates")
-            net = b.get("net_return")
+            net = _finite_number(b.get("net_return"))
+            dd = _finite_number(b.get("maximum_hourly_drawdown"))
             return (
                 isinstance(g, dict)
                 and g.get("status") == "passed"
                 and net is not None
-                and float(net) >= -crisis_loss
-                and float(b["maximum_hourly_drawdown"]) <= crisis_dd
+                and net >= -crisis_loss
+                and dd is not None
+                and dd <= crisis_dd
             )
 
-        checks["crisis_fold_resilience"] = all(_crisis_ok(b) for _, b in crisis_blocks)
+        prod = 1.0
+        for _, b in crisis_blocks:
+            n = _finite_number(b.get("net_return"))
+            prod *= 1.0 + (n if n is not None else -1.0)
+        checks["crisis_fold_resilience"] = bool(crisis_blocks) and (
+            set(crisis_ids) <= set(folds)
+        ) and all(_crisis_ok(b) for _, b in crisis_blocks) and (prod - 1.0) >= -crisis_set_loss
     state = run.simulation.final_state
     checks["complete_account_survived"] = not (
         state.halted or state.operational_halt or state.ruined

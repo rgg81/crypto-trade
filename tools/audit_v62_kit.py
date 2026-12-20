@@ -155,6 +155,22 @@ def _scan_text(text: str, label: str, problems: list[str], *, code: bool,
             if d >= lo and d <= hi:
                 problems.append(
                     f"{label}: sealed-span date {d!r} (fence {lo}..{hi})")
+        # Pass-2 (task-2 audit hardening): the same day written in another form is the same
+        # leak. Compact YYYYMMDD and epoch seconds are normalized before fencing.
+        import datetime as _dt
+        for m in re.finditer(r"\b((?:19|20)\d{6})\b", text):
+            try:
+                d = _dt.datetime.strptime(m.group(1), "%Y%m%d").date().isoformat()
+            except ValueError:
+                continue
+            if lo <= d <= hi:
+                problems.append(
+                    f"{label}: sealed-span date {m.group(1)!r} (compact form, fence {lo}..{hi})")
+        for m in re.finditer(r"\b(1\d{9})\b", text):
+            d = _dt.datetime.fromtimestamp(int(m.group(1)), _dt.timezone.utc).date().isoformat()
+            if lo <= d <= hi:
+                problems.append(
+                    f"{label}: sealed-span date {m.group(1)!r} (epoch form, fence {lo}..{hi})")
 
 
 def main() -> int:

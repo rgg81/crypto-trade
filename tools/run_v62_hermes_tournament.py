@@ -106,7 +106,9 @@ OPTIONAL_RO_BINDS = (
 TEAM_CONFIG_YAML = """\
 # Frozen V62 team harness configuration (organizer-built; single inference route).
 model:
-  default: "auto"
+  # Pass-2: no silent `auto` routing. Overwritten per launch with the team's
+  # frozen roster model; the provisioning placeholder fails tight if never replaced.
+  default: "{model}"
   provider: "alibaba-token-plan"
 
 agent:
@@ -121,8 +123,8 @@ updates:
 """
 
 
-def team_config_text(budget_seconds: int) -> str:
-    return TEAM_CONFIG_YAML.format(budget=int(budget_seconds))
+def team_config_text(budget_seconds: int, model: str = "UNSET-FROZEN-ROSTER-MODEL") -> str:
+    return TEAM_CONFIG_YAML.format(budget=int(budget_seconds), model=model)
 
 
 def utc_now() -> str:
@@ -415,7 +417,7 @@ def build_prompt(
         f"single-name governance implosions (FTT-style), multi-name collapse cascades (LUNA/USTC-style) and a dead-cat-bounce grinding bear (V62 P3). "
             f"V62 ALSO ships a 4-tape SYNTHETIC RALLY suite judged on PARTICIPATION: rungs with basket upside >= +30% must be captured >= 15% NET of 2x costs "
             f"at the final gate (or you may declare capital_preservation_sleeve in configuration.json and forfeit all-weather certification). Run `python /work/kit/stress_lab.py /work/lane --fast` and the --rally-curve mode during iteration "
-        f"and `python /work/kit/stress_lab.py /work/lane --full --plateau --capacity` before submission so your book survives ALL 15 crisis + 4 rally conditions, ADDS CAPACITY at thin depth (P4) AND passes +-20% parameter perturbations! "
+        f"and `python /work/kit/stress_lab.py /work/lane --full --plateau --capacity` before submission so your book survives ALL 19 stress conditions in the five classes, ADDS CAPACITY at thin depth (P4) AND passes +-20% parameter perturbations! "
         f"Host feedback scores each round on a cross-class crisis set whose victims/anchors are RE-DRAWN per measurement (you cannot memorize one fixed tape) and grades the "
         f"severity ladder: how FAST your economics degrade matters, not just passing rung 1. A book that only survives by going fully flat still fails the participation "
         f"obligations of rally/recovery blocks." + "\n"
@@ -428,7 +430,7 @@ def build_prompt(
         f"AND bear-fold resilience on fold-1..fold-3 (max DD <= 10% each, mean Sharpe >= 0.0).\n"
         f"- All-weather & certification bar: to WIN, your book must satisfy the V62 regime law (the AGGREGATED, beta-relative "
         f"obligations in ACHIEVABLE ENVELOPE below) across crash / rally / chop windows, "
-        f"pass all 10 coherent stress shocks (<= 15% DD/loss), AND certify on the 24-block beta-neutralized pooled signal test (>= 2%/yr alpha, positive 5% LB, non-negative down-regime alpha).\n\n"
+        f"pass all 19 stress shocks across the five classes (<= 15% DD/loss), AND certify on the 24-block beta-neutralized pooled signal test (>= 2%/yr alpha, positive 5% LB, non-negative down-regime alpha).\n\n"
         + _envelope_block() +
         f"STRICT TIME & FILE DISCIPLINE: You have {minutes} minutes of wall clock for this round, and you MUST save all experiment scripts as `.py` files in `/work/lane/` "
         f"(never ephemeral inline heredocs). Keep backtest scripts fast and vectorized (<30s each), run 2-3 focused experiments, and "
@@ -487,8 +489,10 @@ def ensure_shared_mounts(release_path: Path) -> tuple[Path, Path]:
 
 
 def gateway_probe(api_key: str, models, *, attempts: int = 3, retry_seconds: int = 60) -> None:
-    """Pre-flight every distinct roster model (V62 field: `auto` for all twelve teams)."""
-    for m in sorted(set(models or ["auto"])):
+    """Pre-flight every distinct roster model (V62 field: frozen explicit roster; no auto)."""
+    if not models:
+        raise SystemExit("gateway_probe: empty model roster — the frozen assignments must be explicit")
+    for m in sorted(set(models)):
         _probe_one_model(api_key, m, attempts=attempts, retry_seconds=retry_seconds)
 
 
@@ -584,7 +588,8 @@ def run_jailed_hermes(
     # Hermes 0.23.0 rejects --run-budget/--no-restore-cwd on the CLI; the budget is a config value
     # and --in already freezes the session cwd. Rewrite this team's config per launch (rounds of one
     # team are sequential; each team owns its home).
-    (team_home / ".hermes" / "config.yaml").write_text(team_config_text(budget), encoding="utf-8")
+    (team_home / ".hermes" / "config.yaml").write_text(
+        team_config_text(budget, model), encoding="utf-8")
     argv = [
         "taskset", "-c", str(cpu),
         "bwrap",
