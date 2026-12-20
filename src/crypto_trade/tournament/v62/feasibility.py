@@ -21,7 +21,10 @@ scorecard_gate, structural ceilings) at BOTH cost scenarios.
 Feasibility verdict (development phase, the phase teams iterate against — sealed phases are never
 design feedback):
 
-    feasible   = at least one legal witness passes every development obligation at 1x AND 2x costs
+    feasible   = at least TWO legal witnesses pass every development obligation at 1x AND 2x costs
+                 (V62-IMPROVEMENTS A1: freeze blocked unless ≥2 legal baselines pass on the real
+                 engine; the alternative "1 blind Stage-2 ensemble" branch is not implemented —
+                 the witness bar is the operative law this edition)
     nontrivial = flat_cash and near_zero both FAIL (a law everything passes is no law)
 
 Witnesses and certificates are organizer-side existence proofs. Nothing here is participant-visible.
@@ -79,44 +82,63 @@ _COMMON_IMPORTS = (
 
 _WITNESS_SOURCE_BODY = '''
 def build_strategy(configuration):
-    mode = str(configuration.get("mode", "long"))
+    mode = str(configuration.get("mode", "tilt"))
     lookback = int(configuration.get("lookback_hours", 672))
     horizon = int(configuration.get("momentum_hours", 168))
     per_side = int(configuration.get("per_side", 8))
     stop_multiple = float(configuration.get("stop_multiple", 3.0))
     target = float(configuration.get("vol_target", 0.10))
-    ceiling = float(configuration.get("net_ceiling", 0.45))
 
     class Witness:
         def decide(self, ctx):
             if mode == "flat" or getattr(ctx.account, "halted", False):
                 return Book(())
             universe = [member.symbol for member in ctx.universe]
-            close = ctx.bars("close", hours=lookback, symbols=universe)
-            close = close.dropna(axis=1, how="all")
-            if len(close) <= horizon or close.shape[1] < 2 * per_side:
-                return Book(())
-            score = (close.iloc[-1] / close.iloc[-1 - horizon] - 1.0).dropna()
-            score = score[score != 0.0]
-            if len(score) < 2 * per_side:
-                return Book(())
-            ranked = score.sort_values()
-            if mode == "cross_sectional":
-                shorts = list(ranked.index[:per_side])
-                longs = list(ranked.index[-per_side:])
+            if mode == "carry":
+                fund = ctx.funding(days=max(1, horizon // 24), symbols=universe)
+                if fund.empty or "rate" not in fund:
+                    return Book(())
+                rate = fund.groupby("symbol")["rate"].mean().dropna()
+                if len(rate) < 2 * per_side:
+                    return Book(())
+                ranked = rate.sort_values(ascending=False)
+                shorts = sorted(ranked.index[:per_side])
+                longs = sorted(ranked.index[-per_side:])
                 unit = pd.Series(0.0, index=longs + shorts, dtype=float)
                 unit.loc[longs] = 0.5 / float(per_side)
                 unit.loc[shorts] = -0.5 / float(per_side)
-            else:  # "long": a capped directional rider, the trend-family baseline shape
-                longs = list(ranked.index[-per_side:])
-                unit = pd.Series(ceiling / float(len(longs)), index=longs, dtype=float)
+                close = ctx.bars("close", hours=lookback, symbols=universe)
+            else:
+                close = ctx.bars("close", hours=lookback, symbols=universe)
+                close = close.dropna(axis=1, how="all")
+                if len(close) <= horizon or close.shape[1] < 2 * per_side:
+                    return Book(())
+                score = (close.iloc[-1] / close.iloc[-1 - horizon] - 1.0).dropna()
+                score = score[score != 0.0]
+                if len(score) < 2 * per_side:
+                    return Book(())
+                ranked = score.sort_values()
+                if mode == "cross_sectional":
+                    shorts = list(ranked.index[:per_side])
+                    longs = list(ranked.index[-per_side:])
+                    unit = pd.Series(0.0, index=longs + shorts, dtype=float)
+                    unit.loc[longs] = 0.5 / float(per_side)
+                    unit.loc[shorts] = -0.5 / float(per_side)
+                else:  # "tilt": directional long-short near the SDK net-ratio cap. Long-only
+                    # books are not buildable: the kit SDK projects any book without an opposite
+                    # leg to zero, so this is the legal shape of a trend sleeve. The short leg is
+                    # half the book's NAME COUNT (not weight) so effective breadth clears 13.
+                    n_short = max(4, per_side // 2)
+                    longs = list(ranked.index[-per_side:])
+                    shorts = list(ranked.index[:n_short])
+                    unit = pd.Series(0.0, index=longs + shorts, dtype=float)
+                    unit.loc[longs] = 0.72 / float(per_side)
+                    unit.loc[shorts] = -0.28 / float(n_short)
 
             returns = np.log(close.where(close > 0.0) / close.where(close > 0.0).shift(1))
             pvol = dual_window_vol(returns, unit)
             dd_scale = drawdown_risk_scale(ctx.account, soft_dd=0.04, hard_dd=0.09, min_scale=0.20)
-            base = max(float(np.abs(unit).sum()), 1e-9)
-            gross = min(ceiling / base, (target * dd_scale) / max(pvol, 1e-6))
-            gross = max(0.0, min(gross, ceiling / base))
+            gross = max(0.0, min((target * dd_scale) / max(float(pvol), 1e-6), 0.90))
             weights = enforce_exposure_limits(unit * gross, ctx.limits)
             if weights.empty:
                 return Book(())
@@ -134,6 +156,8 @@ def build_strategy(configuration):
 
 WITNESS_SOURCE = _COMMON_IMPORTS + _WITNESS_SOURCE_BODY
 
+DEGENERACY_WITNESSES = ("flat_cash", "near_zero")
+
 WITNESS_SOURCES: dict[str, dict] = {
     # B8 degeneracy probes: NOTHINGNESS and near-nothingness. Both MUST fail the law.
     "flat_cash": dict(
@@ -144,14 +168,20 @@ WITNESS_SOURCES: dict[str, dict] = {
         family="neutral_relative_value",
         configuration={"mode": "cross_sectional", "vol_target": 1e-07, "per_side": 4},
     ),
-    # Legal witnesses: the two tier archetypes a team can actually build.
-    "momentum_rider_long": dict(
+    # Legal witnesses: the tier archetypes a team can actually build under the kit SDK.
+    "momentum_tilt": dict(
         family="trend",
-        configuration={"mode": "long", "vol_target": 0.12, "per_side": 8, "net_ceiling": 0.45},
+        configuration={"mode": "tilt", "vol_target": 0.12, "per_side": 10, "momentum_hours": 504},
+    ),
+    "carry_harvest": dict(
+        family="carry",
+        configuration={"mode": "carry", "vol_target": 0.08, "per_side": 6, "momentum_hours": 336},
     ),
     "template_nrv": dict(
         family="neutral_relative_value",
-        configuration={"mode": "cross_sectional", "vol_target": 0.06, "per_side": 8},
+        configuration={
+            "mode": "cross_sectional", "vol_target": 0.06, "per_side": 10, "momentum_hours": 336,
+        },
     ),
 }
 
@@ -365,6 +395,9 @@ def feasibility_report(
 
     dev = results.get("development") or {}
     passing = sorted(n for n, r in dev.items() if r["passed"])
+    # The ≥2 bar counts LEGAL witnesses only; a degeneracy sneaking through would corrupt the
+    # count, but nontrivial=False already blocks certification independently.
+    legal_passing = [n for n in passing if n not in DEGENERACY_WITNESSES]
     flat, zero = dev.get("flat_cash"), dev.get("near_zero")
     # B8: the law must REJECT nothingness and the near-zero degeneracy — the two trivial fixed
     # points an empty obligation set would let through.
@@ -401,7 +434,8 @@ def feasibility_report(
             for phase, per in results.items()
         },
         development_passing_books=passing,
-        feasible=bool(passing),
+        feasible=len(legal_passing) >= 2,
+        legal_passing_count=len(legal_passing),
         nontrivial=nontrivial,
     )
 
@@ -445,8 +479,13 @@ def verify_certificate(design: dict, cert_path) -> dict:
     if not cert.get("nontrivial"):
         problems.append("law_trivially_passable")
     dev = (cert.get("books") or {}).get("development") or {}
-    if not any(r.get("passed") for r in dev.values()):
-        problems.append("no_passing_reference_book_on_development")
+    legal_passing = [
+        n for n, r in dev.items() if r.get("passed") and n not in DEGENERACY_WITNESSES
+    ]
+    if len(legal_passing) < 2:
+        problems.append(
+            f"fewer_than_two_legal_witnesses_pass ({len(legal_passing)} of required 2)"
+        )
     if (dev.get("flat_cash") or {}).get("passed"):
         problems.append("flat_cash_passes_the_law")
     if (dev.get("near_zero") or {}).get("passed"):

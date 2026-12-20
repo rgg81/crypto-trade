@@ -78,7 +78,7 @@ def main() -> int:
     if not (report["feasible"] and report["nontrivial"]):
         print("VERDICT: LAW NOT CERTIFIED — fix criteria before release (I1).")
         return 1
-    print("VERDICT: LAW CERTIFIED — a kit-legal witness passes the exact engine grader on development.")
+    print("VERDICT: LAW CERTIFIED — ≥2 kit-legal witnesses pass the exact engine grader on development.")
     return 0
 
 

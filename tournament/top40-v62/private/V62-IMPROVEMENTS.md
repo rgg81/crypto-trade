@@ -164,3 +164,21 @@ windows untouchable; evidence classes honest; no capital without explicit author
   `leg_basis: clean_signal` (structurally clean + signal-certified + stress-passed) as the V62
   default; legacy `is_passed` retained; design validates the key; `holdout_field_v62`/deep-dive
   candidate rows carry the new flags; formed ensemble still must clear the sealed ladder.
+
+## A1 engine-replay findings (2026-12-20, pre-freeze)
+
+- **SDK projection fact (law-relevant):** `enforce_exposure_limits` does not SCALE a book that
+  violates `|net|/gross <= 0.48` — when the opposite side is empty it projects the WHOLE book to
+  zero (`target_l = min(ls, ss+0.45, ss*ratio_mult)` with `ss=0` => 0). Long-only directional books
+  are therefore not buildable in any edition that ships this SDK; the legal directional shape is a
+  hedged tilt (verified: 70/30-name split survives capped at ratio 0.480). This retro-explains why
+  every V61 book sat near beta 0 and failed the single-window catchup rally law: the SDK silently
+  flattens pure direction. V62 witnesses model the legal tilt shape instead.
+- **Certificate law fixed to match this brief:** code had `feasible = >=1 passing witness`; the
+  A1 bar above is **>=2 legal baselines on the real engine**. Code and `verify_certificate` now
+  enforce >=2 legal witnesses (degeneracy probes excluded from the count); stub test pins the
+  one-witness rejection.
+- **Replay rounds (organizer receipts, state/top40v62/):** run6 certified the old >=1 rule with
+  exactly one pass (carry @ Sh 1.71, dd 4.4%, both costs) and exposed the momentum witness as an
+  illegal long-only shape (50 decisions, 0 fills). run8 replays the corrected witness set under
+  the >=2 law. A `feasible=True` certificate is only valid from run8's code state forward.

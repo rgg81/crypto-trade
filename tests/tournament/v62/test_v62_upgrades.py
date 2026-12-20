@@ -695,8 +695,9 @@ def test_v62_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
 
     def fake_evaluate(source_path, configuration, root, sleeve_family, phase):
         seen.append((sleeve_family, phase, configuration.get("mode")))
-        # Only the long rider witnesses pass at BOTH costs; degeneracies fail the scorecard.
-        passed = configuration.get("mode") == "long"
+        # The two legal archetypes (tilt + carry) pass at BOTH costs; degeneracies fail the
+        # scorecard; the NRV shape misses the cost-2.0 sign block.
+        passed = configuration.get("mode") in ("tilt", "carry")
         return {"scenarios": {sc: _engine_scenario(passed, phase)
                               for sc in ("cost-1.0", "cost-2.0")}}
 
@@ -705,19 +706,32 @@ def test_v62_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
     assert report["engine_replay"] is True and report["feasible"] is True
     assert report["nontrivial"] is True  # flat_cash and near_zero failed
     dev = report["books"]["development"]
-    assert dev["momentum_rider_long"]["passed"] is True
+    assert dev["momentum_tilt"]["passed"] is True
     assert dev["flat_cash"]["passed"] is False and dev["near_zero"]["passed"] is False
-    assert report["development_passing_books"] == ["momentum_rider_long"]
-    assert ("trend", "development", "long") in seen  # family + phase plumbing reached the grader
-    assert dev["momentum_rider_long"]["source_review_passed"] is True
-    assert dev["momentum_rider_long"]["scorecard_status"] == "passed"
+    assert report["development_passing_books"] == ["carry_harvest", "momentum_tilt"]
+    assert ("trend", "development", "tilt") in seen  # family + phase plumbing reached the grader
+    assert dev["momentum_tilt"]["source_review_passed"] is True
+    assert dev["momentum_tilt"]["scorecard_status"] == "passed"
     assert dev["flat_cash"]["scorecard_failures"]  # grader's own failure tokens ride the cert
 
     path = tmp_path / "feasibility.json"
     path.write_text(json.dumps(report))
     ok = F.verify_certificate(design, path)
     assert ok["ok"] is True, ok
-    assert ok["passing_books"] == ["momentum_rider_long"]
+    assert ok["passing_books"] == ["carry_harvest", "momentum_tilt"]
+    # A1 ≥2 law: exactly one legal passing witness must NOT certify the ladder.
+    only_one = F.feasibility_report(
+        design, None, phases=("development",),
+        evaluate=lambda sp, cfg, root, fam, ph: {
+            "scenarios": {sc: _engine_scenario(cfg.get("mode") == "tilt", ph)
+                          for sc in ("cost-1.0", "cost-2.0")}})
+    assert only_one["feasible"] is False and only_one["nontrivial"] is True
+    one_path = tmp_path / "feasibility-one.json"
+    one_path.write_text(json.dumps(only_one))
+    one_check = F.verify_certificate(design, one_path)
+    assert one_check["ok"] is False and any(
+        p.startswith("fewer_than_two_legal_witnesses_pass") for p in one_check["problems"]
+    ), one_check
     # B8: any hand-edit of the verdict fields unbinds via the digest-free content checks below
     tampered = json.loads(path.read_text())
     tampered["engine_replay"] = False
@@ -728,11 +742,11 @@ def test_v62_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
     path.write_text(json.dumps(tampered))
     assert "near_zero_degeneracy_passes_the_law" in F.verify_certificate(design, path)["problems"]
     tampered["books"]["development"]["near_zero"]["passed"] = False
-    tampered["books"]["development"]["momentum_rider_long"]["source_review_passed"] = False
+    tampered["books"]["development"]["momentum_tilt"]["source_review_passed"] = False
     path.write_text(json.dumps(tampered))
-    assert "witness_failed_ast_review:momentum_rider_long" in \
+    assert "witness_failed_ast_review:momentum_tilt" in \
         F.verify_certificate(design, path)["problems"]
-    tampered["books"]["development"]["momentum_rider_long"]["source_review_passed"] = True
+    tampered["books"]["development"]["momentum_tilt"]["source_review_passed"] = True
     tampered["feasible"] = False
     path.write_text(json.dumps(tampered))
     assert "not_feasible" in F.verify_certificate(design, path)["problems"]
