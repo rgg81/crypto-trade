@@ -379,3 +379,130 @@ def test_v62_minimum_regime_windows_neutralizes_single_window_rally_law():
     assert s4["underpowered"] is False and s4["capture_required"] == 2 and s4["passed"] is False
     s5 = R.regime_summary([row(), row(), row(cap=False)], b)["rally"]
     assert s5["passed"] is True
+
+
+def _a5_market(closes, opens):
+    import math as _m
+    import numpy as np
+    from crypto_trade.tournament.v9.market import MarketData
+    n = len(closes)
+    high = np.maximum(opens, closes); low = np.minimum(opens, closes)
+    return MarketData(
+        hours=pd.date_range("2026-01-05", periods=n, freq="h", tz="UTC", unit="us"),
+        symbols=("AAA",),
+        open=np.array(opens, float)[:, None], high=high[:, None], low=low[:, None],
+        close=np.array(closes, float)[:, None],
+        traded=np.ones((n, 1), bool), quote_volume=np.full((n, 1), 1e12),
+        funding_hour=np.array([], int), funding_symbol=np.array([], int),
+        funding_rate=np.array([]), funding_mark=np.array([]),
+        exits=(), minutes=(), terminations={},
+    )
+
+
+def test_v62_account_phase_reset_unhalts_governor_at_boundary():
+    """V62-A5 (F4.3): a drawdown halt earned in one phase must not zero the next phase's book.
+
+    The desk keeps its holdings path; only the risk overlay (halt, pending exits, HWM anchor)
+    restarts at the boundary. Ruin stays terminal; no-reset replay reproduces the V61 behavior.
+    """
+    import dataclasses
+    import math
+    from crypto_trade.tournament.v9 import engine
+    from crypto_trade.tournament.v9.sdk import Book, Position
+
+    n = 96
+    closes = [100.0, 70.0] + [70.0] * 46 + [100.0] * 48
+    opens = [100.0, 100.0, 70.0] + [70.0] * 45 + [70.0] + [100.0] * 47
+    data = _a5_market(closes[:n], opens[:n])
+    base = dataclasses.replace(
+        engine.EngineConfig.from_policy(), execution_delay_hours=0, participation=math.inf
+    )
+    book1 = engine.WeekBook(data.hours[0], "valid", Book((Position("AAA", 1.0, 0.3),)))
+    book2 = engine.WeekBook(data.hours[48], "valid", Book((Position("AAA", 1.0, 0.3),)))
+    end = data.hours[-1] + pd.Timedelta(hours=1)
+
+    continuous = engine.simulate([book1, book2], data, start=data.hours[0], end=end,
+                                 cost_multiplier=1.0, config=base)
+    assert continuous.final_state.halted, "no-reset replay must reproduce V61 sticky halt"
+    late_fills = continuous.fills[continuous.fills.time >= data.hours[48]] if len(continuous.fills) else continuous.fills
+    assert late_fills.empty, "a halted account must not trade the new phase without the reset law"
+
+    boundary = data.hours[48].isoformat()
+    cfg = dataclasses.replace(base, account_reset_times=(boundary,))
+    reset = engine.simulate([book1, book2], data, start=data.hours[0], end=end,
+                            cost_multiplier=1.0, config=cfg)
+    ev = reset.events_frame() if hasattr(reset, "events_frame") else reset.events
+    kinds = list(ev["kind"]) if hasattr(ev, "columns") else [e[2] for e in ev]
+    assert kinds.count("account_phase_reset") == 1, "boundary applies exactly once"
+    assert not reset.final_state.halted, "phase-2 account must be alive"
+    late = reset.fills[reset.fills.time >= data.hours[48]]
+    assert not late.empty, "book2 must execute in the fresh phase"
+    # HWM re-anchored at the boundary mark (~70k cash), not the old 100k peak
+    assert reset.final_state.high_water < 100_000.0 * 1.2
+
+    # validation: naive and unsorted boundaries are refused; tuples normalize to ISO strings
+    import pytest
+    with pytest.raises(ValueError):
+        dataclasses.replace(base, account_reset_times=("2026-01-06T00:00:00",))
+    with pytest.raises(ValueError):
+        dataclasses.replace(base, account_reset_times=(boundary, "2026-01-05T01:00:00+00:00"))
+    ok = dataclasses.replace(base, account_reset_times=[data.hours[48]])  # list + Timestamp in
+    assert ok.account_reset_times == (boundary,)
+
+
+def test_v62_a6_fold_layers_are_transparent_minimax():
+    """V62-A6 (addendum F4.2): the hidden sealed/research fold split is deleted law. All folds are
+    the validation layer, the ranker scores the minimax, and any design still naming hidden layers
+    is refused at validation."""
+    import copy
+    import json as _json
+    from pathlib import Path
+
+    import pytest
+
+    from crypto_trade.tournament.v62 import design as D
+    from crypto_trade.tournament.v62 import fold_layers as FL
+
+    root = Path(__file__).resolve().parents[3]
+    design = _json.loads((root / "tournament/top40-v62/design.json").read_text())
+    D.validate_design(design, require_frozen=True)  # the live working design validates unfenced
+
+    ids = [f["id"] for f in design["evaluation"]["folds"]]
+    assert FL.layer_ids(design, "all") == ids
+    with pytest.raises(ValueError):
+        FL.layer_ids(design, "sealed")  # hidden layer names are deleted law
+
+    folds = {}
+    for i, fid in enumerate(ids):
+        folds[fid] = {
+            "net_sharpe": float(i) * 0.1,
+            "net_return": 0.01,
+            "period": {"start": "2022-07-11", "end": "2022-10-10"},
+            "maximum_hourly_drawdown": 0.03,
+            "gates": {"status": "passed"},
+        }
+    summary = FL.layer_summary({"scenarios": {"cost-1.0": {"folds": folds}}}, design,
+                               cost="cost-1.0", layer="all")
+    assert summary["n"] == len(ids)
+    assert summary["min_sharpe"] == 0.0 and summary["worst_fold"] == ids[0]
+    assert summary["spread"] == round(0.1 * (len(ids) - 1), 3)
+    assert summary["all_gates_passed"] is True
+
+    def poison_hidden_folds(d):
+        d["evaluation"]["folds"][0]["layer"] = "sealed"
+
+    def poison_threshold_ids(d):
+        d["evaluation"]["thresholds"]["sealed_fold_ids"] = ["fold-2"]
+
+    def poison_v1_layers(d):
+        d["generalization"]["fold_layers"] = {
+            "schema": "top40-v62-fold-layers-v1",
+            "sealed_fold_ids": ["fold-2"],
+            "rationale": "old law",
+        }
+
+    for poison in (poison_hidden_folds, poison_threshold_ids, poison_v1_layers):
+        bad = copy.deepcopy(design)
+        poison(bad)
+        with pytest.raises(ValueError):
+            D.validate_design(bad, require_frozen=True)

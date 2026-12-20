@@ -119,7 +119,6 @@ def fixture_design(data_identity, symbols=None):
         folds=[
             dict(
                 id="fold-1",
-                layer="research",
                 fit_start=window(1, 4)["start"],
                 fit_end=window(1, 4)["end"],
                 start=window(5, 6)["start"],
@@ -127,7 +126,6 @@ def fixture_design(data_identity, symbols=None):
             ),
             dict(
                 id="fold-2",
-                layer="research",
                 fit_start=window(1, 5)["start"],
                 fit_end=window(1, 5)["end"],
                 start=window(6, 7)["start"],

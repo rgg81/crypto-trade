@@ -313,6 +313,7 @@ def _outer_execution(service, entry, *, phase, field, request, configuration):
             classification=service.classification,
             phase=phase,
             policy=service.policy,
+            sleeve_family=service._sleeve_family(team),
         )
     except BaseException as error:
         operation_failed(paths["failure"], admission=paths["admission"], error=error)

@@ -116,37 +116,13 @@ def structural_admission(release_path: Path, team: str, source: Path, configurat
     )
 
 
-def fence_research_only(summary: dict, research_ids: set[str]) -> dict:
-    """P1: strip sealed-fold numbers out of the team-facing summary payload.
-
-    Rows, counts and failure quotes referencing a sealed fold are removed from every cost view;
-    gate NAMES stay (the team must know which checks exist) but never their sealed numbers."""
-    kept = json.loads(json.dumps(summary))
-
-    def _fold_rows(node):
-        rows = (node.get("folds") or {}).get("rows") or []
-        visible = [r for r in rows if r.get("fold") in research_ids]
-        if rows and len(visible) != len(rows):
-            node["folds"]["rows"] = visible
-            node["folds"]["count"] = len(visible)
-            node["folds"]["positive"] = sum(1 for r in visible if (r.get("net_return") or 0) > 0)
-            node["folds"]["fraction"] = (
-                node["folds"]["positive"] / len(visible) if visible else None
-            )
-            node["folds"]["sealed_layer_fenced"] = True
-
-    _fold_rows(kept)
-    for view in (kept.get("views") or {}).values():
-        _fold_rows(view)
-    sealed_failures = [f for f in kept.get("failures") or [] if "fold-" in str(f)]
-    kept["failures"] = [f for f in kept.get("failures") or [] if f not in sealed_failures]
-    return kept
+# (V62-A6) fence_research_only is DELETED with the hidden sealed layer: team-facing summaries now
+# report the complete, predeclared fold set; robustness selection is the transparent minimax.
 
 
 def compute_walk_forward(release_path: Path, report_dir: Path, report: dict) -> dict | None:
     """Compute fail-closed V62 walk-forward regime feedback strictly through development.end."""
     from crypto_trade.tournament.v62 import walkforward
-    from crypto_trade.tournament.v62 import fold_layers
     from crypto_trade.tournament.v62.regime_evaluation import (
         basket_daily_equity,
         classify_from_design,
@@ -198,23 +174,11 @@ def compute_walk_forward(release_path: Path, report_dir: Path, report: dict) -> 
     for w in feedback.get("windows") or []:
         if pd.Timestamp(w["end"]) > visible_end:
             raise AssertionError("walk-forward feedback leaked a window past development.end")
-    # P1 fold fencing: a window overlapping a sealed qualification fold would leak the very
-    # numbers the team must never see, so those windows are withheld from feedback.
-    sealed = set(fold_layers.layer_ids(design, "sealed"))
-    if sealed:
-        sealed_spans = [
-            (pd.Timestamp(f["start"]), pd.Timestamp(f["end"]))
-            for f in design["evaluation"]["folds"] if f["id"] in sealed
-        ]
-        before = list(feedback.get("windows") or [])
-        kept = [
-            w for w in before
-            if not any(pd.Timestamp(w["start"]) < se and pd.Timestamp(w["end"]) > ss
-                       for ss, se in sealed_spans)
-        ]
-        feedback["windows"] = kept
-        feedback["fenced_windows"] = len(before) - len(kept)
-        feedback["sealed_folds_fenced"] = sorted(sealed)
+    # V62-A6 transparent fold law: there is NO hidden fold layer any more. The former sealed-layer
+    # fence was label-level theatre over bars every strategy already sees inside the mounted
+    # training tape (addendum F4.2); the honest law discloses every window and scores the minimax
+    # across all of them (see fold_layers v2). Nothing is withheld from this point.
+    feedback["fold_law"] = "transparent_minimax_all_folds"
     return json.loads(json.dumps(feedback, allow_nan=False, default=str))
 
 
@@ -585,8 +549,8 @@ def render(payload):
     folds2_map = {r["fold"]: r for r in folds2}
     if folds:
         lines.append(
-            "## Training folds — RESEARCH layer only (qualification folds are sealed; the all-fold "
-            ">= 5/8 positive gate still runs organizer-side)"
+            "## Training folds — complete transparent set (V62-A6: every leg shown; the deep-dive "
+            "ranker scores the MINIMAX across all folds, and the >= 5/8 positive gate binds)"
         )
         lines.append("")
         lines.append("fold     1x_ret    1x_Sh   2x_ret    2x_Sh")
@@ -868,17 +832,9 @@ def main(argv):
                 shutil.rmtree(out)
             work.rename(out)
 
-    summary = summarise(dict(report, root=str(out)))
-    from crypto_trade.tournament.v62 import fold_layers as _fl
-    from crypto_trade.tournament.v62.release import load_release as _load_release
-
-    _design = _load_release(release_path).design
-    _research = set(_fl.layer_ids(_design, "research"))
-    _sealed = set(_fl.layer_ids(_design, "sealed"))
-    if _sealed:
-        summary = fence_research_only(summary, _research)
+    summary = summarise(dict(report, root=str(out)))  # V62-A6: full transparent fold set, unfenced
     walk_forward = compute_walk_forward(release_path, out, report)
-    diagnostics = compute_diagnostics(out, report, research_ids=_research or None)
+    diagnostics = compute_diagnostics(out, report, research_ids=None)
     synthetic_crises = compute_synthetic_crises(
         release_path,
         found["lane"],

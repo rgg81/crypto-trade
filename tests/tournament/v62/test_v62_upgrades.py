@@ -585,9 +585,10 @@ def test_v62_feedback_renders_gate_verdicts_not_parallel_model():
     assert fb["budget"]["rally_vol_capture_fraction"] == 0.25
 
 
-# 5. I1 feasibility-before-freeze: the reference family runs through the EXACT graders on a
-#    deterministic synthetic tape; a legal book must pass, flat cash must not, the certificate
-#    must be design-bound, and the envelope must carry the law constants.
+# 5. V62-A1 (I1): feasibility-before-freeze is certified by ENGINE REPLAY. Witnesses are
+#    kit-legal strategy sources run through the exact field graders under real costs and funding;
+#    the V61 toy path (declared_net_ratio=None bypass, feasibility_carry_daily subsidy) is deleted
+#    law and design validation refuses it back.
 def _feas_design():
     import copy
 
@@ -608,79 +609,120 @@ def _feas_basket():
     return basket
 
 
-def test_v62_feasibility_causal_witness_passes_degeneracies_fail_exact_graders():
-    from crypto_trade.tournament.v62 import feasibility as F
-
+def test_v62_feasibility_regime_windows_are_classifier_honest():
     design = _feas_design()
     basket = _feas_basket()
     bsk = basket.loc[(basket.index >= design["calendar"]["development"]["start"])
                      & (basket.index < design["calendar"]["development"]["end"])]
     windows = regime_evaluation.classify_from_design(bsk / bsk.iloc[0], design)
     assert [w.regime for w in windows] == ["chop", "rally", "crash", "chop"]
-    books = F.reference_books(design)
-    # B7: the certified witness must be causally implementable — completed-block labels, t-1 vol
-    # sizing, and a causal self-drawdown throttle. The look-ahead hybrid now FAILS this tape.
-    wit = F.evaluate_book(design, None, books["throttled_hybrid"],
-                          phase="development", basket=basket)
-    assert wit["passed"], {k: v for k, v in wit["obligations"].items() if not v}
-    # B2/B8: nothingness and the near-zero degeneracy are both illegal
-    for name in ("flat_cash", "near_zero"):
-        bad = F.evaluate_book(design, None, books[name], phase="development", basket=basket)
-        assert not bad["passed"], name
-        assert bad["obligations"]["scorecard"] is False  # rally participation is non-optional
 
 
-def test_v62_feasibility_certificate_is_design_bound(tmp_path):
+def test_v62_feasibility_carry_subsidy_is_deleted_law():
+    design = _feas_design()
+    assert "feasibility_carry_daily" not in design["regimes"]
+    poisoned = _feas_design()
+    poisoned["regimes"]["feasibility_carry_daily"] = 0.0005
+    with pytest.raises(ValueError, match="feasibility_carry_daily is removed"):
+        D.validate_design(poisoned, require_frozen=True)
+
+
+def test_v62_witness_sources_pass_participant_ast_review():
+    from crypto_trade.tournament.v62 import feasibility as F
+
+    class _Store:
+        symbols = ("AAAUSDT", "BBBUSDT")
+
+    for name, wit in F.WITNESS_SOURCES.items():
+        findings = F._review_witness(_Store(), F.WITNESS_SOURCE, dict(wit["configuration"]))
+        assert not findings, (name, findings)
+
+
+def _engine_scenario(passed, phase="development"):
+    gates = {
+        "status": "passed" if passed else "failed",
+        "checks": {"account_survived": True, "net_exposure": True, "net_to_gross_ratio": True,
+                   "regime_scorecard": passed, "block_sign_reliability": passed},
+        "failures": [] if passed else ["scorecard:rally:capture_windows@2024-09-01"],
+        "scorecard_detail": {
+            "windows": [dict(regime="rally", start="2024-10-14",
+                             vol_scaled_capture=0.40 if passed else 0.02)],
+            "regimes": {"rally": {"capture_met": passed}},
+        },
+        "sign_detail": {"status": "passed" if passed else "failed",
+                        "positive_fraction": 0.80 if passed else 0.20},
+    }
+    block = {
+        "gates": gates,
+        "net_return": 0.20 if passed else 0.005,
+        "net_sharpe": 1.60 if passed else 0.10,
+        "maximum_hourly_drawdown": 0.06,
+        "worst_day_return": -0.02,
+        "maximum_absolute_net_exposure": 0.40,
+        "market_beta": 0.30,
+    }
+    return dict(
+        folds={"fold-1": {"gates": {"status": "passed"}},
+               "fold-2": {"gates": {"status": "passed" if passed else "failed"}}},
+        phases={phase: block},
+        account_halted=False, account_ruined=False, operational_halt=False,
+    )
+
+
+def test_v62_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
     from crypto_trade.tournament.v62 import feasibility as F
 
     design = _feas_design()
-    import dataclasses
+    seen = []
 
-    cert = {
-        "schema": "v62.feasibility.1",
-        "design_digest": F.design_digest(design),
-        "generation": design["data"]["identity"],
-        "evidence_class": "organizer_side_feasibility",
-        "participant_visible": False,
-        "criterion_phase": "development",
-        "risk_budget": dataclasses.asdict(regime_evaluation.risk_budget_from_design(design)),
-        "feasible": True,
-        "nontrivial": True,
-        "generated_utc": "2026-12-19T00:00:00+00:00",
-        "books": {"development": {"throttled_hybrid": {"passed": True},
-                                  "flat_cash": {"passed": False},
-                                  "near_zero": {"passed": False}}},
-    }
+    def fake_evaluate(source_path, configuration, root, sleeve_family, phase):
+        seen.append((sleeve_family, phase, configuration.get("mode")))
+        # Only the long rider witnesses pass at BOTH costs; degeneracies fail the scorecard.
+        passed = configuration.get("mode") == "long"
+        return {"scenarios": {sc: _engine_scenario(passed, phase)
+                              for sc in ("cost-1.0", "cost-2.0")}}
+
+    report = F.feasibility_report(design, None, phases=("development",), evaluate=fake_evaluate)
+    assert report["schema"] == "v62.feasibility.engine-1"
+    assert report["engine_replay"] is True and report["feasible"] is True
+    assert report["nontrivial"] is True  # flat_cash and near_zero failed
+    dev = report["books"]["development"]
+    assert dev["momentum_rider_long"]["passed"] is True
+    assert dev["flat_cash"]["passed"] is False and dev["near_zero"]["passed"] is False
+    assert report["development_passing_books"] == ["momentum_rider_long"]
+    assert ("trend", "development", "long") in seen  # family + phase plumbing reached the grader
+    assert dev["momentum_rider_long"]["source_review_passed"] is True
+    assert dev["momentum_rider_long"]["scorecard_status"] == "passed"
+    assert dev["flat_cash"]["scorecard_failures"]  # grader's own failure tokens ride the cert
+
     path = tmp_path / "feasibility.json"
-    path.write_text(json.dumps(cert))
-    assert F.verify_certificate(design, path)["ok"] is True
-    # B8: a hand-written attestation without the organizer bindings is refused
-    unbound = {k: v for k, v in cert.items() if k not in
-               ("participant_visible", "evidence_class", "criterion_phase", "generation", "risk_budget")}
-    unbound["design_digest"] = F.design_digest(design)
-    path.write_text(json.dumps(unbound))
-    bad_b8 = F.verify_certificate(design, path)
-    assert bad_b8["ok"] is False
-    assert "certificate_not_organizer_side" in bad_b8["problems"]
-    # B8: a law the near-zero degeneracy passes is no law
-    cert["books"]["development"]["near_zero"]["passed"] = True
-    path.write_text(json.dumps(cert))
+    path.write_text(json.dumps(report))
+    ok = F.verify_certificate(design, path)
+    assert ok["ok"] is True, ok
+    assert ok["passing_books"] == ["momentum_rider_long"]
+    # B8: any hand-edit of the verdict fields unbinds via the digest-free content checks below
+    tampered = json.loads(path.read_text())
+    tampered["engine_replay"] = False
+    path.write_text(json.dumps(tampered))
+    assert "certificate_is_not_engine_replay" in F.verify_certificate(design, path)["problems"]
+    tampered["engine_replay"] = True
+    tampered["books"]["development"]["near_zero"]["passed"] = True
+    path.write_text(json.dumps(tampered))
     assert "near_zero_degeneracy_passes_the_law" in F.verify_certificate(design, path)["problems"]
-    cert["books"]["development"]["near_zero"]["passed"] = False
-    path.write_text(json.dumps(cert))
+    tampered["books"]["development"]["near_zero"]["passed"] = False
+    tampered["books"]["development"]["momentum_rider_long"]["source_review_passed"] = False
+    path.write_text(json.dumps(tampered))
+    assert "witness_failed_ast_review:momentum_rider_long" in \
+        F.verify_certificate(design, path)["problems"]
+    tampered["books"]["development"]["momentum_rider_long"]["source_review_passed"] = True
+    tampered["feasible"] = False
+    path.write_text(json.dumps(tampered))
+    assert "not_feasible" in F.verify_certificate(design, path)["problems"]
     # stale design (any budget tweak) unbinds the certificate
     stale = json.loads(json.dumps(design))
     stale["regimes"]["risk_budget"]["net_ceiling"] = 0.44
-    bad = F.verify_certificate(stale, path)
-    assert bad["ok"] is False
-    assert "digest_not_bound_to_this_design" in bad["problems"]
-    # a law flat cash passes is no law
-    cert2 = json.loads(json.dumps(cert))
-    cert2["books"]["development"]["flat_cash"]["passed"] = True
-    path.write_text(json.dumps(cert2))
-    bad2 = F.verify_certificate(design, path)
-    assert bad2["ok"] is False
-    assert "flat_cash_passes_the_law" in bad2["problems"]
+    path.write_text(json.dumps(report))
+    assert "digest_not_bound_to_this_design" in F.verify_certificate(stale, path)["problems"]
     # missing certificate blocks the freeze
     assert F.verify_certificate(design, tmp_path / "nope.json")["ok"] is False
 
@@ -833,22 +875,10 @@ def _scorecard_gate_stub(card):
     )
 
 
-# 11. B7: feasibility regime knowledge is CAUSAL — the label at day t comes only from blocks
-#     completed at or before t, and rewriting a future block cannot change today's decision.
-def test_v62_completed_labels_are_causal():
-    from crypto_trade.tournament.v62 import feasibility as F
-
-    idx = pd.date_range("2024-01-01", periods=300, freq="D")
-    w1 = regimes.RegimeWindow(idx[0], idx[91], "rally", 0.5, 0.0)
-    w2 = regimes.RegimeWindow(idx[91], idx[182], "crash", -0.4, 0.4)
-    labels = F._completed_labels(idx, [w1, w2])
-    assert (labels.loc[: idx[90]] == "chop").all()      # inside w1: not yet knowable
-    assert (labels.loc[idx[91] : idx[181]] == "rally").all()  # w1 completed
-    assert (labels.loc[idx[182] :] == "crash").all()    # w2 completed
-    # a re-labelled FUTURE block changes nothing before its end
-    w2b = regimes.RegimeWindow(idx[91], idx[182], "chop", 0.0, 0.0)
-    labels_b = F._completed_labels(idx, [w1, w2b])
-    assert (labels_b.loc[: idx[181]] == labels.loc[: idx[181]]).all()
+# (V62-A1) The old B7 test of the toy ``_completed_labels`` helper is deleted WITH the toy: in the
+# engine-replay law, causality is structural — the coupled engine feeds every decision only
+# bars available at t-1 from the causal store, so no feasibility-side label helper exists to test.
+# Causal-labelling of the tape itself remains covered by regime_evaluation's window/classifier tests.
 
 
 

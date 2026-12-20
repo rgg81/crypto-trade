@@ -66,6 +66,16 @@ windows untouchable; evidence classes honest; no capital without explicit author
 6. `V62-A6` — **Physical fold isolation** (F4.2): organizer validation folds unmounted from the
    training mount (or replaced by transparent minimax CV over mounted quarters — decision recorded
    at design).
+   **DECISION (implemented): transparent minimax CV.** Physical unmount is impossible without
+   breaking causal continuity (672h lookbacks, drawdown paths) and would silently alter strategy
+   behaviour = a new data-law surface. The sealed/research split is DELETED law: design folds
+   carry no `layer` stamps, `thresholds.*_fold_ids` hidden lists are refused at validation,
+   fold_layers schema v2 requires `policy: transparent_minimax`; after-round feedback fences
+   nothing (window fence + `fence_research_only` removed from `tools/simple/after_round_v62.py`);
+   the deep-dive ranker scores min(mean Sharpe across all folds) at both costs + spread + worst
+   fold (`tools/simple/deep_dive_v62.py`, `fold_layers.py` LAYERS=("all",)). P1/P5 in
+   PARTICIPANT-RULES rewritten to the transparent law. Proof test:
+   `test_v62_a6_fold_layers_are_transparent_minimax` (hidden-layer poisonings refused).
 
 **B. Cure the sign-flip epidemic (zero-leakage)**
 7. `V62-B1` — Cut DoF: `max_tunable_params` 8→5; tickets 36→12 (per team) tracked; Deflated-Sharpe

@@ -230,6 +230,12 @@ class OrganizerService:
                 + "; ".join(check["failures"])
             )
 
+    def _sleeve_family(self, team):
+        """V62-A2: the frozen two-tier mandate lookup for a team (roster round-robin)."""
+        from . import templates
+        teams = [a["team"] for a in self.design["roster"]["assignments"]]
+        return templates.assign_families(teams).get(team)
+
     def _identity(self, team, bundle):
         return digest(
             dict(
@@ -331,6 +337,7 @@ class OrganizerService:
                     phase="development",
                     policy=self.policy,
                     stress_runner=self.stress_runner,
+                    sleeve_family=self._sleeve_family(team),
                 )
             check(force=True)
             if report["binding"] != self._binding(bundle):
@@ -450,6 +457,7 @@ class OrganizerService:
                 phase="training",
                 policy=self.policy,
                 run_stresses=False,
+                sleeve_family=self._sleeve_family(team),
             )
         check(force=True)
 

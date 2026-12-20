@@ -4,11 +4,18 @@ Every submission in Top 40 V62 is judged at **both `1x` and `2x` trading costs**
 
 ## 1. Structural Admission Gates (Checked Every Round)
 1. **Assigned Strategy Family**: `configuration.json` MUST declare `"family"` matching your team's assigned family from:
-   - `trend`
-   - `neutral_relative_value`
-   - `carry`
-   - `regime_gated_mean_reversion`
-   - `convex_vol_breakout`
+   - `trend` — DIRECTIONAL sleeve
+   - `neutral_relative_value` — MARKET-NEUTRAL sleeve
+   - `carry` — MARKET-NEUTRAL sleeve
+   - `regime_gated_mean_reversion` — MARKET-NEUTRAL sleeve
+   - `convex_vol_breakout` — DIRECTIONAL sleeve
+
+   **V62-A2 two-tier mandates**: the rally participation law binds DIRECTIONAL sleeves only. A
+   MARKET-NEUTRAL sleeve is exempt from rally participation (tape scorecard AND the P6 synthetic
+   floor) — a book mandated flat cannot be faulted for not riding a directional rally. Everything
+   else binds both tiers: the per-window rally max-loss ban, crash/chop duties, materiality, the
+   block-sign test, and the P2 mechanism registry. All-weather claims are NOT made per neutral
+   sleeve: the all-weather certification belongs to the Stage-2 ensemble built from tiered specialists.
 2. **Tunable Parameter Budget**: At most **`8`** numeric/boolean tunable parameters recursively across `configuration.json` (strings like `"family"` do not count).
 3. **AST Source Review**: Only allowlisted scientific imports (`t62sdk`, `numpy`, `pandas`, `scipy`, `sklearn`, `statsmodels`, `lightgbm`, stdlib math/containers). No `open`/`eval`/`exec`/`compile`, no hardcoded date strings (`YYYY-MM-DD`), no hardcoded ticker strings (`*USDT`), and no epoch integer literals.
 
@@ -23,7 +30,7 @@ Every submission in Top 40 V62 is judged at **both `1x` and `2x` trading costs**
   - **Layer 1 (position stop losses)**: every position stop MUST lie inside `ctx.limits` (**`[0.03, 0.18]`**, i.e., `3%` to `18%`). Use `stop_from_vol(daily_vol, multiple, limits=ctx.limits)` rather than flat maximum stops.
   - **Layer 2 (portfolio drawdown throttle)**: use `drawdown_risk_scale(ctx.account, soft_dd=0.04, hard_dd=0.09, min_scale=0.20)` and `dual_window_vol(returns, weights)` from `t62sdk` so exposure contracts smoothly before drawdowns ever threaten the caps.
 - **Drawdown & Tail Caps**:
-  - Full-path max hourly drawdown `<= 12.0%` (hard account halt governor at `15.0%`)
+  - Full-path max hourly drawdown `<= 12.0%` (hard account halt governor at `15.0%`). The governor is **per measured phase**: at each phase boundary (development/holdout/catchup start) the account risk overlay restarts — the halt flag clears, the high-water re-anchors to the boundary equity, and the desk carries its book into the new phase. A halt earned inside one phase cannot zero a later phase; it does fail the phase where it happened.
   - Crash-regime max drawdown `<= 10.0%`
   - Worst single-day loss `<= 4.0%` (`-0.04`)
   - Underwater duration `<= 13,140` hours; active hour fraction `>= 10%`; turnover `<= 104x/yr`; fill costs `<= 5%/yr`; invalid decision share `<= 1%`.
@@ -50,9 +57,12 @@ The following law set is frozen BEFORE the field and is not tuned to rescue any 
 Development in prior editions showed that crisis-survival alone does not generalize; the laws
 below state what V62 requires, evaluated only against YOUR OWN lane's published curves.
 
-- **P1 Nested sealed folds**: research feedback only ever runs on designated research fold layers.
-  Sealed qualification folds are invisible until the layer opens; after-round feedback never exposes
-  sealed-fold statistics, so rehearsal cannot become exam memorization.
+- **P1 Transparent fold validation**: there are no hidden folds. All eight predeclared training
+  folds ARE the validation layer; after-round feedback shows every fold leg (walk-forward,
+  per-fold rows, gate failures). The deep-dive ranker scores the MINIMAX across all folds — the
+  worst fold's mean Sharpe across the 1x/2x cost scenarios binds, plus the spread. Robustness on
+  the worst visible quarter is what gets ranked: there is no secret exam to memorize — the exam is
+  the whole visible calendar and you must survive its worst quarter.
 - **P2 Mechanism registry**: every family maps to a declared economic mechanism with falsifiable
   attribution predictions (funding share, dispersion tercile, persistent-move share, rally share).
   At evaluation the organizer splits your realized P&L by funding sign, dispersion, liquidity and
@@ -64,14 +74,15 @@ below state what V62 requires, evaluated only against YOUR OWN lane's published 
 - **P4 Capacity curves (rank-only)**: your sealed-window book is re-run at participation-cap halvings
   (`1.0/0.5/0.25` of the 10%-of-3h-volume cap). Books that lose their edge when depth halves rank
   below books that keep it. Self-check: `python /work/kit/stress_lab.py /work/lane --full --capacity`.
-- **P5 Materiality floor**: certification now requires annualized net return `>= 3%` on the sealed
-  layer, in addition to the powered signal test. A statistically-significant flat book is not a strategy: safety without materiality is not alpha.
+- **P5 Materiality floor**: certification now requires annualized net return `>= 3%` on the
+  transparent all-fold validation layer, in addition to the powered signal test. A statistically-significant flat book is not a strategy: safety without materiality is not alpha.
 - **P6 Rally participation floor**: on the 4-tape synthetic rally suite (`synth_broad_momentum_rally`,
   `synth_v_reversal_rebound`, `synth_alt_season_rotation`, `synth_liquidity_refill_bull`) across a
   severity ladder, every rung whose basket gross upside is `>= +30%` must be captured at `>= 15%`
   NET of 2x costs. Self-check:
   `python /work/kit/stress_lab.py /work/lane --rally-curve synth_broad_momentum_rally --rally-curve synth_v_reversal_rebound --rally-curve synth_alt_season_rotation --rally-curve synth_liquidity_refill_bull --ladder 0.33 --ladder 1.0 --ladder 2.0 --json rally.json`.
   Defense-only books will pass the old crisis gates and fail this one.
+- **P6 tier note (V62-A2)**: market-neutral-tier families (see §1) are automatically exempt from the P6 rally floor and report `waived_neutral_tier`. This costs nothing — materiality (P5) still binds; a neutral book must earn, it just must not go long. The separate declaration clause below is for a DIRECTIONAL-family book that voluntarily chooses defense, and it remains promotion-ineligible.
 - **P6 sleeve clause**: you may declare `"capital_preservation_sleeve": true` in `configuration.json` (it counts toward your 8-parameter budget).
   The book is then exempt from the rally floor and materiality bar — but structurally INELIGIBLE for
   all-weather certification and paper promotion. Declaring low and behaving high (or the reverse)

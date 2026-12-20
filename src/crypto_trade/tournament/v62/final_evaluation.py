@@ -57,7 +57,8 @@ def _rally_check(rally_curves: dict | None, spec: dict) -> dict:
 
 
 def _materiality_check(book_daily: pd.Series, spec: dict) -> dict:
-    """P5 gate: the sealed-layer equity must earn a materially positive net return, not just be safe."""
+    """P5 gate: the transparent all-fold validation layer must earn a materially positive net return,
+    not just be safe (V62-A6: the "sealed layer" concept is deleted law)."""
     eq = book_daily.dropna()
     if len(eq) < 30:
         return dict(name="materiality", status="insufficient", reason="<30 daily marks")
@@ -70,7 +71,7 @@ def _materiality_check(book_daily: pd.Series, spec: dict) -> dict:
         status="passed" if ann >= bar else "failed",
         annualized_net=round(ann, 4),
         bar=bar,
-        layer=spec.get("layer", "sealed"),
+        layer=spec.get("layer", "all"),
     )
 
 
@@ -150,6 +151,10 @@ def evaluate_book(
     )
 
     gates: dict[str, dict] = {}
+    # V62-A2: family-tier exemption from the SYNTHETIC rally floor for market-neutral sleeves.
+    # Materiality (P5) still binds a tiered book: neutral must be material, just not directional.
+    from .regime_evaluation import rally_participation_exempt
+    tier_rally_exempt = rally_participation_exempt(design, family)
     if sleeve:
         gates["rally_participation"] = dict(name="rally_participation", status="waived_sleeve")
         gates["materiality"] = dict(name="materiality", status="waived_sleeve")
@@ -157,7 +162,12 @@ def evaluate_book(
         rp = gen.get("rally_participation")
         mt = gen.get("materiality")
         gates["rally_participation"] = (
-            _rally_check(rally_curves, rp) if rp else dict(name="rally_participation", status="not_configured")
+            dict(name="rally_participation", status="waived_neutral_tier")
+            if tier_rally_exempt
+            else (
+                _rally_check(rally_curves, rp) if rp
+                else dict(name="rally_participation", status="not_configured")
+            )
         )
         gates["materiality"] = (
             _materiality_check(book_daily, mt) if mt else dict(name="materiality", status="not_configured")

@@ -383,24 +383,24 @@ def evaluate_candidate(
         stress_summary = {sid: blk.get("status") for sid, blk in stresses_block.items()}
         stresses_passed = bool(stress_summary) and all(v == "passed" for v in stress_summary.values())
 
-    # P1 nested selection: the authoritative rank is computed ONLY on the sealed
-    # qualification layer (teams never saw those folds in feedback); the legacy research-ish
-    # isScore is kept beside it purely so we can publish the rank-vs-rank correlation.
-    _sealed1 = fold_layers.layer_summary(report, design, cost="cost-1.0", layer="sealed")
-    _sealed2 = fold_layers.layer_summary(report, design, cost="cost-2.0", layer="sealed")
-    _research1 = fold_layers.layer_summary(report, design, cost="cost-1.0", layer="research")
-    _means = [v.get("mean_sharpe") for v in (_sealed1, _sealed2) if v.get("mean_sharpe") is not None]
-    _sealed_score = min(_means) if _means else None
+    # V62-A6 transparent selection: the authoritative rank is the MINIMAX across ALL predeclared
+    # folds at both costs (worst-cost mean Sharpe binds); the legacy isScore is kept beside it so
+    # we can still publish the rank-vs-rank correlation. No fold layer is hidden from anyone.
+    _val1 = fold_layers.layer_summary(report, design, cost="cost-1.0", layer="all")
+    _val2 = fold_layers.layer_summary(report, design, cost="cost-2.0", layer="all")
+    _means = [v.get("mean_sharpe") for v in (_val1, _val2) if v.get("mean_sharpe") is not None]
+    _minimax_score = min(_means) if _means else None
     return dict(
         team=team,
         round=number,
         family=assigned_family,
         book_gates_passed=gates_passed,
         is_rank_score=is_robustness_score(report, v62_meta, book_daily),
-        sealed_score=_sealed_score,
-        sealed_summary=dict(_sealed1, cost_2x_mean=_sealed2.get("mean_sharpe")),
-        research_summary=_research1,
-        materiality=fold_layers.materiality_check(_sealed1, design),
+        minimax_score=_minimax_score,
+        validation_summary=dict(_val1, cost_2x_mean=_val2.get("mean_sharpe"),
+                                worst_fold_cost_2x=_val2.get("worst_fold"),
+                                spread_cost_2x=_val2.get("spread")),
+        materiality=fold_layers.materiality_check(_val1, design),
         stresses_passed=stresses_passed,
         stress_summary=stress_summary,
         control_sizing=(
@@ -492,14 +492,14 @@ def select_candidates(release: Path, *, include_failed: bool = False) -> list[tu
         meta_p = path.parent / "v62_meta.json"
         meta = json.loads(meta_p.read_text()) if meta_p.is_file() else None
         score = is_robustness_score(rep, meta)
-        _s1 = fold_layers.layer_summary(rep, _design_full, cost="cost-1.0", layer="sealed")
-        _s2 = fold_layers.layer_summary(rep, _design_full, cost="cost-2.0", layer="sealed")
+        _s1 = fold_layers.layer_summary(rep, _design_full, cost="cost-1.0", layer="all")
+        _s2 = fold_layers.layer_summary(rep, _design_full, cost="cost-2.0", layer="all")
         _m = [v.get("mean_sharpe") for v in (_s1, _s2) if v.get("mean_sharpe") is not None]
-        sealed_score = min(_m) if _m else score
+        minimax_score = min(_m) if _m else score
         rank = (
             1 if passed else 0,
             1 if struct_ok else 0,
-            sealed_score if sealed_score is not None else score,
+            minimax_score if minimax_score is not None else score,
         )
         if team not in chosen or rank > chosen[team][0]:
             chosen[team] = (rank, int(number))
@@ -562,32 +562,33 @@ def main(argv):
             flush=True,
         )
 
-    # P1 publication duty: sealed-layer ranking is authoritative; report rank-vs-legacy-score
+    # V62-A6 publication duty: all-fold minimax ranking is authoritative; report rank-vs-legacy-score
     # and (at reveal) rank-vs-window correlation so the decorative-ranker claim stays falsifiable.
-    ok = [r for r in results if r.get("sealed_score") is not None and not r.get("error")]
+    ok = [r for r in results if r.get("minimax_score") is not None and not r.get("error")]
     if ok:
-        ok_sorted = sorted(ok, key=lambda r: r["sealed_score"], reverse=True)
-        print("\n=== P1 SEALED-QUALIFICATION-LAYER RANKING (authoritative) ===", flush=True)
+        ok_sorted = sorted(ok, key=lambda r: r["minimax_score"], reverse=True)
+        print("\n=== V62-A6 ALL-FOLD MINIMAX RANKING (authoritative, transparent) ===", flush=True)
         for i, r in enumerate(ok_sorted, 1):
             mat = r.get("materiality") or {}
             print(
-                f"  {i:2}. {r['team']} r{r['round']} [{r.get('family')}] sealed={r['sealed_score']:+.2f} "
+                f"  {i:2}. {r['team']} r{r['round']} [{r.get('family')}] minimax={r['minimax_score']:+.2f} "
+                f"worst_fold={r['validation_summary'].get('worst_fold')} "
                 f"legacy_isScore={r['is_rank_score']:+.2f} materiality={mat.get('status')} "
-                f"sealed_gates={'PASS' if r['sealed_summary'].get('all_gates_passed') else 'FAIL'}",
+                f"all_fold_gates={'PASS' if r['validation_summary'].get('all_gates_passed') else 'FAIL'}",
                 flush=True,
             )
         rho = fold_layers.rank_correlation(
-            [r["sealed_score"] for r in ok_sorted], [r["is_rank_score"] for r in ok_sorted]
+            [r["minimax_score"] for r in ok_sorted], [r["is_rank_score"] for r in ok_sorted]
         )
-        print(f"sealed-vs-legacy rank correlation (Spearman): {rho}", flush=True)
+        print(f"minimax-vs-legacy rank correlation (Spearman): {rho}", flush=True)
         (release / "deep-dive").mkdir(parents=True, exist_ok=True)
-        (release / "deep-dive" / "sealed_ranking.json").write_text(
+        (release / "deep-dive" / "validation_ranking.json").write_text(
             json.dumps(
                 dict(
                     ordered=[f"{r['team']}-r{r['round']}" for r in ok_sorted],
-                    sealed_scores={f"{r['team']}-r{r['round']}": r["sealed_score"] for r in ok_sorted},
+                    minimax_scores={f"{r['team']}-r{r['round']}": r["minimax_score"] for r in ok_sorted},
                     legacy_scores={f"{r['team']}-r{r['round']}": r["is_rank_score"] for r in ok_sorted},
-                    spearman_sealed_vs_legacy=rho,
+                    spearman_minimax_vs_legacy=rho,
                 ),
                 indent=2,
                 sort_keys=True,

@@ -341,6 +341,7 @@ def evaluate_numerical(
     policy=None,
     stress_runner=None,
     run_stresses=True,
+    sleeve_family=None,
 ):
     """Run once per cost from the first training fold through the requested exclusive end.
 
@@ -373,6 +374,14 @@ def evaluate_numerical(
     if stress_runner is not None and stress_runner is not execute_stress:
         raise ValueError("V14 stresses require the fixed coherent executor registry")
     calendar, evaluation = design["calendar"], design["evaluation"]
+    # V62-A2: with two-tier mandates in the frozen design, a measured real book MUST carry its
+    # sleeve family — silence would silently re-impose the rally law on exempt sleeves.
+    if (design["regimes"] or {}).get("family_tiers") and classification == "actual_executed":
+        from .templates import FAMILY_NAMES
+        if sleeve_family not in FAMILY_NAMES:
+            raise ValueError(
+                "sleeve_family must name a frozen strategy family when the design tiers mandates"
+            )
     origin = utc(evaluation["folds"][0]["start"])
     end = interval(calendar[phase])[1]
     if origin.weekday() != 0:
@@ -420,6 +429,23 @@ def evaluate_numerical(
         ),
     )
     config = EngineConfig(**design["execution"]["engine_config"])
+    # V62-A5: per-phase account overlay resets. The drawdown governor/halt earned inside one phase
+    # must not zero the next (V61 F4.3: team-03/team-07 catchup books died pre-gate on holdout
+    # carryover). Strategy state and holdings carry; only the risk overlay restarts.
+    account_policy = design["evaluation"].get("account_policy") or {}
+    if account_policy.get("reset_per_phase"):
+        config = dataclasses.replace(
+            config,
+            account_reset_times=tuple(
+                sorted(
+                    {
+                        interval(calendar[key])[0].isoformat()
+                        for key in account_policy["phases"]
+                        if interval(calendar[key])[0] <= end
+                    }
+                )
+            ),
+        )
     checkpoints = sorted(
         {
             interval(calendar[key])[0]
@@ -488,6 +514,7 @@ def evaluate_numerical(
                     book_equity,
                     net_exposure=net_exposure,
                     declared_net_ratio=declared_net_ratio,
+                    family=sleeve_family,
                 )
         stresses = {}
         for specification in (evaluation["stresses"] if run_stresses else ()):
@@ -684,6 +711,7 @@ def _attach_market_beta(report, run, store, design):
                 design,
                 daily,
                 period=period,
+                family=sleeve_family,
                 net_exposure=abs(float(block.get("maximum_absolute_net_exposure") or 0.0)),
                 declared_net_ratio=(
                     abs(float(block["maximum_declared_net_exposure"]))

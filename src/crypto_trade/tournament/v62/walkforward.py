@@ -32,8 +32,13 @@ def walk_forward_feedback(
     visible_end,
     net_exposure: float = 0.0,
     declared_net_ratio: float | None = None,
+    rally_exempt: bool = False,
 ) -> dict:
-    """Per-regime verdicts, alpha summary, and risk-disciplined repair hints (fail-closed)."""
+    """Per-regime verdicts, alpha summary, and risk-disciplined repair hints (fail-closed).
+
+    V62-A2: rally_exempt (market-neutral sleeve tier) suppresses only the participation bar;
+    the feedback still reports capture per window so the team sees what it did.
+    """
 
     if visible_end is None:
         raise ValueError("visible_end is required so holdout/catch-up windows can never leak")
@@ -49,7 +54,7 @@ def walk_forward_feedback(
         raise ValueError(f"insufficient visible equity history up to {visible_end}")
 
     verdicts = regimes.regime_gates(book_vis, basket_vis, seen, budget)
-    summary = regimes.regime_summary(verdicts, budget)
+    summary = regimes.regime_summary(verdicts, budget, rally_exempt=rally_exempt)
     # W2 (V62 adversarial): the risk budget is enforced by the phase scorecard too — feedback
     # that omits it lets a team believe a failing leg is regime-only when net/ratio/footprint
     # decided it. Render exactly what qualify_regimes checks.
@@ -189,7 +194,13 @@ def format_feedback(result: dict, budget: regimes.RiskBudget | None = None) -> s
         head = f"  {regime:6} {row['windows']}w  {'PASS' if row['passed'] else 'FAIL'}"
         if regime == "rally" and "capture_met" in row:
             # W1/W4: print the grader's own integers (required/windows) and BOTH bars it applies.
-            if row.get("underpowered"):
+            if row.get("tier_exempt"):
+                head += (
+                    f"  capture_met {row['capture_met']}/{row['windows']}"
+                    "  (market-neutral sleeve: rally participation bar NOT BINDING for this tier;"
+                    " per-window max-loss ban and all other duties still apply)"
+                )
+            elif row.get("underpowered"):
                 head += (
                     f"  capture_met {row['capture_met']}/{row['windows']}"
                     f"  (windows < minimum_regime_windows={b.minimum_regime_windows}: participation"

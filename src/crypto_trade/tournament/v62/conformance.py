@@ -196,6 +196,7 @@ def check_round(edition: dict) -> dict:
     configuration = {"weight": 0.04}
     (lane / "configuration.json").write_text(json.dumps(configuration))
     out = root / "simple" / "team-01-r1"
+    from .templates import assign_families
     report = evaluate_numerical(
         str(lane / "strategy.py"),
         edition["store"],
@@ -206,6 +207,9 @@ def check_round(edition: dict) -> dict:
         classification="synthetic",
         phase="development",
         policy=edition["policy"],
+        sleeve_family=assign_families(
+            [a["team"] for a in edition["design"]["roster"]["assignments"]]
+        ).get("team-01"),
     )
     summary = reporting.summarise(report)
     feedback = dict(

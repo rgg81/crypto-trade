@@ -68,6 +68,16 @@ def risk_budget_from_design(design: dict) -> regimes.RiskBudget:
     return regimes.RiskBudget(**{k: v for k, v in raw.items() if k in allowed})
 
 
+def rally_participation_exempt(design: dict, family: str | None) -> bool:
+    """V62-A2: two-tier sleeve mandates. A family mapped to ``market_neutral`` in
+    design.regimes.family_tiers is exempt from the rally PARTICIPATION bar (it is mandated to be
+    flat — a flat book structurally cannot capture a directional rally). Absent design key, absent
+    family, or a ``directional`` tier all keep the bar binding: fail-tight in the strict direction.
+    """
+    tiers = (design.get("regimes") or {}).get("family_tiers") or {}
+    return bool(family) and tiers.get(family) == "market_neutral"
+
+
 def evaluate_regimes(
     store,
     design,
@@ -75,6 +85,7 @@ def evaluate_regimes(
     *,
     net_exposure: float,
     declared_net_ratio: float | None = None,
+    family: str | None = None,
 ) -> dict:
     """Classify the basket over the frozen scope and judge the book per regime within the risk budget."""
 
@@ -87,6 +98,7 @@ def evaluate_regimes(
     book = book / book.iloc[0]
     basket = basket / basket.iloc[0]
     windows = classify_from_design(basket, design)
+    exempt = rally_participation_exempt(design, family)
     result = regimes.qualify_regimes(
         book,
         basket,
@@ -94,7 +106,10 @@ def evaluate_regimes(
         budget,
         net_exposure=net_exposure,
         declared_net_ratio=declared_net_ratio,
+        rally_exempt=exempt,
     )
+    result["sleeve_family"] = family
+    result["rally_tier_exempt"] = exempt
     result["scope"] = dict(start=start.isoformat(), end=end.isoformat())
     result["block_weeks"] = classification["block_weeks"]
 
@@ -109,6 +124,7 @@ def evaluate_regimes(
         visible_end=development_end,
         net_exposure=net_exposure,
         declared_net_ratio=declared_net_ratio,
+        rally_exempt=exempt,
     )
     return json.loads(json.dumps(result, allow_nan=False, default=str))
 
@@ -122,6 +138,7 @@ def phase_scorecard(
     net_exposure: float = 0.0,
     declared_net_ratio: float | None = None,
     basket: pd.Series | None = None,
+    family: str | None = None,
 ) -> dict:
     """Regime-relative obligations for ONE evaluation window (a phase, not the full scope).
 
@@ -177,6 +194,7 @@ def phase_scorecard(
         budget,
         net_exposure=net_exposure,
         declared_net_ratio=declared_net_ratio,
+        rally_exempt=rally_participation_exempt(design, family),
     )
     # JSON-safe block table (Timestamps -> ISO); the report embeds this verbatim.
     result = json.loads(json.dumps(result, allow_nan=False, default=str))

@@ -74,6 +74,7 @@ FILL_REASONS = (
 
 EVENT_KINDS = (
     "portfolio_halt",
+    "account_phase_reset",  # V62-A5: per-phase account risk-overlay restart (documented law)
     "decision_superseded",
     "invalid_week",  # a cash week: the book was invalid, failed or timed out
     "no_fill",  # an increase (or part of one) that could not be bought: it stays in cash
@@ -126,10 +127,29 @@ class EngineConfig:
     initial_equity: float
     no_notice_lookback_days: int
     execution_delay_hours: int = 0
+    # V62-A5 (V61 closeout F4.3): UTC ISO timestamps at which the ACCOUNT RISK OVERLAY restarts —
+    # high-water anchored to the mark at the boundary, drawdown governor unhalted, governor exit
+    # orders dropped. Strategy state (holdings, learned books) is NOT touched: the desk keeps its
+    # book into the new phase, but a halt earned in one phase cannot zero the next. Empty tuple =
+    # continuous account (every edition before V62). Serialized as ISO strings so the value rides
+    # receipts (dataclasses.asdict -> JSON) and stress replays reproduce it exactly.
+    account_reset_times: tuple = ()
 
     def __post_init__(self) -> None:
         if type(self.execution_delay_hours) is not int or self.execution_delay_hours < 0:
             raise ValueError("execution_delay_hours must be a nonnegative integer")
+        resets = []
+        for value in self.account_reset_times:
+            stamp = pd.Timestamp(value)
+            if stamp.tzinfo is None or stamp.tzinfo.utcoffset(stamp) is None:
+                raise ValueError(
+                    f"EngineConfig.account_reset_times entries must be tz-aware UTC, got {value!r}"
+                )
+            resets.append(stamp.tz_convert("UTC") if hasattr(stamp, "tz_convert") else stamp)
+        resets = tuple(t.isoformat() for t in resets)
+        if any(a >= b for a, b in zip(resets, resets[1:])):
+            raise ValueError("EngineConfig.account_reset_times must be strictly increasing")
+        object.__setattr__(self, "account_reset_times", resets)
         for name in (
             "fee_bps",
             "slippage_bps",
@@ -708,6 +728,34 @@ def rebalance(
         _governor_exits(state, hour, out)
 
 
+@functools.lru_cache(maxsize=64)
+def _parsed_account_resets(resets: tuple) -> tuple:
+    return tuple(pd.Timestamp(r) for r in resets)
+
+
+def _maybe_account_phase_reset(
+    state: EngineState, config: EngineConfig, hour_start, when, equity: float, out: Recorder
+) -> None:
+    """V62-A5: at a configured phase boundary the drawdown-governor overlay restarts.
+
+    Only the ACCOUNT OVERLAY resets (halt flag, pending governor exits, high-water anchor); the
+    holdings, marks and the strategy's own path are untouched — a desk carries its book into the
+    new phase. Ruin is terminal and never resets. Each boundary applies exactly once.
+    """
+    if not config.account_reset_times or state.ruined or not equity > 0:
+        return
+    for reset in _parsed_account_resets(config.account_reset_times):
+        if hour_start < reset <= when:
+            was_halted = state.halted
+            state.halted = False
+            state.pending = {}
+            state.high_water = equity
+            out.event(
+                when, "", "account_phase_reset",
+                f"governor overlay restart (halted_before={was_halted}, equity_anchor={equity!r})",
+            )
+
+
 @_observation_atomic
 def step_hour(
     state: EngineState,
@@ -741,6 +789,8 @@ def step_hour(
             mark = market.last_traded_close(k, market.symbol_index(symbol))
             if mark is not None:
                 out.exposures.append((hour.h + _HOUR, symbol, holding.quantity * mark / equity))
+    # V62-A5: phase-boundary overlay reset applies at the boundary mark, before the HWM update
+    _maybe_account_phase_reset(state, config, hour.h, hour.h + _HOUR, equity, out)
     state.high_water = max(state.high_water, equity)
     if state.high_water > 0:
         drawdown = 1.0 - equity / state.high_water

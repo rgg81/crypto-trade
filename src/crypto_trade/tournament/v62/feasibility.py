@@ -1,25 +1,33 @@
-"""I1 feasibility-before-freeze: prove the frozen organizer law is satisfiable on the frozen tape.
+"""I1 feasibility-before-freeze, V62-A1 engine-replay form: prove the law is satisfiable by LEGAL
+books on the frozen tape BEFORE criteria freeze.
 
-V58 law failure: the development tape's 13-week blocks all classified 'rally' or fell into chop
-blocks whose absolute floors no capped book could clear; per-window unanimity + absolute carry
-floors made the scorecard unsatisfiable for ANY legal book — 0/36 on the IS field, and the same
-wall survived holdout and catchup. The fix that matters is not any single threshold: it is that a
-new edition must PROVE its law satisfiable — at least one legal reference book passing the exact
-grader on the exact frozen development tape — BEFORE criteria freeze.
+V58 law failure: the development tape made the scorecard unsatisfiable for any legal book — 0/36
+on the IS field, and the same wall survived holdout and catchup. The fix that matters is not any
+single threshold: a new edition must PROVE its law satisfiable — by legal means — BEFORE freeze.
 
-This module runs a small family of organizer-side reference books (flat cash, capped beta rider,
-regime-gated rider with a funding-like carry sleeve, long/short band) through the same graders the
-field uses: regime_evaluation.phase_scorecard (the regime law incl. risk budget),
-generalization.block_sign_reliability (cadence-honest sign test), and the design's structural
-ceilings (drawdown, worst day, exposure, realized beta). Feasibility verdict:
+V61's certificate was withdrawn as invalid (V62 review addendum F1, verified against the code):
+its witnesses were long-only daily toy simulations with zero fees, no funding, ``declared_net_ratio
+=None`` bypassing the ratio gate, and a risk-free daily carry subsidy (``feasibility_carry_daily``,
+0.0005/d ~ +20%/yr) added on exactly the flat/crash days where the law would otherwise reject the
+witness. The toy proved the REGIME-LEG STRUCTURE reachable, not that a full legal ladder pass is
+reachable. ``feasibility_carry_daily`` is DELETED from V62 law (design validation refuses it).
 
-    feasible   = some reference book passes every obligation on the DEVELOPMENT phase
-    nontrivial = flat_cash fails at least one obligation (a law everything passes is no law)
+V62-A1 replaces the toy with ENGINE REPLAYS: each reference witness is a kit-legal ``strategy.py``
+(passes the same AST source review participants face), executed by the same coupled engine with
+real fees, slippage, funding, participation caps, lifecycle and the account governor, and judged
+by the exact field graders (``evaluate_numerical`` -> per-fold gates, the development phase
+scorecard_gate, structural ceilings) at BOTH cost scenarios.
 
-Books are organizer-side existence proofs only. Nothing here is participant-visible. The pass
-criterion is evaluated on development — the phase teams iterate against; sealed phases are never
-design feedback. Optional --all-phases diagnostics over holdout/catchup are retrospective_screening
-evidence, organizer-only, exactly like the ensemble simulations before them.
+Feasibility verdict (development phase, the phase teams iterate against — sealed phases are never
+design feedback):
+
+    feasible   = at least one legal witness passes every development obligation at 1x AND 2x costs
+    nontrivial = flat_cash and near_zero both FAIL (a law everything passes is no law)
+
+Witnesses and certificates are organizer-side existence proofs. Nothing here is participant-visible.
+The certificate is bound to the exact design digest + generation, so any criteria edit invalidates
+it (B8). Run the tool on the freeze-DRAFT design (state="frozen") before building the release; any
+later law edit requires a fresh certificate.
 """
 
 from __future__ import annotations
@@ -27,12 +35,16 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import shutil
 from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from . import generalization, regime_evaluation
+from . import regime_evaluation
+
+SCENARIOS = ("cost-1.0", "cost-2.0")
 
 
 def design_digest(design: dict) -> str:
@@ -49,274 +61,340 @@ def _drawdown(equity: pd.Series) -> float:
     return float(-np.min(values / peak - 1.0))
 
 
-def _phase_basket(basket: pd.Series, period) -> pd.Series:
-    start, stop = pd.Timestamp(period["start"]), pd.Timestamp(period["end"])
-    sel = basket.loc[(basket.index >= start) & (basket.index < stop)]
-    return sel / sel.iloc[0]
+# ------------------------------------------------------------------ legal reference witnesses
+#
+# Every source is written the way a participant must write it: t62sdk-only, symbols from the
+# universe (no ticker literals), no dates, no epochs, deterministic (no RNG), <=8 numeric
+# configuration parameters, the two SDK risk layers. The AST review runs BEFORE the replay inside
+# feasibility_report; a witness that fails review is a law bug, not a tolerance.
+
+_COMMON_IMPORTS = (
+    "import numpy as np\n"
+    "import pandas as pd\n\n"
+    "from t62sdk import (\n"
+    "    Book, Position, drawdown_risk_scale, dual_window_vol, enforce_exposure_limits,\n"
+    "    stop_from_vol,\n"
+    ")\n"
+)
+
+_WITNESS_SOURCE_BODY = '''
+def build_strategy(configuration):
+    mode = str(configuration.get("mode", "long"))
+    lookback = int(configuration.get("lookback_hours", 672))
+    horizon = int(configuration.get("momentum_hours", 168))
+    per_side = int(configuration.get("per_side", 8))
+    stop_multiple = float(configuration.get("stop_multiple", 3.0))
+    target = float(configuration.get("vol_target", 0.10))
+    ceiling = float(configuration.get("net_ceiling", 0.45))
+
+    class Witness:
+        def decide(self, ctx):
+            if mode == "flat" or getattr(ctx.account, "halted", False):
+                return Book(())
+            universe = [member.symbol for member in ctx.universe]
+            close = ctx.bars("close", hours=lookback, symbols=universe)
+            close = close.dropna(axis=1, how="all")
+            if len(close) <= horizon or close.shape[1] < 2 * per_side:
+                return Book(())
+            score = (close.iloc[-1] / close.iloc[-1 - horizon] - 1.0).dropna()
+            score = score[score != 0.0]
+            if len(score) < 2 * per_side:
+                return Book(())
+            ranked = score.sort_values()
+            if mode == "cross_sectional":
+                shorts = list(ranked.index[:per_side])
+                longs = list(ranked.index[-per_side:])
+                unit = pd.Series(0.0, index=longs + shorts, dtype=float)
+                unit.loc[longs] = 0.5 / float(per_side)
+                unit.loc[shorts] = -0.5 / float(per_side)
+            else:  # "long": a capped directional rider, the trend-family baseline shape
+                longs = list(ranked.index[-per_side:])
+                unit = pd.Series(ceiling / float(len(longs)), index=longs, dtype=float)
+
+            returns = np.log(close.where(close > 0.0) / close.where(close > 0.0).shift(1))
+            pvol = dual_window_vol(returns, unit)
+            dd_scale = drawdown_risk_scale(ctx.account, soft_dd=0.04, hard_dd=0.09, min_scale=0.20)
+            base = max(float(np.abs(unit).sum()), 1e-9)
+            gross = min(ceiling / base, (target * dd_scale) / max(pvol, 1e-6))
+            gross = max(0.0, min(gross, ceiling / base))
+            weights = enforce_exposure_limits(unit * gross, ctx.limits)
+            if weights.empty:
+                return Book(())
+            daily_vol = returns[list(weights.index)].tail(7 * 24).std() * np.sqrt(24.0)
+            default_stop = float(np.clip(0.08, ctx.limits.min_stop, ctx.limits.max_stop))
+            stops = stop_from_vol(daily_vol, stop_multiple, limits=ctx.limits).fillna(default_stop)
+            positions = [
+                Position(symbol, float(weight), float(stops.get(symbol, default_stop)))
+                for symbol, weight in sorted(weights.items())
+            ]
+            return Book(tuple(positions))
+
+    return Witness()
+'''
+
+WITNESS_SOURCE = _COMMON_IMPORTS + _WITNESS_SOURCE_BODY
+
+WITNESS_SOURCES: dict[str, dict] = {
+    # B8 degeneracy probes: NOTHINGNESS and near-nothingness. Both MUST fail the law.
+    "flat_cash": dict(
+        family="carry",  # judged as a (bad) carry sleeve; it must fail regardless of tier
+        configuration={"mode": "flat"},
+    ),
+    "near_zero": dict(
+        family="neutral_relative_value",
+        configuration={"mode": "cross_sectional", "vol_target": 1e-07, "per_side": 4},
+    ),
+    # Legal witnesses: the two tier archetypes a team can actually build.
+    "momentum_rider_long": dict(
+        family="trend",
+        configuration={"mode": "long", "vol_target": 0.12, "per_side": 8, "net_ceiling": 0.45},
+    ),
+    "template_nrv": dict(
+        family="neutral_relative_value",
+        configuration={"mode": "cross_sectional", "vol_target": 0.06, "per_side": 8},
+    ),
+}
 
 
-def _completed_labels(dates, windows) -> pd.Series:
-    """B7 (V62 adversarial): the CAUSAL regime knowledge state.
+# ------------------------------------------------------------------ engine replay + verdicts
 
-    For each day t, the label of the LAST block fully completed at or before t (nothing before
-    the end of a block can know which label that block will get; ``labels.shift(1)`` of the
-    covering block leaks up to 90 days of future tape). Days before the first completed block
-    default to ``chop`` — the book is un-informed, not clairvoyant.
+
+def _scenario_verdict(scenario: dict, phase: str) -> dict:
+    """Extract the field-grader verdicts from one engine scenario of an evaluate_numerical report.
+
+    Reads only the grader's own outputs: per-fold gates, the phase gate (scorecard_gate: structural
+    + regime scorecard + block sign), and the account survival flags. Never re-implements a check.
     """
-    ends = sorted(((pd.Timestamp(w.end), str(w.regime)) for w in windows), key=lambda p: p[0])
-    out = []
-    cursor = 0
-    label = "chop"
-    for t in dates:
-        while cursor < len(ends) and ends[cursor][0] <= t:
-            label = ends[cursor][1]
-            cursor += 1
-        out.append(label)
-    return pd.Series(out, index=pd.DatetimeIndex(dates))
+    folds = {
+        name: (fold.get("gates") or {}).get("status")
+        for name, fold in (scenario.get("folds") or {}).items()
+    }
+    block = (scenario.get("phases") or {}).get(phase) or {}
+    gates = block.get("gates") or {}
+    checks = gates.get("checks") or {}
+    card = gates.get("scorecard_detail") or {}
+    sign = gates.get("sign_detail") or {}
+    captures = [
+        w.get("vol_scaled_capture")
+        for w in (card.get("windows") or [])
+        if w.get("regime") == "rally" and w.get("vol_scaled_capture") is not None
+    ]
+    alive = not any(
+        scenario.get(key) for key in ("account_halted", "account_ruined", "operational_halt")
+    )
+    return dict(
+        fold_statuses=folds,
+        folds_all_passed=bool(folds) and all(s == "passed" for s in folds.values()),
+        phase_gate_status=gates.get("status", "missing"),
+        phase_gate_failures=list(gates.get("failures") or [])[:12],
+        scorecard_status="passed" if checks.get("regime_scorecard") else "failed",
+        sign_status="passed" if checks.get("block_sign_reliability") else "failed",
+        positive_fraction=sign.get("positive_fraction"),
+        rally_capture_max=(round(max(captures), 6) if captures else None),
+        account_alive=alive,
+        net_return=float(block.get("net_return") or 0.0),
+        sharpe=float(block.get("net_sharpe") or 0.0),
+        max_drawdown=float(block.get("maximum_hourly_drawdown") or 0.0),
+        worst_day=float(block.get("worst_day_return") or 0.0),
+        max_abs_exposure=float(block.get("maximum_absolute_net_exposure") or 0.0),
+        realized_beta=float(block.get("market_beta") or 0.0),
+    )
 
 
-def _regime_weights(basket_daily: pd.Series, windows, long_w: float, chop_w: float, crash_w: float):
-    """Non-anticipating daily exposure target from COMPLETED blocks only (B7): the decision at
-    day t uses the last block whose end is at or before t. Returns (weights, known-labels).
-    Organizer-side existence proof only — never shipped to participants."""
-    prev = _completed_labels(basket_daily.index, windows)
-    table = {"rally": long_w, "chop": chop_w, "crash": crash_w}
-    return prev.map(table).astype(float), prev
+def witness_passed(scenarios: dict[str, dict]) -> dict:
+    """Both cost scenarios must clear every development obligation; report WHICH did not."""
+    failed = [
+        sc
+        for sc, v in scenarios.items()
+        if not (v["folds_all_passed"] and v["phase_gate_status"] == "passed" and v["account_alive"])
+    ]
+    return dict(passed=bool(scenarios) and not failed, failing_scenarios=failed)
 
 
-def reference_books(design: dict) -> dict:
-    """name -> params for the organizer-side reference family. Params derive from the frozen
-    design's own ceilings (never fitted to sealed tapes); the carry rate is a design constant."""
-    budget = regime_evaluation.risk_budget_from_design(design)
+def _review_witness(store, source: str, configuration: dict) -> list:
+    """Kit-law admission for the witness: the same AST review a participant submission faces."""
+    from crypto_trade.tournament.v9.source_review import review as source_review
+
+    try:
+        asset_names = frozenset(store.symbols)
+    except Exception:  # noqa: BLE001 - fake stores in unit paths simply carry no symbols
+        asset_names = frozenset()
+    findings = source_review(source, asset_names=asset_names, sdk_package="t62sdk")
+    return [getattr(f, "kind", str(f)) for f in findings]
+
+
+def _brief(row: dict) -> dict:
+    """Certificate-visible witness summary: the grader verdicts without the full fold tables."""
     return {
-        "flat_cash": dict(kind="flat"),
-        # B2/B8: the degeneracy probe. The V62 law must reject a book that hides in near-zero
-        # noise — if this ever passes, the scorecard is vacuous and freeze must not proceed.
-        "near_zero": dict(kind="beta", weight=1e-9),
-        "capped_beta": dict(kind="beta", weight=round(0.9 * budget.net_ceiling, 6)),
-        "regime_gated": dict(kind="gated", long_w=budget.net_ceiling, chop_w=0.5 * budget.net_ceiling,
-                             crash_w=0.0),
-        "long_short_band": dict(kind="gated", long_w=budget.net_ceiling, chop_w=0.0,
-                                crash_w=-0.25 * budget.net_ceiling),
-        # Vol-targeted rider: the tape's spike days make any constant-exposure book breach the
-        # structural worst-day ceiling; a book sized to a constant target vol (like the V58 teams'
-        # vol-target sleeves) participates in rallies via BOTH the vol-scaled bar and the raw
-        # floor (B1) — sized near the cap, rallies are captured in absolute terms too.
-        "vol_target_rider": dict(kind="vol", target_vol=0.12),
-        # Hybrid: vol-target sizing AND regime gating — the two SDK risk layers composed.
-        "hybrid_gated_vol": dict(kind="hybrid", target_vol=0.12,
-                                 long_w=budget.net_ceiling, chop_w=0.5 * budget.net_ceiling,
-                                 crash_w=0.0),
-        # B7: the causally-implementable witness. Same two layers PLUS the SDK's own drawdown
-        # throttle (linear de-risk to zero across `throttle_dd` of self-drawdown, state through
-        # t-1 only), because completed-block regime labels arrive up to 90 days after a crash
-        # onset and the vol signal alone eats the early slide. Parameters from the I1 witness
-        # grid on the fixed development tape (causal, no per-window fitting).
-        "throttled_hybrid": dict(kind="throttle", target_vol=0.15,
-                                 long_w=budget.net_ceiling, chop_w=0.5 * budget.net_ceiling,
-                                 crash_w=0.0, throttle_dd=0.08),
+        key: value
+        for key, value in row.items()
+        if key not in ("scenarios", "configuration")
+    } | {
+        "scenarios_summary": {
+            sc: dict(
+                passed=bool(v["folds_all_passed"]
+                           and v["phase_gate_status"] == "passed"
+                           and v["account_alive"]),
+                phase_gate_status=v["phase_gate_status"],
+                phase_gate_failures=v["phase_gate_failures"],
+                folds_all_passed=v["folds_all_passed"],
+                account_alive=v["account_alive"],
+            )
+            for sc, v in (row.get("scenarios") or {}).items()
+        }
     }
 
 
-def evaluate_book(
+def feasibility_report(
     design: dict,
     store,
-    book: dict,
     *,
-    phase: str,
-    basket: pd.Series,
+    phases: tuple = ("development",),
+    work_root=None,
+    cpus: tuple = (15,),
+    evaluate=None,
 ) -> dict:
-    """Run one reference book through the exact field graders over one frozen phase window."""
-    thresholds = design["evaluation"]["thresholds"]
-    gate = design["evaluation"]["phase_gates"][phase]
-    period = design["calendar"][phase]
-    bsk = _phase_basket(basket, period)
-    bsk_daily = bsk.pct_change().dropna()
-    windows = regime_evaluation.classify_from_design(bsk, design)
+    """I1 certificate for a design, by ENGINE REPLAY of legal witnesses. Read-only vs the store.
 
-    kind = book["kind"]
-    if kind == "flat":
-        weights = pd.Series(0.0, index=bsk_daily.index)
-        prev_labels = None
-    elif kind == "beta":
-        weights = pd.Series(float(book["weight"]), index=bsk_daily.index)
-        prev_labels = None
-    elif kind in ("vol", "hybrid", "throttle"):
-        budget = regime_evaluation.risk_budget_from_design(design)
-        # The SDK's own risk model: dual_window_vol = max(short 7d, long 21d) annualized vol.
-        v_short = bsk_daily.rolling(7).std(ddof=1) * np.sqrt(365.0)
-        v_long = bsk_daily.rolling(21).std(ddof=1) * np.sqrt(365.0)
-        vol = pd.concat([v_short, v_long], axis=1).max(axis=1)
-        sized = (float(book["target_vol"]) / vol.shift(1).clip(lower=0.05)).clip(
-            upper=budget.net_ceiling
-        )
-        sized = sized.bfill().fillna(0.0)
-        if kind == "vol":
-            weights = sized
-            prev_labels = None
-        else:
-            gate_w, prev_labels = _regime_weights(
-                bsk_daily, windows, book["long_w"], book["chop_w"], book["crash_w"]
-            )
-            weights = np.minimum(gate_w.to_numpy(dtype=float), sized.to_numpy(dtype=float))
-            weights = pd.Series(weights, index=bsk_daily.index)
-            if kind == "throttle":
-                # B7: SDK-style self-drawdown throttle, state through t-1 only (causal): linear
-                # de-risk from 1.0 to 0.0 across `throttle_dd` of peak-to-trough self-slide.
-                # The throttle RELEASES as the book recovers toward its peak (dd measured live,
-                # not ratcheted) — a ratchet permanently flats the book and breaks rally
-                # participation, which is the degeneracy this layer exists to avoid.
-                thr = float(book["throttle_dd"])
-                base = weights.to_numpy(dtype=float)
-                bret = bsk_daily.to_numpy(dtype=float)
-                eff = np.empty_like(base)
-                eq_t, peak = 1.0, 1.0
-                for i in range(len(base)):
-                    dd_now = max(0.0, 1.0 - eq_t / peak)
-                    scale = max(0.0, 1.0 - dd_now / thr)
-                    r = base[i] * scale * bret[i]
-                    eff[i] = base[i] * scale
-                    eq_t *= 1.0 + r
-                    peak = max(peak, eq_t)
-                weights = pd.Series(eff, index=bsk_daily.index)
-    elif kind == "gated":
-        weights, prev_labels = _regime_weights(
-            bsk_daily, windows, book["long_w"], book["chop_w"], book["crash_w"]
-        )
-    else:  # pragma: no cover - guarded by reference_books
-        raise ValueError(f"unknown reference book kind {kind}")
-
-    ret = weights.to_numpy(dtype=float) * bsk_daily.to_numpy(dtype=float)
-    if kind in ("gated", "hybrid", "throttle"):
-        # Funding sleeve: while the book is de-risked — last COMPLETED block was a crash, or the
-        # t-1-sized weight is near flat — it carries a small perp short and harvests the strongly
-        # negative crash-block funding. Design constant, causal through the t-1 decision state.
-        carry = float(design["regimes"].get("feasibility_carry_daily", 0.0002))
-        flat_days = (prev_labels == "crash").to_numpy() | (
-            weights.to_numpy(dtype=float) <= 0.05
-        )
-        ret[flat_days] += carry
-    daily = pd.Series(ret, index=bsk_daily.index, name="book")
-    equity = (1.0 + daily).cumprod()
-
-    card = regime_evaluation.phase_scorecard(
-        store,
-        design,
-        daily,
-        period=period,
-        net_exposure=float(np.max(np.abs(weights.to_numpy()))) if len(weights) else 0.0,
-        declared_net_ratio=None,
-        basket=basket,
-    )
-    sign = generalization.block_sign_reliability(daily, period=period, rule=gate["sign_test"])
-
-    variance = float(np.var(bsk_daily.to_numpy(), ddof=1))
-    realized_beta = (
-        float(np.cov(daily.to_numpy(), bsk_daily.to_numpy())[0][1] / variance)
-        if variance > 1e-18
-        else 0.0
-    )
-    dd = _drawdown(equity)
-    worst_day = float(daily.min()) if len(daily) else 0.0
-    max_abs_w = float(np.max(np.abs(weights.to_numpy()))) if len(weights) else 0.0
-    structural = dict(
-        max_drawdown=dd,
-        drawdown_ok=dd <= float(thresholds["maximum_drawdown"]) + 1e-12,
-        worst_day=worst_day,
-        worst_day_ok=worst_day >= -float(thresholds["maximum_worst_day_loss"]) - 1e-12,
-        max_abs_exposure=max_abs_w,
-        exposure_ok=max_abs_w <= float(thresholds["maximum_absolute_net_exposure"]) + 1e-12,
-        realized_beta=realized_beta,
-        beta_ok=abs(realized_beta) <= float(thresholds["maximum_market_beta"]) + 1e-12,
-    )
-
-    obligations = {
-        "scorecard": card.get("status") == "passed",
-        # mirrors scorecard_gate: a too-short window yields not_run, which does NOT block
-        "block_sign": sign.get("status") != "failed",
-        "dd": structural["drawdown_ok"],
-        "worst_day": structural["worst_day_ok"],
-        "exposure": structural["exposure_ok"],
-        "beta": structural["beta_ok"],
-    }
-    return dict(
-        phase=phase,
-        kind=kind,
-        passed=all(obligations.values()),
-        obligations=obligations,
-        scorecard=card,
-        sign=sign,
-        structural=structural,
-        net_return=float(equity.iloc[-1] - 1.0) if len(equity) else 0.0,
-        sharpe=(
-            float(daily.mean() / daily.std(ddof=1) * np.sqrt(365.0))
-            if len(daily) > 2 and float(daily.std(ddof=1)) > 1e-15
-            else 0.0
-        ),
-    )
-
-
-def feasibility_report(design: dict, store, *, phases: tuple = ("development",)) -> dict:
-    """I1 verdict for a design against the sealed store. Read-only; development is the criterion."""
+    ``evaluate`` is the test injection point (signature ``evaluate(source_path, configuration,
+    root, sleeve_family, phase) -> report``); production runs qualification.evaluate_numerical on
+    a kit exported from this design with the real coupled engine, costs and funding. The design
+    must be the freeze-draft (state="frozen"): the actual-executed path validates the frozen law,
+    and the certificate digest binding then covers exactly the design that will be released.
+    """
     unknown = [p for p in phases if p not in design["calendar"] or p == "training"]
     if unknown:
         raise ValueError(f"phases outside the frozen evaluation calendar: {unknown}")
-    basket = regime_evaluation.basket_daily_equity(store)
-    books = reference_books(design)
-    results = {
-        phase: {name: evaluate_book(design, store, book, phase=phase, basket=basket)
-                for name, book in books.items()}
-        for phase in phases
-    }
-    dev = results["development"]
+    if evaluate is None and work_root is None:
+        raise ValueError("engine feasibility replay needs a work_root for kit+reports")
+
+    classification = (
+        "synthetic"
+        if design["data"]["evidence_class"] == "synthetic"
+        else "actual_executed"
+    )
+
+    if evaluate is None:
+        work_root = Path(work_root)
+        work_root.mkdir(parents=True, exist_ok=True)
+        kit_dir = work_root / "kit"
+        shutil.rmtree(kit_dir, ignore_errors=True)
+        from .export import export_kit
+
+        export_kit(kit_dir, design=design, synthetic=True)
+
+        def evaluate(source_path, configuration, root, sleeve_family, phase):
+            from dataclasses import replace as _replace
+
+            from crypto_trade.tournament.v9.broker import WorkerSpec
+
+            from .policy import engine_policy
+            from .qualification import evaluate_numerical
+            from .runtime import ROOT
+
+            worker = WorkerSpec(
+                ROOT / ".venv/bin/python", kit_dir, "plain", cpus=tuple(cpus),
+                configuration=configuration, sdk_package="t62sdk",
+            )
+            return evaluate_numerical(
+                str(source_path), store, design=design,
+                worker=_replace(worker, configuration=configuration),
+                root=root, configuration=configuration,
+                classification=classification, phase=phase, policy=engine_policy(design),
+                run_stresses=False, sleeve_family=sleeve_family,
+            )
+
+    results: dict = {}
+    for phase in phases:
+        per: dict = {}
+        for name, witness in WITNESS_SOURCES.items():
+            configuration = dict(witness["configuration"])
+            review_findings = _review_witness(store, WITNESS_SOURCE, configuration)
+            root = None
+            source_path = None
+            if work_root is not None:
+                root = Path(work_root) / "replay" / phase / name
+                shutil.rmtree(root, ignore_errors=True)
+                lane = root / "lane"
+                lane.mkdir(parents=True, exist_ok=True)
+                source_path = lane / "strategy.py"
+                source_path.write_text(WITNESS_SOURCE)
+            report = evaluate(source_path, configuration, root, witness["family"], phase)
+            if root is not None:
+                (root / "report.json").write_text(
+                    json.dumps(report, sort_keys=True, default=str)
+                )
+            scenarios = {
+                sc: _scenario_verdict((report.get("scenarios") or {}).get(sc) or {}, phase)
+                for sc in SCENARIOS
+            }
+            verdict = witness_passed(scenarios)
+            primary = scenarios.get("cost-1.0") or next(iter(scenarios.values()), {})
+            per[name] = dict(
+                family=witness["family"],
+                configuration=configuration,
+                source_review_passed=not review_findings,
+                source_review_findings=review_findings[:8],
+                passed=bool(verdict["passed"] and not review_findings),
+                failing_scenarios=verdict["failing_scenarios"],
+                obligations=dict(
+                    folds=bool(primary.get("folds_all_passed")),
+                    phase_gate=primary.get("phase_gate_status") == "passed",
+                    accounts=bool(primary.get("account_alive")),
+                    source_review=not review_findings,
+                ),
+                scorecard_status=primary.get("scorecard_status"),
+                scorecard_failures=primary.get("phase_gate_failures") or [],
+                sign_status=primary.get("sign_status"),
+                positive_fraction=primary.get("positive_fraction"),
+                rally_capture_max=primary.get("rally_capture_max"),
+                max_drawdown=round(primary.get("max_drawdown", 0.0), 6),
+                worst_day=round(primary.get("worst_day", 0.0), 6),
+                max_abs_exposure=round(primary.get("max_abs_exposure", 0.0), 6),
+                realized_beta=round(primary.get("realized_beta", 0.0), 4),
+                net_return=round(primary.get("net_return", 0.0), 6),
+                sharpe=round(primary.get("sharpe", 0.0), 4),
+                scenarios=scenarios,
+            )
+        results[phase] = per
+
+    dev = results.get("development") or {}
     passing = sorted(n for n, r in dev.items() if r["passed"])
-    flat = dev.get("flat_cash")
-    zero = dev.get("near_zero")
-    # B8: nontrivial means the law REJECTS both nothingness and the near-zero degeneracy — the
-    # two trivial fixed points an empty obligation set would let through.
+    flat, zero = dev.get("flat_cash"), dev.get("near_zero")
+    # B8: the law must REJECT nothingness and the near-zero degeneracy — the two trivial fixed
+    # points an empty obligation set would let through.
     nontrivial = bool(flat) and bool(zero) and not flat["passed"] and not zero["passed"]
 
-    def _brief(r: dict) -> dict:
-        captures = [
-            w.get("vol_scaled_capture")
-            for w in (r["scorecard"].get("windows") or [])
-            if w.get("regime") == "rally" and w.get("vol_scaled_capture") is not None
-        ]
-        return dict(
-            passed=r["passed"],
-            obligations=r["obligations"],
-            scorecard_status=r["scorecard"].get("status"),
-            scorecard_failures=(r["scorecard"].get("failures") or [])[:12],
-            sign_status=r["sign"].get("status"),
-            positive_fraction=r["sign"].get("positive_fraction"),
-            rally_capture_max=(round(max(captures), 6) if captures else None),
-            max_drawdown=round(r["structural"]["max_drawdown"], 6),
-            worst_day=round(r["structural"]["worst_day"], 6),
-            max_abs_exposure=round(r["structural"]["max_abs_exposure"], 6),
-            realized_beta=round(r["structural"]["realized_beta"], 4),
-            net_return=round(r["net_return"], 6),
-            sharpe=round(r["sharpe"], 4),
-        )
-
     windows = None
-    first = next(iter(dev.values()), None)
-    if first is not None:
+    try:
+        basket = regime_evaluation.basket_daily_equity(store)
+        period = design["calendar"]["development"]
+        sel = basket.loc[(basket.index >= pd.Timestamp(period["start"]))
+                         & (basket.index < pd.Timestamp(period["end"]))]
         windows = [
-            dict(start=str(w["start"])[:10], end=str(w["end"])[:10], regime=w["regime"])
-            for w in (first["scorecard"].get("windows") or [])
+            dict(start=str(w.start)[:10], end=str(w.end)[:10], regime=w.regime)
+            for w in regime_evaluation.classify_from_design(sel / sel.iloc[0], design)
         ]
+    except Exception:  # noqa: BLE001 - disclosure only; the verdict never depends on it
+        windows = None
+
     return dict(
-        schema="v62.feasibility.1",
+        schema="v62.feasibility.engine-1",
+        engine_replay=True,
         generated_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         design_digest=design_digest(design),
         generation=design["data"]["identity"],
         evidence_class="organizer_side_feasibility",
         participant_visible=False,
         criterion_phase="development",
+        classification=classification,
         phases=list(phases),
         risk_budget=dataclasses.asdict(regime_evaluation.risk_budget_from_design(design)),
         windows=windows,
-        books={phase: {n: _brief(r) for n, r in per.items()} for phase, per in results.items()},
+        books={
+            phase: {n: _brief(r) for n, r in per.items()}
+            for phase, per in results.items()
+        },
         development_passing_books=passing,
         feasible=bool(passing),
         nontrivial=nontrivial,
@@ -326,9 +404,10 @@ def feasibility_report(design: dict, store, *, phases: tuple = ("development",))
 def verify_certificate(design: dict, cert_path) -> dict:
     """check_edition/launch gate: the feasibility certificate must be present, schema-valid,
     bound to THIS exact design, feasible, nontrivial, and internally consistent. A criteria freeze
-    without a fresh certificate is the V58 failure mode this edition exists to prevent."""
-    from pathlib import Path
+    without a fresh certificate is the V58 failure mode this edition exists to prevent.
 
+    V62-A1: the certificate must additionally be ENGINE REPLAY (the V61 toy path is deleted law),
+    and every passing witness must have passed the participant AST source review."""
     path = Path(cert_path)
     if not path.is_file():
         return dict(ok=False, problems=["certificate_missing"], path=str(path))
@@ -337,8 +416,10 @@ def verify_certificate(design: dict, cert_path) -> dict:
     except Exception as exc:  # noqa: BLE001
         return dict(ok=False, problems=[f"certificate_unreadable:{exc}"], path=str(path))
     problems = []
-    if cert.get("schema") != "v62.feasibility.1":
+    if cert.get("schema") != "v62.feasibility.engine-1":
         problems.append("schema")
+    if cert.get("engine_replay") is not True:
+        problems.append("certificate_is_not_engine_replay")
     if cert.get("design_digest") != design_digest(design):
         problems.append("digest_not_bound_to_this_design")
     # B8: the certificate must be self-describing as organizer-side and bound to the exact
@@ -365,6 +446,9 @@ def verify_certificate(design: dict, cert_path) -> dict:
         problems.append("flat_cash_passes_the_law")
     if (dev.get("near_zero") or {}).get("passed"):
         problems.append("near_zero_degeneracy_passes_the_law")
+    for name, row in dev.items():
+        if row.get("passed") and row.get("source_review_passed") is not True:
+            problems.append(f"witness_failed_ast_review:{name}")
     return dict(
         ok=not problems,
         problems=problems,

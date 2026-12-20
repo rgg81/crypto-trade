@@ -205,9 +205,24 @@ def _validate_regimes(value, *, frozen):
         "schema", "evaluation_scope", "classification", "risk_budget", "frozen_at",
         "frozen_by", "calibration",
     }
-    if not isinstance(value, dict) or set(value) - {"feasibility_carry_daily"} != expected_regimes:
-        raise ValueError(f"regimes requires exactly {sorted(expected_regimes)} (+"
-                         "optional feasibility_carry_daily)")
+    _optional_regime_keys = {k for k in ("family_tiers",) if k in value}
+    if "feasibility_carry_daily" in value:
+        # V62-A1: the toy-path carry subsidy is DELETED law. A risk-free daily credit must never
+        # stand in for a legal witness passing the engine (V61 addendum F1).
+        raise ValueError(
+            "feasibility_carry_daily is removed: V62 feasibility is certified by engine replay "
+            "of kit-legal witnesses under real costs and funding"
+        )
+    if not isinstance(value, dict) or set(value) - _optional_regime_keys != expected_regimes:
+        raise ValueError(f"regimes requires exactly {sorted(expected_regimes)} (+optional family_tiers)")
+    # V62-A2: two-tier sleeve mandates — every frozen family must be tiered explicitly.
+    if "family_tiers" in value:
+        from .templates import FAMILY_NAMES
+        tiers = value["family_tiers"]
+        if not isinstance(tiers, dict) or set(tiers) != set(FAMILY_NAMES):
+            raise ValueError("regimes.family_tiers must name every frozen strategy family exactly once")
+        if any(tier not in ("market_neutral", "directional") for tier in tiers.values()):
+            raise ValueError("regimes.family_tiers values must be market_neutral or directional")
     if value["schema"] != "top40-v62-regimes-v1":
         raise ValueError("regimes requires the V62 regime schema")
     scope = value["evaluation_scope"]
@@ -293,10 +308,6 @@ def _validate_regimes(value, *, frozen):
     for name in ("frozen_at", "frozen_by", "calibration"):
         if not isinstance(value[name], str) or not value[name]:
             raise ValueError(f"regimes {name} must be a nonempty string")
-    if "feasibility_carry_daily" in value:
-        _number(value["feasibility_carry_daily"], "feasibility_carry_daily")
-        if not 0 <= value["feasibility_carry_daily"] < 0.005:
-            raise ValueError("feasibility_carry_daily must be in [0, 0.005) per day")
 
 
 def _validate_generalization(value, *, frozen):
@@ -335,17 +346,23 @@ def _validate_generalization(value, *, frozen):
         raise ValueError("generalization schema must be top40-v62-generalization-v1")
     gl = value.get("fold_layers")
     if gl is not None:
-        if gl.get("schema") != "top40-v62-fold-layers-v1" or not isinstance(gl.get("sealed_fold_ids"), list):
-            raise ValueError("fold_layers requires schema top40-v62-fold-layers-v1 and sealed_fold_ids")
-        if not gl["sealed_fold_ids"]:
-            raise ValueError("fold_layers.sealed_fold_ids must be non-empty")
+        # V62-A6: the hidden sealed/research split is DELETED law (addendum F4.2: the "sealed"
+        # folds live inside the mounted tape, so the selection was label-level theatre). The
+        # transparent law names every fold and scores the minimax across all of them.
+        if gl.get("schema") != "top40-v62-fold-layers-v2" or gl.get("policy") != "transparent_minimax":
+            raise ValueError("fold_layers requires schema top40-v62-fold-layers-v2 with "
+                             "policy transparent_minimax (V62-A6)")
+        if "sealed_fold_ids" in gl or "research_fold_ids" in gl:
+            raise ValueError("fold_layers must not name hidden layers (V62-A6)")
+        if not isinstance(gl.get("rationale"), str) or not gl["rationale"]:
+            raise ValueError("fold_layers.rationale must be a nonempty string")
     mat = value.get("materiality")
     if mat is not None:
         _number(mat["minimum_annual_net_return"], "materiality.minimum_annual_net_return")
         if not 0 < mat["minimum_annual_net_return"] < 1:
             raise ValueError("materiality bar must be a fraction of NAV in (0,1)")
-        if mat.get("layer") not in (None, "sealed"):
-            raise ValueError("materiality layer must be sealed")
+        if mat.get("layer") not in (None, "all"):
+            raise ValueError("materiality layer must be the transparent validation layer (all)")
     rp = value.get("rally_participation")
     if rp is not None:
         for key in ("minimum_capture_rate", "minimum_basket_upside"):
@@ -789,11 +806,14 @@ def validate_design(value, *, require_frozen=False):
             raise ValueError(
                 "the retained coupled route supports explicit normal and doubled costs"
             )
-        _keys(
-            execution["engine_config"],
-            {field.name for field in dataclasses.fields(EngineConfig)},
-            "complete EngineConfig",
-        )
+        _engine_fields = {field.name for field in dataclasses.fields(EngineConfig)}
+        _engine_keys = set(execution["engine_config"])
+        # V62-A5: account_reset_times is an OPTIONAL engine key (absent = continuous account).
+        if _engine_keys not in (_engine_fields, _engine_fields - {"account_reset_times"}):
+            raise ValueError(
+                f"complete EngineConfig requires {sorted(_engine_fields)} "
+                "(account_reset_times optional)"
+            )
         EngineConfig(**execution["engine_config"])
         _keys(
             execution["book_limits"],
@@ -867,17 +887,21 @@ def validate_design(value, *, require_frozen=False):
         _integer(execution["refit_weeks"], "refit period")
     evaluation = value["evaluation"]
     if evaluation is not None:
+        _expected_evaluation_keys = {
+            "inference",
+            "thresholds",
+            "phase_gates",
+            "holdout_consistency",
+            "grouped_mean_inference",
+            "folds",
+            "stresses",
+        }
+        # V62-A5: account_policy is an OPTIONAL law (absent = continuous account, pre-V62 behavior).
+        if "account_policy" in evaluation:
+            _expected_evaluation_keys = _expected_evaluation_keys | {"account_policy"}
         _keys(
             evaluation,
-            {
-                "inference",
-                "thresholds",
-                "phase_gates",
-                "holdout_consistency",
-                "grouped_mean_inference",
-                "folds",
-                "stresses",
-            },
+            _expected_evaluation_keys,
             "evaluation",
         )
         _keys(
@@ -926,6 +950,17 @@ def validate_design(value, *, require_frozen=False):
                     raise ValueError("the block sign rule requires a majority-positive fraction")
             else:
                 raise ValueError("phase gate model must be absolute or regime_scorecard")
+        # V62-A5: optional per-phase account overlay reset law.
+        account_policy = evaluation.get("account_policy")
+        if account_policy is not None:
+            _keys(account_policy, {"reset_per_phase", "phases"}, "evaluation account policy")
+            if not isinstance(account_policy["reset_per_phase"], bool):
+                raise ValueError("account_policy.reset_per_phase must be a bool")
+            phases = account_policy["phases"]
+            if not isinstance(phases, list) or not phases or set(phases) - {"development", "holdout", "catchup"}:
+                raise ValueError("account_policy.phases must be a non-empty list of measured phases")
+            if len(set(phases)) != len(phases):
+                raise ValueError("account_policy.phases must be unique")
         consistency = evaluation["holdout_consistency"]
         _keys(
             consistency,
@@ -975,16 +1010,13 @@ def validate_design(value, *, require_frozen=False):
                 isinstance(x, str) and x for x in thresholds["bear_fold_ids"]
             ):
                 raise ValueError("bear_fold_ids must be a list of nonempty fold id strings")
-        # P1: sealed qualification layer must name declared folds and match their layer stamp.
-        for layer_name in ("sealed", "research"):
-            ids = evaluation["thresholds"].get(f"{layer_name}_fold_ids")
-            if ids is None:
-                continue
-            stamped = {f["id"] for f in evaluation["folds"] if f.get("layer", "research") == layer_name}
-            if not set(ids) <= {f["id"] for f in evaluation["folds"]}:
-                raise ValueError(f"{layer_name}_fold_ids must name declared folds")
-            if stamped and set(ids) != stamped:
-                raise ValueError(f"{layer_name}_fold_ids must equal the folds stamped layer={layer_name}")
+        # V62-A6: hidden fold layers are deleted law; a design still naming them is refused with
+        # an explicit reason (the names stay in OPTIONAL_THRESHOLDS only to produce this error).
+        for gone in ("sealed_fold_ids", "research_fold_ids"):
+            if gone in evaluation["thresholds"]:
+                raise ValueError(
+                    f"thresholds.{gone} is removed law: V62-A6 validates ALL folds transparently"
+                )
         # V62: designated crisis folds are gated individually (no averaging with calm folds).
         if "crisis_fold_ids" in thresholds:
             if not isinstance(thresholds["crisis_fold_ids"], list) or not all(
@@ -1054,9 +1086,10 @@ def validate_design(value, *, require_frozen=False):
             raise ValueError("at least two predeclared chronological training folds are required")
         previous, names = None, set()
         for fold in folds:
-            _keys(fold, {"id", "fit_start", "fit_end", "start", "end", "layer"}, "fold")
-            if fold.get("layer", "research") not in ("research", "sealed"):
-                raise ValueError("fold layer must be research or sealed")
+            if "layer" in fold:
+                raise ValueError("fold layer stamps are removed law (V62-A6): every fold is part "
+                                 "of the transparent validation layer")
+            _keys(fold, {"id", "fit_start", "fit_end", "start", "end"}, "fold")
             if not isinstance(fold["id"], str) or not fold["id"] or fold["id"] in names:
                 raise ValueError("fold identities must be nonempty and unique")
             names.add(fold["id"])

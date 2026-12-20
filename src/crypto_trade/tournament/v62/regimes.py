@@ -301,7 +301,7 @@ def risk_budget_gates(
     )
 
 
-def regime_summary(window_verdicts: list, budget: RiskBudget) -> dict:
+def regime_summary(window_verdicts: list, budget: RiskBudget, *, rally_exempt: bool = False) -> dict:
     """Regime verdicts. crash/chop are per-window AND; rally is aggregated over its windows.
 
     Rally passes iff no rally window has a hard failure AND at least
@@ -323,12 +323,16 @@ def regime_summary(window_verdicts: list, budget: RiskBudget) -> dict:
             # V62-A3: below the minimum window count the participation bar is a coin flip and
             # must not bind. Hard failures (rally_max_loss) still decide the window AND pass.
             underpowered = len(rows) < int(budget.minimum_regime_windows)
+            # V62-A2 (F3): a market-neutral sleeve cannot capture a directional rally by mandate;
+            # its tier exempts the PARTICIPATION bar only — the hard loss ban, crash/chop duties,
+            # materiality and the risk budget still bind. The all-weather claim moves to Stage-2.
             summary[regime] = dict(
-                passed=bool(hard_ok and (underpowered or met >= need)),
+                passed=bool(hard_ok and (rally_exempt or underpowered or met >= need)),
                 windows=len(rows),
                 capture_met=met,
-                capture_required=0 if underpowered else need,
+                capture_required=0 if (rally_exempt or underpowered) else need,
                 underpowered=underpowered,
+                tier_exempt=bool(rally_exempt),
             )
         else:
             summary[regime] = dict(passed=hard_ok, windows=len(rows))
@@ -343,8 +347,13 @@ def qualify_regimes(
     *,
     net_exposure: float,
     declared_net_ratio: float | None = None,
+    rally_exempt: bool = False,
 ) -> dict:
-    """Overall verdict: every regime window AND the risk budget."""
+    """Overall verdict: every regime window AND the risk budget.
+
+    V62-A2: ``rally_exempt`` removes only the rally PARTICIPATION bar (market-neutral sleeve tier);
+    the per-window hard loss ban and every other regime duty still bind.
+    """
 
     verdicts = regime_gates(book_equity, basket_equity, windows, budget)
     book_daily = book_equity.pct_change().dropna()
@@ -356,7 +365,7 @@ def qualify_regimes(
         budget=budget,
         declared_net_ratio=declared_net_ratio,
     )
-    summary = regime_summary(verdicts, budget)
+    summary = regime_summary(verdicts, budget, rally_exempt=rally_exempt)
     aggregate_failures = []
     rally = summary.get("rally")
     if rally is not None and not rally["passed"]:

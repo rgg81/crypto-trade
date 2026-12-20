@@ -1,30 +1,33 @@
-"""P1 nested fold layers: team-visible RESEARCH folds vs organizer-sealed QUALIFICATION folds.
+"""V62-A6 transparent fold validation: ALL folds are the validation set; selection is minimax.
 
-V54 evidence (two editions running): the IS rank computed on folds the teams optimized over via
-after-round feedback was ~uncorrelated with unseen-window order. This module implements the fix:
-the deep-dive ranker scores the SEALED layer only (feedback never touches it), research folds keep
-driving team-facing diagnostics, and the edition must publish the rank-vs-reveal correlation for
-both layers so the claim stays falsifiable.
+V61 ran a P1 "nested" law: the deep-dive ranker scored organizer-sealed folds while team feedback
+was fenced to research folds. V62 review addendum F4.2 (confirmed): those folds live INSIDE the
+mounted training tape — every bar the sealed layer judges is visible to the strategy at decision
+time, the grader is deterministic, and walk-forward legs already score per fold — so the "sealed"
+selection is label-level theatre, not blindness. Physical unmount is impossible without breaking
+causal continuity (672h lookbacks, drawdown paths), and a hidden subset that teams can replicate
+from visible data only breeds selection pressure nobody can audit.
 
-Sealed folds live strictly inside the frozen training calendar; no new calendar days are consumed
-and no burned window (holdout/catch-up) participates.
+The honest law v2: no hidden folds. Feedback shows every fold leg; the deep-dive ranker scores the
+MINIMAX across all predeclared folds (worst-quarter Sharpe at both costs + spread), i.e. exactly
+the structure teams can see and must robustly satisfy. The edition still publishes the
+minimax-vs-legacy robustness rank correlation so the claim stays falsifiable.
+
+No new calendar days are consumed and no burned window (holdout/catch-up) participates.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-LAYERS = ("research", "sealed")
+LAYERS = ("all",)
 
 
-def layer_ids(design: dict, layer: str) -> list[str]:
-    """Fold ids belonging to a layer; falls back to all folds when the design predates layering."""
+def layer_ids(design: dict, layer: str = "all") -> list[str]:
+    """Fold ids of the (single, transparent) validation layer = every predeclared fold."""
     if layer not in LAYERS:
-        raise ValueError(f"unknown fold layer: {layer}")
-    folds = design["evaluation"]["folds"]
-    if not any("layer" in fold for fold in folds):
-        return [fold["id"] for fold in folds] if layer == "research" else []
-    return [fold["id"] for fold in folds if fold.get("layer", "research") == layer]
+        raise ValueError(f"unknown fold layer: {layer} (V62-A6 law has only 'all')")
+    return [fold["id"] for fold in design["evaluation"]["folds"]]
 
 
 def _annualized(block: dict) -> float | None:
@@ -40,8 +43,8 @@ def _annualized(block: dict) -> float | None:
     return float(ret) * (365.0 / days)
 
 
-def layer_summary(report: dict, design: dict, *, cost: str = "cost-1.0", layer: str = "sealed") -> dict:
-    """Aggregate one persisted qualification report over a single fold layer."""
+def layer_summary(report: dict, design: dict, *, cost: str = "cost-1.0", layer: str = "all") -> dict:
+    """Aggregate one persisted qualification report over the transparent validation layer."""
     ids = layer_ids(design, layer)
     blocks = ((report.get("scenarios") or {}).get(cost) or {}).get("folds") or {}
     rows = []
@@ -68,6 +71,10 @@ def layer_summary(report: dict, design: dict, *, cost: str = "cost-1.0", layer: 
         n=len(rows),
         mean_sharpe=round(float(np.mean(sharpes)), 3) if sharpes else None,
         min_sharpe=round(float(np.min(sharpes)), 3) if sharpes else None,
+        # V62-A6: minimax = the worst fold is the binding score, not the average of cherry picks.
+        worst_fold=(min((r for r in rows if r["net_sharpe"] is not None),
+                        key=lambda r: float(r["net_sharpe"]), default={}).get("fold")),
+        spread=(round(float(np.max(sharpes) - np.min(sharpes)), 3) if sharpes else None),
         positive_fraction=round(sum(1 for s in sharpes if s > 0) / len(sharpes), 3) if sharpes else None,
         mean_annualized_net=round(float(np.mean(anns)), 4) if anns else None,
         max_drawdown=round(float(np.max(dds)), 4) if dds else None,
@@ -76,11 +83,11 @@ def layer_summary(report: dict, design: dict, *, cost: str = "cost-1.0", layer: 
     return summary
 
 
-def materiality_check(sealed_summary: dict, design: dict) -> dict:
-    """P5: the sealed layer must clear the declared economic-significance bar, not just safety."""
+def materiality_check(validation_summary: dict, design: dict) -> dict:
+    """P5: the (transparent) validation layer must clear the economic-significance bar, not just safety."""
     spec = (design.get("generalization") or {}).get("materiality") or {}
     bar = spec.get("minimum_annual_net_return")
-    value = sealed_summary.get("mean_annualized_net")
+    value = validation_summary.get("mean_annualized_net")
     if bar is None or value is None:
         return dict(name="materiality", status="insufficient", bar=bar, value=value)
     return dict(

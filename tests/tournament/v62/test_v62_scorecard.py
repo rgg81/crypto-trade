@@ -329,3 +329,75 @@ def test_post_beta_refresh_repairs_crisis_fold_resilience():
     _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
     assert report["generalization"]["checks"]["crisis_fold_resilience"] is False
     assert report["generalization"]["status"] == "failed"
+
+
+# ---------------------------------------------------------------- V62-A2 two-tier sleeve mandates
+
+def test_design_tiers_every_family():
+    validated = D.validate_design(_frozen_design(), require_frozen=False)
+    tiers = validated["regimes"]["family_tiers"]
+    from crypto_trade.tournament.v62.templates import FAMILY_NAMES
+    assert set(tiers) == set(FAMILY_NAMES)
+    assert set(k for k, v in tiers.items() if v == "market_neutral") == {
+        "neutral_relative_value", "carry", "regime_gated_mean_reversion"
+    }
+    assert set(k for k, v in tiers.items() if v == "directional") == {
+        "trend", "convex_vol_breakout"
+    }
+
+
+def test_design_rejects_bad_family_tiers():
+    raw = _frozen_design()
+    raw["regimes"]["family_tiers"] = {"trend": "directional"}
+    with pytest.raises(ValueError, match="every frozen strategy family"):
+        D.validate_design(raw, require_frozen=False)
+    raw = _frozen_design()
+    raw["regimes"]["family_tiers"]["carry"] = "sideways"
+    with pytest.raises(ValueError, match="market_neutral or directional"):
+        D.validate_design(raw, require_frozen=False)
+
+
+def test_rally_participation_exempt_lookup_fail_tight():
+    from crypto_trade.tournament.v62 import regime_evaluation as RE
+    design = _frozen_design()
+    assert RE.rally_participation_exempt(design, "carry") is True
+    assert RE.rally_participation_exempt(design, "trend") is False
+    assert RE.rally_participation_exempt(design, "not-a-family") is False
+    assert RE.rally_participation_exempt(design, None) is False
+    naked = copy.deepcopy(design)
+    naked["regimes"].pop("family_tiers")
+    assert RE.rally_participation_exempt(naked, "carry") is False  # no tiers = all bind (V61 law)
+
+
+def test_rally_exempt_spares_participation_but_not_the_hard_loss_ban():
+    from crypto_trade.tournament.v62 import regimes as R
+    b = R.RiskBudget()
+
+    def row(ok=True, cap=False):
+        return {"regime": "rally", "passed": ok, "capture_met": cap}
+
+    # 3 windows, zero captures: binding for directional, exempt for the neutral tier
+    rows = [row(), row(), row()]
+    strict = R.regime_summary(rows, b)["rally"]
+    exempt = R.regime_summary(rows, b, rally_exempt=True)["rally"]
+    assert strict["passed"] is False and strict["capture_required"] == 2
+    assert exempt["passed"] is True and exempt["tier_exempt"] is True
+    assert exempt["capture_met"] == 0  # disclosure survives the exemption
+    # a hard window failure still kills the regime for an exempt sleeve
+    hard = R.regime_summary([row(), row(ok=False), row()], b, rally_exempt=True)["rally"]
+    assert hard["passed"] is False
+
+
+def test_design_account_policy_optional_and_validated():
+    raw = _frozen_design()
+    assert raw["evaluation"]["account_policy"]["reset_per_phase"] is True
+    assert set(raw["evaluation"]["account_policy"]["phases"]) == {
+        "development", "holdout", "catchup"
+    }
+    raw = _frozen_design()
+    raw["evaluation"]["account_policy"]["phases"] = ["holdout", "premarket"]
+    with pytest.raises(ValueError, match="non-empty list of measured phases"):
+        D.validate_design(raw, require_frozen=False)
+    naked = copy.deepcopy(_frozen_design())
+    naked["evaluation"].pop("account_policy")
+    assert D.validate_design(naked, require_frozen=False)  # key stays optional (pre-V62 law)

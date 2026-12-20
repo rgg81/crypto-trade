@@ -52,7 +52,6 @@
         "fit_end": "2022-07-04T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-1",
-        "layer": "research",
         "start": "2022-07-11T00:00:00Z"
       },
       {
@@ -60,7 +59,6 @@
         "fit_end": "2022-10-03T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-2",
-        "layer": "sealed",
         "start": "2022-10-10T00:00:00Z"
       },
       {
@@ -68,7 +66,6 @@
         "fit_end": "2023-01-02T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-3",
-        "layer": "research",
         "start": "2023-01-09T00:00:00Z"
       },
       {
@@ -76,7 +73,6 @@
         "fit_end": "2023-04-03T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-4",
-        "layer": "sealed",
         "start": "2023-04-10T00:00:00Z"
       },
       {
@@ -84,7 +80,6 @@
         "fit_end": "2023-07-03T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-5",
-        "layer": "research",
         "start": "2023-07-10T00:00:00Z"
       },
       {
@@ -92,7 +87,6 @@
         "fit_end": "2023-10-02T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-6",
-        "layer": "research",
         "start": "2023-10-09T00:00:00Z"
       },
       {
@@ -100,7 +94,6 @@
         "fit_end": "2024-01-01T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-7",
-        "layer": "sealed",
         "start": "2024-01-08T00:00:00Z"
       },
       {
@@ -108,7 +101,6 @@
         "fit_end": "2024-04-01T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-8",
-        "layer": "research",
         "start": "2024-04-08T00:00:00Z"
       }
     ],
@@ -320,18 +312,14 @@
       "minimum_effective_breadth": 12.0,
       "minimum_mean_lower_bound": 0.0,
       "minimum_positive_fold_fraction": 0.625,
-      "minimum_sharpe_lower_bound": 0.0,
-      "research_fold_ids": [
-        "fold-1",
-        "fold-3",
-        "fold-5",
-        "fold-6",
-        "fold-8"
-      ],
-      "sealed_fold_ids": [
-        "fold-2",
-        "fold-4",
-        "fold-7"
+      "minimum_sharpe_lower_bound": 0.0
+    },
+    "account_policy": {
+      "reset_per_phase": true,
+      "phases": [
+        "development",
+        "holdout",
+        "catchup"
       ]
     }
   },
@@ -504,19 +492,15 @@
       "convex_vol_breakout"
     ],
     "fold_layers": {
-      "rationale": "P1 nested selection: team feedback is computed only from research folds; the deep-dive ranker scores only sealed folds. Sealed folds live inside the frozen training calendar, so no new calendar days are consumed and no burned window is involved.",
-      "schema": "top40-v62-fold-layers-v1",
-      "sealed_fold_ids": [
-        "fold-2",
-        "fold-4",
-        "fold-7"
-      ]
+      "schema": "top40-v62-fold-layers-v2",
+      "policy": "transparent_minimax",
+      "rationale": "V62-A6: the V61 sealed/research split was label-level theatre over mounted tape (addendum F4.2). All eight predeclared folds are the validation layer; team feedback shows every fold leg; the deep-dive ranker scores the minimax (worst fold mean Sharpe across cost scenarios). No hidden selection surface exists."
     },
     "frozen_at": "2026-12-17T19:42:14Z",
     "frozen_by": "organizer-v62-pre-launch",
     "materiality": {
       "cost_multiplier": 1.0,
-      "layer": "sealed",
+      "layer": "all",
       "minimum_annual_net_return": 0.03,
       "rationale": "P5: V54 certified near-zero books because significance and safety were sufficient. Safety without materiality = flat. Bar expressed as annualized net return on the sealed qualification layer, frozen before the field.",
       "schema": "top40-v62-materiality-v1"
@@ -687,7 +671,13 @@
       "minimum_regime_windows": 3
     },
     "schema": "top40-v62-regimes-v1",
-    "feasibility_carry_daily": 0.0005
+    "family_tiers": {
+      "trend": "directional",
+      "convex_vol_breakout": "directional",
+      "neutral_relative_value": "market_neutral",
+      "carry": "market_neutral",
+      "regime_gated_mean_reversion": "market_neutral"
+    }
   },
   "research_budget": {
     "active_seconds_per_round": 5400,
