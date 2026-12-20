@@ -16,6 +16,14 @@
         "start": "2024-07-15T00:00:00Z",
         "end": "2026-11-24T00:00:00Z"
       }
+    },
+    {
+      "description": "V61 sealed reveal executed 2026-12-20 on frozen release 762097a4 (design 0d7b5c89, toolchain ~/.top40v61-stage, CPU 15, single-thread): deep-dive signal test first (1/12 ablation-certified: team-01 trend r1), stage-2 ensemble not_formed (0 legs, family-diversity law), holdout 2025-07-21..2026-07-20 measured 0/12 passed, catchup 2026-07-27..2026-11-24 measured 0/12 passed (dominant blockers: uncaptured 2026-Q3 rally window, vol_footprint_floor non-participation, sign_test reversals). Final V61 ladder 0 qualified; criteria frozen pre-launch and NOT tuned after reveal; retrospective_screening only; no paper authority or launch authority implied. Evidence archived under tournament/top40-v61/private/field-closeout/.",
+      "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "period": {
+        "start": "2025-07-21T00:00:00Z",
+        "end": "2026-11-24T00:00:00Z"
+      }
     }
   ],
   "disclosures": [
