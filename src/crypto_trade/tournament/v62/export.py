@@ -452,7 +452,7 @@ CHECK_LANE_SCRIPT = '''#!/usr/bin/env python3
 """Local preflight check for a participant lane before round end.
 
 Verifies:
-1. configuration.json is valid JSON, <= 8 tunable numeric/bool params, and matches --family.
+1. configuration.json is valid JSON, <= 5 tunable numeric/bool params, and matches --family.
 2. strategy.py passes static AST rules (allowlisted imports, no tickers/dates/epochs/.open).
 3. build_strategy(config) loads and produces valid Books on sample Mondays from the training mount.
 """
@@ -610,7 +610,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lane", type=Path, default=Path("."), nargs="?")
     parser.add_argument("--family", default=None)
-    parser.add_argument("--max-params", type=int, default=8)
+    parser.add_argument("--max-params", type=int, default=5)
     args = parser.parse_args()
 
     lane = args.lane.resolve()

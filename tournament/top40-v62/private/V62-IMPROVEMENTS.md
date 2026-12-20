@@ -113,3 +113,54 @@ windows untouchable; evidence classes honest; no capital without explicit author
   the two-tier law; calendar = same fixed division with reuse disclosure + retrospective cap;
   kit export/audit machinery carried; tests/tournament/v62 must pass + `check_edition_v62` GREEN
   before calibration/kit/release; feasibility certificates re-earned under V62-A1.
+
+## V62 implementation status (recorded at the B/C bundle)
+
+- `V62-B1` **IMPLEMENTED.** Params 8→5 (anti_overfit, design default, export `--max-params`,
+  check_lane + participant docs). Tickets 36→12 per team (design.json/design.py/budgets).
+  `anti_overfit.deflated_sharpe` added with `t ≥ sqrt(2 ln N)` hurdle; AMENDED vs plan: N counts
+  organizer-observable unique graded bundles (a lower bound — local looks are unobservable by law),
+  and the bar is applied at deep-dive CERTIFICATION, not as a new IS ladder wall (V58
+  unsatisfiable-wall law; worst-regime minimax scoring already landed with A6).
+- `V62-B2` **IMPLEMENTED (diagnostic-only).** Weekly cross-sectional rank-IC of the team's own
+  recorded positions vs next-period returns (`rank_ic.py`), attached per scenario in
+  `qualification.evaluate_numerical`, rendered in after-round feedback + deep-dive records.
+  AMENDED vs plan: the "≥65% positive IS quarters" requirement was NOT made a gate — a rank-IC
+  floor over ~40 symbols is not provably satisfiable on flat tape and would recreate the V58 wall
+  failure; conformance-vs-signal divergence is surfaced to the team each round instead.
+- `V62-B3` **IMPLEMENTED.** Four generic scale/sign tapes in `stress_lab.py`
+  (`generic_symmetric` class): `synth_funding_compression` (×0.2 both signs, prices untouched),
+  `synth_correlation_spike` (residual dispersion →0.32×, median path preserved),
+  `synth_vol_scaling_half` / `synth_vol_scaling_double` (window-mean log-return preserved exactly,
+  std ×0.5/×2.0 — opposite twins block one-directional tuning). Sign-mirrored tape already existed
+  (`synth_mirrored_bear_tape`). Full crisis set 15→19; field FAST set unchanged (organizer
+  full-mode ladder + deep-dive rank); participant law now states 19 conditions in five classes.
+  Proof test `test_v62_b3_generic_symmetric_stresses_are_transforms_not_shapes` verifies the
+  transforms arithmetically (determinism, price-invariance, mean/std ratios) — no calendar shape.
+- `V62-B4` **IMPLEMENTED.** Design validation refuses frozen rosters with <3 distinct concrete
+  models or any `auto`; roster 4× qwen3.8-max / 4× deepseek-v4-pro / 4× glm-5.4 (probe-verified
+  live); `cross_model_bonus=0.10` rewards modelspan diversity in ensemble leg scoring.
+- `V62-B5` **REJECTED FOR THIS EDITION (recorded).** The coupled engine prices fills on 8h bars
+  with a taker haircut; it has no order-book depth, so a "maker blend" would fabricate fill
+  probabilities the engine cannot certify — that is invented economics, not measured frictions.
+  The 2x cost tier is the honest stress margin against underestimation. If depth data is ever
+  mounted (U2 build, C1), revisit with a queue-position model justified by microstructure
+  generality, never by sealed-era fit.
+- `V62-C1` **PLANNED (not built — needs a real data acquisition, organizer decision).** U2 =
+  USD-M perps ranked 41–100 by quote volume over 2022–2025 (collapsed-name coverage law applies:
+  LUNA/LUNC/USTC/FTT-era symbols included if listed on USD-M in-window), same 8h bar schema,
+  same causal guards; built ADDITIVELY in `~/crypto-trade-data` as a NEW sealed generation via
+  `tools/…/data_repository.py`, hashed, burned-registry entry at creation, never mounted in any
+  participant jail before its promotion-gate phase. Zero-shot transfer gate: IS-qualified books
+  run on U2 read-only at paper-eligibility time (pre-paper, post-holdout). NOT used in the V62
+  field itself — the frozen V62 calendar/data division is unchanged (standing directive).
+- `V62-C2` **ADOPTED AS PROGRAM LAW (recorded, to ship in NEXT-EDITION).** Promotion tiers:
+  (1) unseen IS ladder pass = qualification only; (2) burned Top-40 2025-H2+ tape = sanity screen,
+  never tuned-to, never a promotion authority alone; (3) U2 zero-shot (once built) = pre-paper
+  gate; (4) forward paper clock, pre-committed ≥6-month / ≥2-regime contract = certification tier.
+  Organizer-discretion desks (V58-style) always carry the `organizer_discretion_non_qualifying`
+  label. No history-only "winner" claims anywhere.
+- `V62-C3` **IMPLEMENTED.** `ensemble.select_blind_ensemble_legs` supports
+  `leg_basis: clean_signal` (structurally clean + signal-certified + stress-passed) as the V62
+  default; legacy `is_passed` retained; design validates the key; `holdout_field_v62`/deep-dive
+  candidate rows carry the new flags; formed ensemble still must clear the sealed ladder.

@@ -262,12 +262,12 @@ def test_v62_blind_stage2_ensemble_selects_uncorrelated_certified_families_only(
     s5_dup = pd.Series(rng.normal(0.0003, 0.004, 1000), index=idx)
 
     candidates = [
-        dict(team="team-01", round=1, family="trend", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.5),
-        dict(team="team-02", round=2, family="neutral_relative_value", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.4),
-        dict(team="team-03", round=1, family="carry", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.3),
-        dict(team="team-04", round=1, family="regime_gated_mean_reversion", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.2),
-        dict(team="team-06", round=1, family="trend", is_passed=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.1),
-        dict(team="team-05", round=1, family="convex_vol_breakout", is_passed=True, ablation_certified=True, stresses_passed=False, is_rank_score=2.0),  # failed stresses!
+        dict(team="team-01", round=1, family="trend", is_passed=True, structurally_clean=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.5),
+        dict(team="team-02", round=2, family="neutral_relative_value", is_passed=True, structurally_clean=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.4),
+        dict(team="team-03", round=1, family="carry", is_passed=True, structurally_clean=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.3),
+        dict(team="team-04", round=1, family="regime_gated_mean_reversion", is_passed=True, structurally_clean=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.2),
+        dict(team="team-06", round=1, family="trend", is_passed=True, structurally_clean=True, ablation_certified=True, stresses_passed=True, is_rank_score=1.1),
+        dict(team="team-05", round=1, family="convex_vol_breakout", is_passed=True, structurally_clean=True, ablation_certified=True, stresses_passed=False, is_rank_score=2.0),  # failed stresses!
     ]
     is_returns = {
         "team-01": s1,
@@ -303,8 +303,8 @@ def test_v62_design_json_validates_and_is_clean_draft():
     assert tuple(validated["generalization"]["families"]) == templates.FAMILY_NAMES
 
 
-# 9. All-Auto 12-team roster (alibaba token-plan `auto` / max, Hermes transport) covers all 5 families
-def test_v62_all_auto_roster_covers_every_family():
+# 9. V62-B4 roster: twelve teams span three distinct token-plan model families
+def test_v62_b4_roster_spans_three_model_families():
     from collections import Counter
 
     from crypto_trade.tournament.v62 import models as M, policy as P
@@ -313,22 +313,40 @@ def test_v62_all_auto_roster_covers_every_family():
     validated = D.validate_design(raw, require_frozen=False)
     assignments = validated["roster"]["assignments"]
     assert len(assignments) == 12
-    # Organizer token-economy directive: all twelve teams run token-plan `auto`; every id must
-    # resolve in the family registry.
-    assert Counter(a["model"] for a in assignments) == Counter({"auto": 12})
+    # V62-B4: the V61 12/12 `auto` roster was one strategy generator wearing twelve hats.
+    assert Counter(a["model"] for a in assignments) == Counter(
+        {"qwen3.8-max": 4, "deepseek-v4-pro": 4, "glm-5.4": 4}
+    )
+    assert all(a["model"] != "auto" for a in assignments)
     for a in assignments:
         assert a["provider"] == "alibaba"
         assert a["transport"] == "hermes"
         assert a["reasoning_effort"] == "max"
         assert M.for_model(a["model"]).model == a["model"]
-    assert M.for_model("auto").key == "auto"
-    assert P.engine_policy(validated, team="team-01").agents.model == "auto"
+    assert P.engine_policy(validated, team="team-01").agents.model == "qwen3.8-max"
     assert P.engine_policy(validated, team="team-12").agents.researcher_effort == "max"
 
     fam_map = templates.assign_families([a["team"] for a in assignments])
     for fam in templates.FAMILY_NAMES:
         teams_in_fam = [a["team"] for a in assignments if fam_map[a["team"]] == fam]
         assert len(teams_in_fam) >= 2, f"{fam} has fewer than 2 teams"
+        models_in_fam = {a["model"] for a in assignments if fam_map[a["team"]] == fam}
+        assert len(models_in_fam) >= 2, f"{fam} is monocultured on one model"
+
+
+def test_v62_b4_frozen_roster_refuses_monoculture():
+    raw = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    for a in raw["roster"]["assignments"]:
+        a["model"] = "auto"
+    raw["state"] = "frozen"
+    raw["generalization"]["frozen_at"] = "2026-12-20T00:00:00Z"
+    raw["generalization"]["frozen_by"] = "b4-poison-test"
+    try:
+        D.validate_design(raw, require_frozen=True)
+    except ValueError as exc:
+        assert "V62-B4" in str(exc)
+    else:
+        raise AssertionError("frozen all-auto roster must be refused under V62-B4")
 
 
 # 10. t62sdk causal risk & crisis helpers pass static source_review with 0 findings and behave causally
@@ -375,11 +393,11 @@ def test_v62_combinatorial_stage2_overcomes_correlated_anchor():
     anchor = (f1 + f2 + f3) / 1.5 + base * 0.25
 
     candidates = [
-        dict(team="team-07", round=3, family="neutral_relative_value", is_passed=True, ablation_certified=True, basket_signal_certified=True, stresses_passed=True, is_rank_score=3.0),
+        dict(team="team-07", round=3, family="neutral_relative_value", is_passed=True, structurally_clean=True, ablation_certified=True, basket_signal_certified=True, stresses_passed=True, is_rank_score=3.0),
         # team-12 certified via basket_signal_certified (not strict ablation CI) — V62 must qualify it!
-        dict(team="team-12", round=3, family="neutral_relative_value", is_passed=True, ablation_certified=False, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.4),
-        dict(team="team-01", round=3, family="trend", is_passed=True, ablation_certified=True, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.5),
-        dict(team="team-03", round=3, family="carry", is_passed=True, ablation_certified=False, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.2),
+        dict(team="team-12", round=3, family="neutral_relative_value", is_passed=True, structurally_clean=True, ablation_certified=False, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.4),
+        dict(team="team-01", round=3, family="trend", is_passed=True, structurally_clean=True, ablation_certified=True, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.5),
+        dict(team="team-03", round=3, family="carry", is_passed=True, structurally_clean=True, ablation_certified=False, basket_signal_certified=True, stresses_passed=True, is_rank_score=1.2),
     ]
     is_returns = {"team-07": anchor, "team-12": f1, "team-01": f2, "team-03": f3}
     design = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())

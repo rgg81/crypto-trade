@@ -25,6 +25,7 @@ import pandas as pd
 
 
 DEFAULT_STAGE2_POLICY = dict(
+    leg_basis="is_passed",
     require_is_passed=True,
     require_ablation_certified=False,
     require_signal_certified=True,
@@ -80,16 +81,36 @@ def select_blind_ensemble_legs(
 
     eligible: list[dict] = []
     rejected: list[dict] = []
+    # V62-C3 (addendum F5/F4.1): formation authority is the SEALED ladder, not the IS gate.
+    # leg_basis "clean_signal" (V62 default): a leg is eligible when it is STRUCTURALLY CLEAN
+    # (no cost view halts/ruins/breaches, crisis folds survive) AND signal-certified (ablation or
+    # the basket signal test) AND stress-passed. Requiring the full IS ladder pass produced 0
+    # eligible legs in three consecutive editions — the ensemble then could never even FORM,
+    # so the all-weather claim died unreachable. The ensemble itself still must pass every sealed
+    # gate; a weak coalition is rejected by the holdout, which is where authority belongs.
+    # leg_basis "is_passed" preserves the legacy V61 law for reproducibility.
+    leg_basis = str(policy.get("leg_basis", "is_passed"))
     for row in candidates:
         reasons = []
-        if policy["require_is_passed"] and not row.get("is_passed", False):
-            reasons.append("is_gates_failed")
-        if policy.get("require_ablation_certified", False) and not row.get("ablation_certified", False):
-            reasons.append("ablation_not_certified")
-        if policy.get("require_signal_certified", False) and not (
-            row.get("ablation_certified", False) or row.get("basket_signal_certified", False)
-        ):
-            reasons.append("signal_not_certified")
+        if leg_basis == "clean_signal":
+            if not row.get("structurally_clean", False):
+                reasons.append("structurally_broken")
+            certified = row.get("ablation_certified", False) or row.get(
+                "basket_signal_certified", False
+            )
+            if policy.get("require_signal_certified", True) and not certified:
+                reasons.append("signal_not_certified")
+        else:
+            if policy["require_is_passed"] and not row.get("is_passed", False):
+                reasons.append("is_gates_failed")
+            if policy.get("require_ablation_certified", False) and not row.get(
+                "ablation_certified", False
+            ):
+                reasons.append("ablation_not_certified")
+            if policy.get("require_signal_certified", False) and not (
+                row.get("ablation_certified", False) or row.get("basket_signal_certified", False)
+            ):
+                reasons.append("signal_not_certified")
         if policy["require_stresses_passed"] and not row.get("stresses_passed", False):
             reasons.append("stresses_not_passed")
         if row["team"] not in clipped or len(clipped[row["team"]]) < 30:
@@ -253,6 +274,7 @@ def select_blind_ensemble_legs(
     qualified = len(selected) >= min_fam
     return dict(
         schema="top40-v62-stage2-blind-ensemble-v1",
+        leg_basis=leg_basis,
         qualified=qualified,
         # V62 I6: explicit formation status so a family shortfall is labeled, not silently
         # "unformed". With allow_family_shortfall_composite, a correlation-diversified

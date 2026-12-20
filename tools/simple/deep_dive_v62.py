@@ -32,6 +32,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
 
 from measure_v62 import measure, summarise  # noqa: E402
 from crypto_trade.tournament.v62 import fold_layers  # noqa: E402
+from crypto_trade.tournament.v62 import anti_overfit  # noqa: E402
 
 
 def measured_bundle(release: Path, team: str, number: int):
@@ -348,6 +349,27 @@ def evaluate_candidate(
     else:
         verdict = "inconclusive"
 
+    # V62-B1 try-count deflation: a book's claimed dev edge must clear its own search noise.
+    # N is organizer-observable — the team's UNIQUE graded configurations across every round
+    # (a deliberate lower bound: untracked local looks are invisible and thus not charged).
+    _bundle_dirs = sorted((release_path / "simple").glob(f"{team}-r*/bundles"))
+    _n_trials = len({p.name for d in _bundle_dirs if d.is_dir() for p in d.iterdir() if not p.name.endswith(".json")})
+    _dev = design["calendar"]["development"]
+    _dev_years = max(
+        (pd.Timestamp(_dev["end"]) - pd.Timestamp(_dev["start"])).days / 365.25, 1e-9
+    )
+    _dev_sharpe = (report["scenarios"]["cost-1.0"].get("phases") or {}).get(
+        "development", {}
+    ).get("net_sharpe")
+    deflation = (
+        anti_overfit.deflated_sharpe(_dev_sharpe, _n_trials, years=_dev_years)
+        if _dev_sharpe is not None
+        else None
+    )
+    signal_certified = bool(passed and deflation and deflation["survives"])
+    # V62-B2: this book's own-decision rank-IC (diagnostic; recorded for the field post-mortem).
+    rank_ic = (report["scenarios"]["cost-1.0"] or {}).get("rank_ic")
+
     # V62 powered vol-matched multi-regime pooled signal test on IS+Dev
     release = load_release(release_path)
     basket_eq = basket_daily_equity(release.store)
@@ -424,6 +446,9 @@ def evaluate_candidate(
         verdict=verdict,
         basket_signal_test=basket_test,
         required_effect_for_certification=float(lower * -1 + 1e-12) if lower <= 0 else 0.0,
+        deflation=deflation,
+        signal_certified=signal_certified,
+        rank_ic=rank_ic,
     )
 
 
@@ -558,7 +583,9 @@ def main(argv):
             f"ablation pooled {result['pooled_effect']:+.3e}/d ({result['annualized_effect']*100:+.2f}%/yr) "
             f"CI [{result['interval'][0]:+.3e}, {result['interval'][1]:+.3e}] folds {result['positive_fraction']:.0%} -> {result['verdict']}\n"
             f"vol-matched signal_test: verdict={bst['verdict']} ann_excess={(bst.get('annual_excess') or 0)*100:+.2f}%/yr "
-            f"down_ex={(bst.get('down_regime_mean_excess') or 0)*36500:+.2f}%/yr lb={bst.get('lower_bound')}",
+            f"down_ex={(bst.get('down_regime_mean_excess') or 0)*36500:+.2f}%/yr lb={bst.get('lower_bound')}\n"
+            f"deflation: {result.get('deflation') or 'n/a'} signal_certified={result.get('signal_certified')} "
+            f"rank_ic={result.get('rank_ic') or 'n/a'}",
             flush=True,
         )
 

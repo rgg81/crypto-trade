@@ -31,7 +31,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_v62_ensemble import build_ensemble_lane, load_leg_from_release  # noqa: E402
-from deep_dive_v62 import is_robustness_score, select_candidates  # noqa: E402
+from deep_dive_v62 import is_robustness_score, select_candidates, _structurally_clean  # noqa: E402
 from measure_v62 import measure, summarise  # noqa: E402
 
 
@@ -192,7 +192,9 @@ def prepare_stage2_blind_ensemble(
                 round=number,
                 family=families.get(team, "unknown"),
                 is_passed=rep.get("numerical_status") == "passed",
+                structurally_clean=_structurally_clean(rep),
                 ablation_certified=deep.get("verdict") == "certified",
+                signal_certified=bool(deep.get("signal_certified", False)),
                 basket_signal_certified=(deep.get("basket_signal_test") or {}).get("verdict") == "certified",
                 stresses_passed=bool(deep.get("stresses_passed", False)),
                 is_rank_score=float(deep.get("is_rank_score", is_robustness_score(rep, meta))),

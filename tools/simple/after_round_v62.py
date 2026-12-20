@@ -212,6 +212,10 @@ def compute_diagnostics(report_dir: Path, report: dict, *, research_ids: set[str
     diag["development_market_beta"] = dev.get("market_beta")
     diag["development_net_return"] = dev.get("net_return")
     diag["development_drawdown"] = dev.get("maximum_hourly_drawdown")
+    # V62-B2: own-decision rank-IC diagnostic (weights vs next-week cross-sectional returns).
+    ric = scenario.get("rank_ic")
+    if isinstance(ric, dict) and ric.get("weeks"):
+        diag["rank_ic"] = ric
 
     fills_path = report_dir / "cost-1.0" / "fills.csv.gz"
     if not fills_path.is_file():
@@ -511,6 +515,20 @@ def render(payload):
     def num(value, scale=1.0, digits=2):
         return "n/a" if value is None else f"{value * scale:.{digits}f}"
 
+    ric = diag.get("rank_ic")
+    if isinstance(ric, dict) and ric.get("weeks"):
+        rank_ic_line = (
+            f"signal rank-IC      {ric['mean']:+.3f} weekly (t={ric['t_stat']}, "
+            f"{ric['positive_fraction'] * 100:.0f}% of {ric['weeks']} "
+            f"entry weeks positive)   (diagnostic: your weights vs next {ric['horizon_days']}d returns — "
+            "conformance says safe, rank-IC says informative)"
+        )
+    else:
+        rank_ic_line = (
+            "signal rank-IC      n/a (fewer than 4 dated weekly positions — the book barely "
+            "expressed a cross-sectional view)"
+        )
+
     failures = payload.get("failures") or []
     lines = [
         f"# Round {payload['round']} host measurement",
@@ -541,6 +559,7 @@ def render(payload):
         f"max symbol share    {num(full.get('maximum_symbol_gross_share'))}   (limit <= 0.25)",
         f"active hours        {num(full.get('active_hour_fraction'), 100.0)}%   (limit >= 10%)",
         f"stop exit share     {num(diag.get('stop_share'), 100.0)}% ({diag.get('stop_exits', 'n/a')}/{diag.get('fills_total', 'n/a')} fills)",
+        rank_ic_line,
         "",
     ]
 

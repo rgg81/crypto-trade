@@ -79,6 +79,10 @@ CRISIS_SCENARIOS = (
     "synth_dominance_rotation",
     "synth_real_episode_splice",
     "synth_deadcat_grind",
+    "synth_funding_compression",
+    "synth_correlation_spike",
+    "synth_vol_scaling_half",
+    "synth_vol_scaling_double",
 )
 
 # Regime classes the ladder must cover; passing one class says nothing about the next,
@@ -93,6 +97,11 @@ CRISIS_CLASSES = {
     "path_structure": ("synth_whipsaw_v_reversal", "synth_extended_chop",
                        "synth_dominance_rotation"),
     "market_microstructure": ("synth_liquidity_crunch_3x",),
+    # V62-B3: window-independent scale/sign symmetry transforms.
+    "generic_symmetric": (
+        "synth_funding_compression", "synth_correlation_spike",
+        "synth_vol_scaling_half", "synth_vol_scaling_double",
+    ),
 }
 
 
@@ -1012,6 +1021,67 @@ def _build_scenario_core(
             ff.loc[m, "rate"] = ff.loc[m, "rate"].astype(float) + 0.00015
         opts = dict(cost_multiplier=0.8, delay_hours=3, volume_multiplier=2.0)
         return base.with_transforms(arrays, funding_df=ff), start, end_ts, opts
+
+    # ---- V62-B3: generic SYMMETRIC transforms ----------------------------------------------------
+    # These are pure scale/sign transforms of the base tape. They carry NO window-specific shape:
+    # every stress tape in this edition must be calendar-agnostic, and these four test only the
+    # SCALE assumptions a book quietly depends on. Compressed funding kills the carry tailwind
+    # without moving a single price; a correlation spike destroys relative-value idiosyncrasy while
+    # leaving drifts alone; pure vol rescaling preserves every expected return and halves or doubles
+    # the noise. A pair of opposite-scale twins keeps one-directional tuning from passing.
+    if scenario == "synth_funding_compression":
+        # Funding compressed to 20% of its level in BOTH signs; prices untouched. A book that is
+        # really a funding harvest with a trend costume shows up here with flat returns and no edge.
+        start = start_39w
+        ff = base.funding_df.copy()
+        if len(ff):
+            ft = pd.to_datetime(ff["funding_time"], utc=True)
+            m = (ft >= start) & (ft < end_ts)
+            ff.loc[m, "rate"] = ff.loc[m, "rate"].astype(float) * 0.2
+        return base.with_transforms(base.clone_arrays(), funding_df=ff), start, end_ts, dict(opts)
+
+    if scenario == "synth_correlation_spike":
+        # Pairwise correlation forced toward the common factor (rho -> ~0.9 equivalent): every
+        # idiosyncratic deviation shrinks to 32% while the median path is preserved exactly. Mean-
+        # neutral per name; a pairs/NRV book loses its dispersion, a concentration book loses
+        # diversification it thought it had.
+        start = start_39w
+        i0 = int(base.hours.searchsorted(start))
+        i1 = int(base.hours.searchsorted(end_ts))
+        mkt = np.nanmedian(raw_lr[i0:i1], axis=1, keepdims=True)
+        delta_lr = np.zeros((H, S), dtype=np.float64)
+        delta_lr[i0:i1] = -0.68 * (raw_lr[i0:i1] - mkt)
+        cum = np.cumsum(delta_lr, axis=0)
+        arrays = _scale_ohlc_from_log_delta(base.arrays, cum)
+        return base.with_transforms(arrays), start, end_ts, dict(opts)
+
+    if scenario == "synth_vol_scaling_half":
+        # Pure volatility compression 0.5x: deviations rescaled around each name's own window mean,
+        # so expected returns are EXACTLY preserved and only the noise shrinks. Stops widen in
+        # signal space; breakout/trend engines must earn through quiet tape where costs dominate.
+        start = start_39w
+        i0 = int(base.hours.searchsorted(start))
+        i1 = int(base.hours.searchsorted(end_ts))
+        own = raw_lr[i0:i1].mean(axis=0, keepdims=True)
+        delta_lr = np.zeros((H, S), dtype=np.float64)
+        delta_lr[i0:i1] = -0.5 * (raw_lr[i0:i1] - own)
+        cum = np.cumsum(delta_lr, axis=0)
+        arrays = _scale_ohlc_from_log_delta(base.arrays, cum)
+        return base.with_transforms(arrays), start, end_ts, dict(opts)
+
+    if scenario == "synth_vol_scaling_double":
+        # Mirror of the half-tape: 2.0x pure noise, expected returns preserved. Tests stop-burst and
+        # de-risk discipline — the symmetric twin exists so the suite cannot be passed by tuning to
+        # one direction of the scale.
+        start = start_39w
+        i0 = int(base.hours.searchsorted(start))
+        i1 = int(base.hours.searchsorted(end_ts))
+        own = raw_lr[i0:i1].mean(axis=0, keepdims=True)
+        delta_lr = np.zeros((H, S), dtype=np.float64)
+        delta_lr[i0:i1] = 1.0 * (raw_lr[i0:i1] - own)
+        cum = np.cumsum(delta_lr, axis=0)
+        arrays = _scale_ohlc_from_log_delta(base.arrays, cum)
+        return base.with_transforms(arrays), start, end_ts, dict(opts)
 
     raise ValueError(f"unknown synthetic scenario: {scenario}")
 

@@ -178,9 +178,9 @@ def test_sleeve_rally_auc_not_recomputed():
 
 def _ens_candidates():
     return [
-        dict(team="team-01", round=1, family="trend", is_passed=True,
+        dict(team="team-01", round=1, family="trend", is_passed=True, structurally_clean=True,
              ablation_certified=True, stresses_passed=True, is_rank_score=1.5),
-        dict(team="team-06", round=1, family="trend", is_passed=True,
+        dict(team="team-06", round=1, family="trend", is_passed=True, structurally_clean=True,
              ablation_certified=True, stresses_passed=True, is_rank_score=1.1),
     ]
 
@@ -216,7 +216,7 @@ def test_two_families_form_blind_stage2_in_draft_design():
     s1 = pd.Series(rng.normal(0.0004, 0.004, 600), index=idx)
     s2 = pd.Series(rng.normal(0.0004, 0.004, 600), index=idx)
     cands = _ens_candidates() + [
-        dict(team="team-02", round=2, family="carry", is_passed=True,
+        dict(team="team-02", round=2, family="carry", is_passed=True, structurally_clean=True,
              ablation_certified=True, stresses_passed=True, is_rank_score=1.3)
     ]
     rets = dict(_ens_returns(), **{"team-02": s2})

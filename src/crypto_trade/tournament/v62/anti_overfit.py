@@ -22,7 +22,7 @@ from dataclasses import dataclass
 class OverfitBudget:
     """Starting points, to freeze before the field — not tuned per book."""
 
-    max_tunable_params: int = 8
+    max_tunable_params: int = 5
     min_ablation_effect_fraction: float = 0.5
 
 
@@ -102,9 +102,35 @@ def check_ablation_confirmation(
     )
 
 
+def deflated_sharpe(sharpe: float, n_trials: int, *, years: float = 1.0) -> dict:
+    """V62-B1 try-count deflation (Harvey–Liu style): the hurdle grows with the search.
+
+    Under the null, the expected MAXIMUM t-statistic of ``n`` independent tried configurations grows
+    like ``sqrt(2 ln n)``. A development Sharpe observed over ``years`` carries test statistic
+    ``t = sharpe * sqrt(years)``; it survives deflation only when ``t`` clears the multiple-testing
+    hurdle. This is a CERTIFICATION bar (deep-dive / Stage-2 leg screening), not an IS ladder gate:
+    V58 law says no new unsatisfiable walls, but a claimed edge that is smaller than the book's own
+    search noise is not an edge.
+
+    ``n_trials`` is organizer-observable: graded configurations the team actually submitted. It is a
+    LOWER bound (untracked local looks do not count), so the bar is deliberately generous.
+    """
+    import math
+
+    n = max(int(n_trials), 1)
+    t = float(sharpe) * math.sqrt(max(float(years), 1e-9))
+    hurdle = math.sqrt(2.0 * math.log(n)) if n > 1 else 0.0
+    return dict(
+        n_trials=n,
+        t_stat=round(t, 3),
+        hurdle=round(hurdle, 3),
+        survives=bool(t >= hurdle),
+        margin=round(t - hurdle, 3),
+    )
+
+
 def admission(configuration: dict, registration: dict, budget: OverfitBudget) -> dict:
     """All structural anti-overfitting checks for a submission."""
-
     param = check_parameter_budget(configuration, budget)
     reg = check_registration(registration)
     failures = []

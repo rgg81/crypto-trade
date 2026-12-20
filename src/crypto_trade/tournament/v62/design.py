@@ -103,7 +103,7 @@ def draft_design():
             rounds=3,
             active_seconds_per_team=16200,
             active_seconds_per_round=5400,
-            evaluation_tickets_per_team=36,
+            evaluation_tickets_per_team=12,
             mandatory_diagnostic_tickets=None,
             request_input_token_bound=None,
             request_output_token_bound=None,
@@ -128,7 +128,7 @@ def draft_design():
                 vol_matched=True,
                 require_down_regime_nonnegative=True,
             ),
-            overfit_budget=dict(max_tunable_params=8, min_ablation_effect_fraction=0.5),
+            overfit_budget=dict(max_tunable_params=5, min_ablation_effect_fraction=0.5),
             clock_split=dict(develop_max_fraction=0.40, robustness_min_fraction=0.40, replay_max_fraction=0.20),
             families=[
                 "trend",
@@ -441,6 +441,8 @@ def _validate_generalization(value, *, frozen):
             ens["allow_family_shortfall_composite"], bool
         ):
             raise ValueError("stage2_ensemble allow_family_shortfall_composite must be a bool")
+        if ens.get("leg_basis", "is_passed") not in ("is_passed", "clean_signal"):
+            raise ValueError("stage2_ensemble leg_basis must be 'is_passed' or 'clean_signal'")
     _keys(value["overfit_budget"], {"max_tunable_params", "min_ablation_effect_fraction"}, "overfit_budget")
     _integer(value["overfit_budget"]["max_tunable_params"], "max_tunable_params")
     _number(value["overfit_budget"]["min_ablation_effect_fraction"], "min_ablation_effect_fraction")
@@ -660,6 +662,16 @@ def validate_design(value, *, require_frozen=False):
         names.append(assignment["team"])
     if len(names) != len(set(names)) or len(names) > roster["field_denominator"]:
         raise ValueError("duplicate teams or assignments exceeding the original field")
+    # V62-B4: a twelve-team field driven by one model is one strategy generator, not twelve.
+    # V61 was 12/12 'auto' and the field failed as a monoculture (correlated build errors, one
+    # ceiling). A frozen roster must span at least three distinct models; a router alias does
+    # not count as diversity because the router's choice, not the field, is the single point.
+    if frozen:
+        distinct_models = {a["model"] for a in roster["assignments"]}
+        if len(distinct_models) < 3 or "auto" in distinct_models:
+            raise ValueError(
+                "V62-B4: a frozen roster needs >=3 distinct concrete models and no 'auto' router alias"
+            )
     if frozen and len(names) != roster["field_denominator"]:
         raise ValueError("freeze the full original field, retaining absent/failed team slots")
     budget = value["research_budget"]

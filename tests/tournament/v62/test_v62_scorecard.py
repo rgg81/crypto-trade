@@ -126,7 +126,9 @@ def test_design_frozen_calendar_and_scorecard_gates():
     th = validated["evaluation"]["thresholds"]
     assert th["crisis_fold_ids"] == ["fold-1", "fold-2", "fold-3"]
     assert float(th["crisis_fold_maximum_drawdown"]) <= 0.10
-    assert Counter(a["model"] for a in validated["roster"]["assignments"]) == Counter({"auto": 12})
+    assert Counter(a["model"] for a in validated["roster"]["assignments"]) == Counter(
+        {"qwen3.8-max": 4, "deepseek-v4-pro": 4, "glm-5.4": 4}
+    ), "V62-B4: a frozen roster spans three real model families, never the 'auto' router"
 
 
 def test_design_scorecard_rejects_absolute_hurdles():
@@ -164,7 +166,7 @@ def test_stress_scenarios_and_classes_are_complete():
     _tiny_tape()  # registers t14data/t62sdk stubs before the lab import (order-safe with paper)
     from crypto_trade.tournament.v62 import stress_lab as SL
 
-    assert len(SL.CRISIS_SCENARIOS) == 15  # + P3 synth_deadcat_grind (V62)
+    assert len(SL.CRISIS_SCENARIOS) == 19  # + P3 synth_deadcat_grind; +B3 four generic_symmetric (V62)
     covered = set().union(*SL.CRISIS_CLASSES.values())
     assert covered == set(SL.CRISIS_SCENARIOS)
     assert set(SL.RALLY_SCENARIOS).isdisjoint(SL.CRISIS_SCENARIOS)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -506,3 +507,212 @@ def test_v62_a6_fold_layers_are_transparent_minimax():
         poison(bad)
         with pytest.raises(ValueError):
             D.validate_design(bad, require_frozen=True)
+
+# ----------------------------------------------------------- V62-B1/B2/C3 proof tests
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def test_v62_b1_degrees_of_freedom_cut_and_deflation_bar():
+    from pathlib import Path as _P
+
+    import json as _json
+
+    raw = _json.loads((_P(ROOT) / "tournament/top40-v62/design.json").read_text())
+    ob = raw["generalization"]["overfit_budget"]
+    assert ob["max_tunable_params"] == 5, "V62-B1 halves the graded-tape degrees of freedom"
+    rb = raw["research_budget"]
+    assert rb["evaluation_tickets_per_team"] == 12
+    assert rb["mandatory_diagnostic_tickets"] < rb["evaluation_tickets_per_team"]
+    budget = anti_overfit.OverfitBudget(**ob)
+    six = {"a": 1, "b": 2.0, "c": True, "d": 3, "e": 4.5, "f": 6}
+    assert anti_overfit.check_parameter_budget(six, budget)["passed"] is False
+    five = {k: v for k, v in six.items() if k != "f"}
+    assert anti_overfit.check_parameter_budget(five, budget)["passed"] is True
+    # deflation arithmetic: no search -> no haircut; search grows the hurdle as sqrt(2 ln N)
+    import math
+
+    assert anti_overfit.deflated_sharpe(1.5, 1)["survives"] is True
+    assert anti_overfit.deflated_sharpe(1.5, 1)["hurdle"] == 0.0
+    d36 = anti_overfit.deflated_sharpe(1.5, 36, years=1.0)
+    assert d36["hurdle"] == round(math.sqrt(2 * math.log(36)), 3)
+    assert d36["survives"] is False, "Sharpe 1.5 after 36 tried configs is search noise"
+    assert anti_overfit.deflated_sharpe(3.0, 36, years=1.0)["survives"] is True
+    # years scales the statistic: a 4-year window halves the required Sharpe
+    assert anti_overfit.deflated_sharpe(1.5, 36, years=4.0)["survives"] is True
+
+
+def test_v62_b2_weekly_rank_ic_measures_own_decision_quality():
+    from types import SimpleNamespace
+
+    from crypto_trade.tournament.v62 import rank_ic as RI
+
+    weeks, days_per_week, symbols = 10, 7, ["AUSDT", "BUSDT", "CUSDT", "DUSDT"]
+    hours = pd.date_range("2024-01-01", periods=weeks * days_per_week * 24, freq="1h", tz="UTC")
+    rng = np.random.default_rng(11)
+    closes = pd.DataFrame(index=hours, columns=symbols, dtype=float)
+    drift = np.zeros(len(hours))
+    daily_rate = {}
+    for w in range(weeks):
+        # each week, a different name has the highest forward drift
+        order = np.roll(np.arange(4), w)
+        for name, rank in zip(symbols, order):
+            daily_rate[(w, name)] = 0.002 * (3 - rank)
+    for name in symbols:
+        vals = [100.0]
+        for w in range(weeks):
+            step = (1 + daily_rate[(w, name)]) ** (1 / 24)
+            for _ in range(days_per_week * 24):
+                vals.append(vals[-1] * step * float(np.exp(rng.normal(0, 0.001))))
+        closes[name] = np.asarray(vals[1:])
+    rows = []
+    for w in range(weeks):
+        week_stamp = hours[w * days_per_week * 24].floor("D")
+        for name in symbols:
+            # weight PROPORTIONAL to that week's realized forward drift -> IC near +1
+            # (strictly positive: the engine also records short books, but this fixture tests ranking)
+            rows.append((week_stamp, name, 1.0, 0.0, 0.0, daily_rate[(w, name)] + 0.0021))
+    positions = pd.DataFrame(
+        rows, columns=["week", "symbol", "quantity", "stop_price", "entry_price", "weight_at_entry"]
+    )
+
+    class _Store:
+        hours = closes.index
+        symbols = tuple(closes.columns)
+        traded = np.ones(closes.shape, dtype=bool)
+
+        def raw_array(self, name):
+            if name == "bars/close":
+                return closes.to_numpy()
+            if name == "traded":
+                return np.ones(closes.shape, dtype=bool)
+            raise KeyError(name)
+
+    run = SimpleNamespace(simulation=SimpleNamespace(weekly_positions=positions))
+    good = RI.weekly_rank_ic(run, _Store())
+    assert good is not None and good["weeks"] >= 8  # the last week has no forward window by design
+    assert good["mean"] > 0.7 and good["positive_fraction"] == 1.0
+    assert good["t_stat"] is None or good["t_stat"] > 3
+
+    # inverted weights -> strongly negative IC (the book is systematically wrong)
+    inv = positions.copy()
+    inv["weight_at_entry"] = -inv["weight_at_entry"]
+    run_inv = SimpleNamespace(simulation=SimpleNamespace(weekly_positions=inv))
+    bad = RI.weekly_rank_ic(run_inv, _Store())
+    assert bad is not None and bad["mean"] < -0.7
+
+    # too few names -> refuses to speak
+    thin = positions[positions["symbol"].isin(["AUSDT", "BUSDT"])]
+    run_thin = SimpleNamespace(simulation=SimpleNamespace(weekly_positions=thin))
+    assert RI.weekly_rank_ic(run_thin, _Store()) is None
+
+
+def test_v62_c3_clean_signal_basis_makes_stage2_reachable():
+    import copy as _copy
+
+    from crypto_trade.tournament.v62 import ensemble
+
+    design = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
+    assert design["generalization"]["stage2_ensemble"]["leg_basis"] == "clean_signal"
+    rng = np.random.default_rng(19)
+    idx = pd.date_range("2024-01-01", periods=600, freq="D", tz="UTC")
+    series = {
+        f"team-0{i}": pd.Series(rng.normal(0.0004, 0.004, 600), index=idx) for i in (1, 2, 3)
+    }
+    # V61 reality: ZERO legs passed the IS ladder, yet all three here are clean and certified.
+    cands = [
+        dict(team="team-01", round=3, family="trend", is_passed=False, structurally_clean=True,
+             ablation_certified=True, stresses_passed=True, is_rank_score=1.4),
+        dict(team="team-02", round=3, family="carry", is_passed=False, structurally_clean=True,
+             basket_signal_certified=True, stresses_passed=True, is_rank_score=1.2),
+        dict(team="team-03", round=3, family="neutral_relative_value", is_passed=False,
+             structurally_clean=False, ablation_certified=True, stresses_passed=True,
+             is_rank_score=2.0),  # best score but structurally BROKEN -> must not enter
+    ]
+    sel = ensemble.select_blind_ensemble_legs(cands, series, design)
+    assert sel["leg_basis"] == "clean_signal"
+    assert sel["formation"] == "blind_stage2", sel["rejected"]
+    chosen = {r["team"] for r in sel["selected"]}
+    assert chosen == {"team-01", "team-02"}
+    rejected_map = {r["team"]: r["reasons"] for r in sel["rejected"]}
+    assert "structurally_broken" in rejected_map["team-03"]
+
+    # legacy basis reproducibility: the V61 law still refuses to form from 0 IS passes
+    legacy = _copy.deepcopy(design)
+    legacy["generalization"]["stage2_ensemble"]["leg_basis"] = "is_passed"
+    legacy["generalization"]["stage2_ensemble"]["require_is_passed"] = True
+    sel2 = ensemble.select_blind_ensemble_legs(cands, series, legacy)
+    assert sel2["formation"] == "not_formed"
+    assert all("is_gates_failed" in r["reasons"] for r in sel2["rejected"])
+
+
+def test_v62_b3_generic_symmetric_stresses_are_transforms_not_shapes():
+    """B3 proof: the four generic stresses are window-independent scale/sign transforms.
+
+    Prices untouched by funding compression; pure vol rescaling preserves every name's window
+    mean log-return EXACTLY and scales dispersion by exactly 0.5x / 2.0x; the correlation spike
+    shrinks residuals-to-common-factor dispersion to 0.32x while preserving the median path.
+    Nothing in these tapes encodes any calendar episode shape.
+    """
+    import sys as _sys
+    from pathlib import Path as _P
+    _sys.path.insert(0, str(_P(__file__).resolve().parent))
+    from test_v62_upgrades import _tiny_tape
+
+    base = _tiny_tape()  # registers the sdk stubs before the lab import
+    from crypto_trade.tournament.v62 import stress_lab as SL
+    rng = np.random.default_rng(7)
+    H, S = base.arrays["close"].shape
+    base.arrays["close"] = 100.0 * np.exp(
+        np.cumsum(rng.normal(0.0, 0.01, size=(H, S)), axis=0)
+    )
+
+    w0 = pd.Timestamp("2023-10-09T00:00:00Z")
+    w1 = pd.Timestamp("2024-07-08T00:00:00Z")
+    i0 = int(base.hours.searchsorted(w0))
+    i1 = int(base.hours.searchsorted(w1))
+
+    def _window_lr(tape):
+        c = np.log(np.where(tape.arrays["close"] > 0, tape.arrays["close"], np.nan))
+        d = np.zeros_like(c)
+        d[1:] = c[1:] - c[:-1]
+        return np.nan_to_num(d[i0:i1])
+
+    base_lr = _window_lr(base)
+
+    # give the fixture funding history BEFORE the stress window so the out-of-window
+    # invariant below is actually exercised
+    pre = base.funding_df.copy()
+    pre["funding_time"] = pd.to_datetime(pre["funding_time"], utc=True) - pd.Timedelta(days=120)
+    base.funding_df = pd.concat([pre, base.funding_df], ignore_index=True)
+
+    # registration + determinism across builds
+    for name in SL.CRISIS_CLASSES["generic_symmetric"]:
+        assert name in SL.CRISIS_SCENARIOS
+        t1 = SL.build_synthetic_scenario(base, name)[0]
+        t2 = SL.build_synthetic_scenario(base, name)[0]
+        assert np.array_equal(t1.arrays["close"], t2.arrays["close"])
+
+    # funding compression: identical prices, in-window rates x0.2, out-of-window untouched
+    tape, s0, s1, _ = SL.build_synthetic_scenario(base, "synth_funding_compression")
+    assert np.array_equal(tape.arrays["close"], base.arrays["close"])
+    ft = pd.to_datetime(tape.funding_df["funding_time"], utc=True)
+    inw = (ft >= s0) & (ft < s1)
+    assert inw.any() and (~inw).any()
+    assert np.allclose(tape.funding_df.loc[inw, "rate"].astype(float),
+                       0.2 * base.funding_df.loc[inw, "rate"].astype(float))
+    assert np.allclose(tape.funding_df.loc[~inw, "rate"].astype(float),
+                       base.funding_df.loc[~inw, "rate"].astype(float))
+
+    # pure vol scaling: mean preserved exactly, std scaled by 0.5 / 2.0
+    half_lr = _window_lr(SL.build_synthetic_scenario(base, "synth_vol_scaling_half")[0])
+    dbl_lr = _window_lr(SL.build_synthetic_scenario(base, "synth_vol_scaling_double")[0])
+    assert np.allclose(half_lr.mean(axis=0), base_lr.mean(axis=0), atol=1e-9)
+    assert np.allclose(dbl_lr.mean(axis=0), base_lr.mean(axis=0), atol=1e-9)
+    assert np.allclose(half_lr.std(axis=0) / base_lr.std(axis=0), 0.5, rtol=1e-4)
+    assert np.allclose(dbl_lr.std(axis=0) / base_lr.std(axis=0), 2.0, rtol=1e-4)
+
+    # correlation spike: residual dispersion around the common median path -> 0.32x
+    cs_lr = _window_lr(SL.build_synthetic_scenario(base, "synth_correlation_spike")[0])
+    mkt = np.median(base_lr, axis=1, keepdims=True)
+    assert np.allclose((cs_lr - mkt).std(axis=0), 0.32 * (base_lr - mkt).std(axis=0), rtol=1e-3)

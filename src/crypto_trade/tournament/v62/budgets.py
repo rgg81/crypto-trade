@@ -166,7 +166,7 @@ class ResearchLedger(SharedLedger):
                 )
             needed = {entry["identity"] for entry in entries}
             if len(used | needed) > self.limits.configurations:
-                raise BudgetExceeded("reserve every mandated replay within the original 24 tickets")
+                raise BudgetExceeded("reserve every mandated replay within the frozen ticket budget")
             db.execute(
                 "INSERT INTO diagnostic_plans VALUES(?,?,?,?,?)",
                 (team, number, identity, body, "pending"),

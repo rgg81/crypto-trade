@@ -4,7 +4,7 @@
    - Round 1: copy `/work/kit/templates/strategy.py` and `/work/kit/templates/configuration.json` into `/work/lane/`.
    - Rounds 2–3: inspect `/work/lane/previous-round/feedback.md` first — pay close attention to **2x-cost performance**, **bear-fold resilience (`fold-1..fold-3`)**, **`|net|` and `|net|/gross`**, **walk-forward regime feedback**, and your **round-over-round risk delta** (never inflate volatility/drawdown to chase a single window!).
 2. **Design for all-weather survival BEFORE tuning**:
-   - Stay strictly inside your assigned strategy family and `<= 8` tunable parameters.
+   - Stay strictly inside your assigned strategy family and `<= 5` tunable parameters.
    - Build both layers of risk control into your baseline from Minute 1:
      - Layer 1: volatility-adaptive position stops (`stop_from_vol(..., limits=ctx.limits)` within `[0.03, 0.18]`).
      - Layer 2: `drawdown_risk_scale(ctx.account)` + `dual_window_vol(...)` + `enforce_exposure_limits(..., ctx.limits)` (plus optional `factor_health_scale(...)` and `crash_de_risk_scale(...)` for regime breaks and crash spikes).
@@ -20,7 +20,7 @@
      python /work/kit/check_lane.py /work/lane --family <your_assigned_family>
      python /work/kit/stress_lab.py /work/lane --full --plateau
      ```
-   - `check_lane.py` verifies AST hygiene, parameter count (`<= 8`), family match, `|net| <= 0.45`, `|net|/gross <= 0.50`, stop bounds `[0.03, 0.18]`, effective breadth `>= 12`, and a 2-shock local stress canary.
+   - `check_lane.py` verifies AST hygiene, parameter count (`<= 5`), family match, `|net| <= 0.45`, `|net|/gross <= 0.50`, stop bounds `[0.03, 0.18]`, effective breadth `>= 12`, and a 2-shock local stress canary.
 4. **Spend the remaining clock on future-proof robustness, not curve-fitting**:
    - Fix any `FAIL`/`WARN` crisis scenarios across all three classes — event shocks, regime-length tapes (prolonged bear, grinding altcoin winter, carry unwind, mirrored bear), and path structure (whipsaw, chop, liquidity crunch, dominance rotation) — and eliminate any brittle parameter flagged by `--plateau` (`+-20%` perturbation). A book that only defends (flat during rallies) or only survives 1.0x severity will rank poorly.
    - Re-run `check_lane.py` and `stress_lab.py --full --plateau --severity 1.5` after your final edit so your lane is guaranteed clean and crisis-tested across the severity ladder when the round closes.

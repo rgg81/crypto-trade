@@ -490,6 +490,10 @@ def evaluate_numerical(
             # Beta needs the store, which _report_run does not receive. Attach it here, once per
             # scenario, covering the full path, every phase, fold and bridge in that report.
             _attach_market_beta(reports[name], run, store, design)
+            # V62-B2: own-decision rank-IC, diagnostic only (never a gate), cost-scenario local.
+            from .rank_ic import weekly_rank_ic
+
+            reports[name]["rank_ic"] = weekly_rank_ic(run, store)
             reports[name]["cost_multiplier"] = multiplier
         # V62 all-weather regime gates: judge the cost-1.0 book per regime over the frozen
         # evaluation scope. Only the measurement spanning the whole scope (catch-up, the continuous

@@ -560,7 +560,7 @@
       }
     },
     "overfit_budget": {
-      "max_tunable_params": 8,
+      "max_tunable_params": 5,
       "min_ablation_effect_fraction": 0.5
     },
     "rally_participation": {
@@ -582,7 +582,7 @@
     },
     "stage2_ensemble": {
       "allow_family_shortfall_composite": true,
-      "cross_model_bonus": 0.0,
+      "cross_model_bonus": 0.1,
       "max_abs_net": 0.45,
       "max_net_ratio": 0.45,
       "max_pairwise_is_corr": 0.55,
@@ -595,10 +595,12 @@
       },
       "rationale_v62": "V62 I6: a 12-team field with one qualified family cannot form a 3-family blind ensemble by law of arithmetic; min_families lowered to 2 and a labeled composite_fallback diagnostic (never certified as blind stage-2) keeps the artifact honest instead of silently absent.",
       "require_ablation_certified": false,
-      "require_is_passed": true,
+      "require_is_passed": false,
       "require_signal_certified": true,
       "require_stresses_passed": true,
-      "weighting": "equal"
+      "weighting": "equal",
+      "leg_basis": "clean_signal",
+      "rationale_v62_c3": "V62-C3: leg eligibility is structural cleanliness + signal certification + stresses, not a full IS ladder pass. Three editions produced zero IS-passed legs, so the ensemble could never form and the all-weather claim was unreachable by construction. Authority is unchanged: the formed ensemble still faces the entire sealed ladder, and 'is_passed' remains available for legacy replay."
     },
     "stress_certification": {
       "bear_ladder": [
@@ -684,7 +686,7 @@
     "active_seconds_per_team": 16200,
     "aggregate_token_ceiling": null,
     "dollar_cap": null,
-    "evaluation_tickets_per_team": 36,
+    "evaluation_tickets_per_team": 12,
     "mandatory_diagnostic_tickets": 7,
     "request_input_token_bound": 67112960,
     "request_output_token_bound": 65536,
@@ -693,84 +695,84 @@
   "roster": {
     "assignments": [
       {
-        "model": "auto",
+        "model": "qwen3.8-max",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-01",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "deepseek-v4-pro",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-02",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "glm-5.4",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-03",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "qwen3.8-max",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-04",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "deepseek-v4-pro",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-05",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "glm-5.4",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-06",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "qwen3.8-max",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-07",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "deepseek-v4-pro",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-08",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "glm-5.4",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-09",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "qwen3.8-max",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-10",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "deepseek-v4-pro",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-11",
         "transport": "hermes"
       },
       {
-        "model": "auto",
+        "model": "glm-5.4",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-12",
