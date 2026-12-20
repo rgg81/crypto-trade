@@ -1,0 +1,105 @@
+# V62 improvement brief (forked from V61 closeout `1016c112`)
+
+Sources: `V61-REFLECTION.md` (organizer, P0–P7) + `V62-REVIEW-ADDENDUM.md` (independent agent,
+Findings 1–5, Pillars A–C). Every addendum claim was re-verified against the V61 code/receipts
+before ingestion; verdicts below record what was confirmed, amended, or rejected. Standing law
+unchanged: participants blind; frozen criteria never tuned to make past failures pass; sealed
+windows untouchable; evidence classes honest; no capital without explicit authority.
+
+## Verification verdicts on the addendum
+
+- **F1 (I1 proof invalid) — CONFIRMED, material.** `feasibility.py:208` bypasses
+  `net_ratio_ceiling` via `declared_net_ratio=None`; lines 194–198 add a `feasibility_carry_daily`
+  (0.0005/d ≈ +20%/yr) risk-free subsidy on flat/crash days; witnesses are long-only, daily,
+  zero-fee toy sims — not legal books; the funding-sign comment is inverted (negative funding
+  means shorts PAY longs). Consequence: my V61 claim "the law was proven satisfiable" is
+  **withdrawn to the weaker, honest form**: the regime-leg structure was shown reachable, but
+  the full legal IS ladder was never proven satisfiable (0/36 human rounds closed it too).
+- **F2 (risk squeeze → beta≈0 → rally capture impossible for the survivors) — CONFIRMED as a
+  tendency, amended on rigor.** All 24 sealed measurements ran |beta| ≤ 0.04 and catchup book vol
+  far below the 72% basket vol; the raw 8% rally bar is not *arithmetically* impossible at the
+  published caps (beta ≤ 0.50 exists on paper), but with weekly-blind holds + worst-day/crash/DD
+  walls + halt carry, the rational optimum is hide, and the law then rejects hiders. Two-tier
+  mandates (A2) are the right structural answer.
+- **F3 (P2-vs-P6 catch-22) — CONFIRMED.** `team-02 r1` cleared every holdout phase gate at 1x and
+  was still blocked on `rally_participation` while its family (`neutral_relative_value`) is
+  *mandated* by the mechanism registry not to earn rally beta. A family cannot be required to be
+  neutral and simultaneously certified for rally participation.
+- **F4.1 (nomination bug) — CONFIRMED.** `select_candidates` prioritizes gate-passing rounds, but
+  with zero passers the `--all-teams` fallback ranked team-01 **r1** (risk-gate failed) above the
+  clean **r3** (8/8 WF legs) by robustness score alone; structurally-broken drafts entered sealed
+  phases while their repaired siblings sat out.
+- **F4.2 (organizer folds not physically hidden) — CONFIRMED.** folds 2/4/7 lie inside the mounted
+  training tape; blindness is label-level only. Either physically unmount them or stop calling
+  them sealed.
+- **F4.3 (cross-phase carry contamination) — CONFIRMED.** team-03/07 entered holdout at ~12–14%
+  carried DD against the 15% halt; modest holdout losses triggered halts that zeroed their catchup
+  (0.0% flat, activity/breadth failures). Path dependence conflated with generalization.
+- **F5 (monoculture + DoF) — CONFIRMED.** roster 12/12 `alibaba/auto(max)`; 8 tunable params ×
+  ~156 weekly bars with unlimited local looks = overfitting fuel; dev→holdout ρ=0.33, 10/12 flips.
+- **P4-leak caution (do not shape folds/stresses to mirror 2025-H2) — ACCEPTED; my V61-P4 wording
+  was sloppy.** Robustness must come from generic, symmetric, scale-invariant stress families and
+  purged CV over pre-2025 data — never from sculpting IS to resemble a burned OOS era.
+
+## V62 work items (priority order; each names its origin)
+
+**A. Honest law & architecture**
+1. `V62-A1` — **Replace toy I1 with engine-replay certificates** (F1): reference *legal* strategy
+   packages (same SDK surface, real funding sign, real costs 1x/2x, real delay/stops, real
+   `net_ratio`) replayed through the coupled engine on IS tape. Freeze blocked unless ≥2 legal
+   baselines pass every IS gate on the real engine, or 1 blind Stage-2 ensemble does. Delete
+   `feasibility_carry_daily`.
+2. `V62-A2` — **Two-tier mandates** (F2, F3): market-neutral sleeves (NRV, carry, regime-gated MR)
+   graded on dispersion/funding attribution, 2x-Sharpe, DD, block sign — **exempt from directional
+   rally capture**; directional/convexity sleeves (trend, vol-breakout) graded on rally capture with
+   coherent beta allowances (daily risk updates under a turnover cap instead of 168h blind holds).
+   The all-weather crash+rally+chop scorecard, materiality and sign-test bind the **Stage-2
+   ensemble**, not the individual specialists.
+3. `V62-A3` — **`minimum_regime_windows: 3` for any fraction gate** (V61-P1/F1-report): n<3 ⇒
+   report `underpowered`, verdict must not hinge. Kills the one-window catchup coin-flip that sank
+   V58 and V61.
+4. `V62-A4` — **Structural-first nomination** (F4.1): hard-filter rounds on structural gates
+   (net exposure, account safety, crisis resilience) *before* robustness ranking; a repaired r3
+   can never lose selection to a broken r1.
+5. `V62-A5` — **Phase-boundary equity resets** (F4.3): each sealed phase starts a fresh account
+   (100k) + fresh halt clock; carried-path survival reported as a separate diagnostic.
+6. `V62-A6` — **Physical fold isolation** (F4.2): organizer validation folds unmounted from the
+   training mount (or replaced by transparent minimax CV over mounted quarters — decision recorded
+   at design).
+
+**B. Cure the sign-flip epidemic (zero-leakage)**
+7. `V62-B1` — Cut DoF: `max_tunable_params` 8→5; tickets 36→12 (per team) tracked; Deflated-Sharpe
+   / tries bar `t ≥ max(2.0, sqrt(2 ln N))` with N = all looks; worst-regime minimax scoring
+   alongside mean (V61-P4 generic, F5).
+8. `V62-B2` — **Rank-IC persistence feedback**: per-quarter cross-sectional Rank IC + ICIR in
+   feedback.md; positive persistence required across ≥65% IS quarters before overlay tuning.
+   (Trains signal robustness, not conformance — V61 §2-L3.)
+9. `V62-B3` — **Generic symmetric stress suite** (addendum P4-fix, accepted): funding-compression
+   (0.2×, both signs), correlation-spike (ρ→0.90), vol-scaling (0.5×/2.0×), sign-mirrored tape —
+   built strictly on pre-break data; explicitly NOT shaped to any sealed era's realized shape.
+10. `V62-B4` — **Break model monoculture**: roster spans 3–4 distinct provider/model families
+    across the 12 lanes (design-level assignment).
+11. `V62-B5` — Execution economics study: current weekly-taker + 30 bps round-trip grading may
+    exceed realizable frictions; evaluate maker/taker blended cost model, keep 2x as stress tier;
+    any change justified by exchange microstructure generality, never by sealed-era fit.
+
+**C. Validation pyramid (the burned-window clock)**
+12. `V62-C1` — **U2 blind second universe** (addendum Pillar C): ranks 41–100 USD-M perps (+
+    optional cross-venue) 2022–2025, never mounted in any edition; zero-shot transfer gate for
+    specialists before any paper promotion. New sealed generation required — build additively in
+    the shared data repo, universe law incl. collapsed-name coverage per standing directive.
+13. `V62-C2` — **Promotion authority restructure** (V62-P0 + addendum P0 caution): IS ladder
+    qualifies; burned Top-40 2025-H2+ tape = sanity screen only (never tuned to); U2 = pre-paper
+    gate; the forward paper clock with a pre-committed 6-month / ≥2-regime contract = certification
+    tier. No history-only "winner" claims.
+14. `V62-C3` — **Reachable Stage-2 ensemble** (V61-P3/F3): formation from structurally-clean
+    IS-passing specialists across ≥3 families, inverse-vol weights + pre-trade netting; composite
+    owns the all-weather scorecard.
+
+## Fork mechanics (house pattern)
+- v62 namespace copied from v61 (src/tests/tools/tournament docs); private V61 material excluded
+  except burned-window registry; `t61sdk`→`t62sdk` incl. v9 review/broker paths; CPU fence per
+  fresh-tree policy (15 free; keep V56/V58 desks undisturbed on 18); `design.json` rebuilt under
+  the two-tier law; calendar = same fixed division with reuse disclosure + retrospective cap;
+  kit export/audit machinery carried; tests/tournament/v62 must pass + `check_edition_v62` GREEN
+  before calibration/kit/release; feasibility certificates re-earned under V62-A1.
