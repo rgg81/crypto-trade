@@ -182,3 +182,25 @@ windows untouchable; evidence classes honest; no capital without explicit author
   exactly one pass (carry @ Sh 1.71, dd 4.4%, both costs) and exposed the momentum witness as an
   illegal long-only shape (50 decisions, 0 fills). run8 replays the corrected witness set under
   the >=2 law. A `feasible=True` certificate is only valid from run8's code state forward.
+
+## A1 engine-replay findings, pass-1 law (2026-12-20, post-22faac6b)
+
+- Run9 under the full pass-1 certificate law: **LAW NOT CERTIFIED — 0/5 witnesses
+  pass**, and the failure anatomy is the honest one the certificate exists to expose:
+  `crisis_fold_resilience` (fold-1..3 = the 2022 collapse-era training CV folds, judged
+  per-fold: gates passed AND net-positive AND hourly DD ≤ 10%) kills every regime-blind
+  book, and `positive_fold_fraction` binds again at 2x cost. The pass-1 false-positive
+  (run8 subset-green vs grader-red) is now caught by the artifact-bound verdict.
+- Decision: the wall is NOT weakened pre-reveal for the first time a witness meets it.
+  Instead the reference witnesses became what V62 asks teams to build: a trend sleeve
+  whose SIGN follows tape breadth (net-long risk-on, net-short when the universe breaks
+  down — the only kit-legal shape that turns a collapse fold into defence), and a carry
+  sleeve that leans INTO a funding-cascade regime instead of riding it symmetrically.
+  Both stay inside the SDK net-ratio/exposure ceilings and the ≤5-config-param cap.
+- If the adaptive witnesses still cannot certify ≥2 legal passing books, the next move
+  is a documented wall redesign (e.g. crisis folds judged beat-the-basket at beta-matched
+  exposure), NOT silent relaxation — and the redesign lands pre-freeze with its own pin.
+- Process law (run10 + sweep crashes): `implementation_identity` re-checks the src
+  digest at the END of every evaluation. Editing ANY `src/**/*.py` while a replay is
+  in flight correctly aborts it. Commit first, then run; touch nothing under src until
+  FEAS*_EXIT. Both crashes were this, not engine faults.

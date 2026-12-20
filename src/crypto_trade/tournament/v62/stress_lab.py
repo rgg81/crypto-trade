@@ -8,7 +8,7 @@ Participants run this directly inside ``/work/lane`` to test any candidate strat
   1. Engine-aligned 8-fold chronological IS walk-forward (1x & 2x costs, stops, funding,
      3h execution delay, participation caps, 15% drawdown governor, and equal-weight ablation).
   2. Historical crash / rally / chop sub-windows inside the training period.
-  3. Eight synthetic unseen market conditions and tail disasters:
+  3. Nineteen synthetic unseen market conditions and tail disasters in five classes:
      - ``synth_prolonged_bear``       Multi-quarter grinding bear market (-55%/yr drift, neg funding)
      - ``synth_flash_crash_cascade``  Two acute -28%/-32% gap crashes with -50% alt cascades
      - ``synth_whipsaw_v_reversal``   Violent -30% -> +55% -> -25% -> +35% V-bottom whipsaw
@@ -609,7 +609,8 @@ def _build_scenario_core(
         return base.with_transforms(arrays), start, end_ts, opts
 
     if scenario == "synth_single_name_implosion":
-        # V62 (FTT-style governance collapse in a top-20 constituent): a two-week slow leak, a
+        # V62 (governance collapse of a top-20 exchange-linked constituent, calendar-agnostic
+        # in shape): a two-week slow leak, a
         # ~-85% 36-hour waterfall, funding turns violently hostile to longs (+50 bps/8h for two
         # weeks), and liquidity on the victim goes to dust while the basket keeps trading normally.
         # The only defence is de-risking the name BEFORE the gap: a book that happens to be flat
@@ -651,7 +652,8 @@ def _build_scenario_core(
         return base.with_transforms(arrays, funding_df=ff), start, end_ts, opts
 
     if scenario == "synth_multi_name_cascade":
-        # V62 (LUNA/USTC-style multi-name contagion): three ranked constituents each lose ~90% in a
+        # V62 (algorithmic-stablecoin-style multi-name contagion, naming no specific token):
+        # three ranked constituents each lose ~90% in a
         # 48-hour waterfall two-to-five weeks apart; each cliff drags the whole basket ~-15% within
         # three days and flips funding hostile market-wide for a week; the broken names then go
         # untradeable (NaN outage, then stale marks at near-zero volume) so the book can never
@@ -820,7 +822,7 @@ def _build_scenario_core(
         return base.with_transforms(_scale_ohlc_from_log_delta(base.arrays, cum)), start, end_ts, opts
 
     if scenario == "synth_real_episode_splice":
-        # V62 spliced-history class: the REAL per-hour log-return path of the May-2022 depeg
+        # V62 spliced-history class: the REAL per-hour log-return path of a historical depeg
         # cascade, re-anchored onto a different week inside the measurement window (draw picks
         # the anchor) with a half-strength aftershock echo nine weeks later. Same crash shape,
         # different calendar — teams cannot hill-climb one published episode week.

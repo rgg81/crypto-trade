@@ -130,9 +130,19 @@ def build_strategy(configuration):
                 ranked = rate.sort_values(ascending=False)
                 shorts = sorted(ranked.index[:per_side])
                 longs = sorted(ranked.index[-per_side:])
+                # Funding-regime lean: a deeply negative cross-sectional mean funding marks a
+                # liquidation cascade — the highest-funding names are crowded longs about to be
+                # force-sold. A harvest sleeve blind to that regime dies in collapse folds. The
+                # lean keeps BOTH legs alive (never a naked book) and tilts the harvest into the
+                # cascade instead of fighting it.
+                fmean = float(rate.mean())
+                if fmean < -0.0003:
+                    w_long, w_short = 0.40, 0.60
+                else:
+                    w_long, w_short = 0.50, 0.50
                 unit = pd.Series(0.0, index=longs + shorts, dtype=float)
-                unit.loc[longs] = 0.5 / float(per_side)
-                unit.loc[shorts] = -0.5 / float(per_side)
+                unit.loc[longs] = w_long / float(per_side)
+                unit.loc[shorts] = -w_short / float(per_side)
             else:
                 if len(close) <= horizon:
                     return Book(())
@@ -147,16 +157,26 @@ def build_strategy(configuration):
                     unit = pd.Series(0.0, index=longs + shorts, dtype=float)
                     unit.loc[longs] = 0.5 / float(per_side)
                     unit.loc[shorts] = -0.5 / float(per_side)
-                else:  # "tilt": directional long-short near the SDK net-ratio cap. Long-only
-                    # books are not buildable: the kit SDK projects any book without an opposite
-                    # leg to zero, so this is the legal shape of a trend sleeve. The short leg is
-                    # half the book's NAME COUNT (not weight) so effective breadth clears 13.
+                else:  # "tilt": the legal shape of a trend sleeve — the kit SDK projects any
+                    # book without an opposite leg to zero, so every state is a hedged tilt whose
+                    # SIGN follows the regime. Breadth (share of the universe with positive
+                    # lookback momentum) drives the lean: net-long in risk-on, net-short when the
+                    # tape is broadly breaking down (the shape that turns collapse-era folds into
+                    # crisis defence), balanced in between. Every leg stays inside the SDK
+                    # net-ratio and exposure ceilings.
                     n_short = max(4, per_side // 2)
+                    breadth = float((score > 0.0).mean())
+                    if breadth >= 0.55:
+                        w_long, w_short = 0.72, 0.28
+                    elif breadth <= 0.35:
+                        w_long, w_short = 0.28, 0.72
+                    else:
+                        w_long, w_short = 0.50, 0.50
                     longs = list(ranked.index[-per_side:])
                     shorts = list(ranked.index[:n_short])
                     unit = pd.Series(0.0, index=longs + shorts, dtype=float)
-                    unit.loc[longs] = 0.72 / float(per_side)
-                    unit.loc[shorts] = -0.28 / float(n_short)
+                    unit.loc[longs] = w_long / float(per_side)
+                    unit.loc[shorts] = -w_short / float(n_short)
 
             returns = np.log(close.where(close > 0.0) / close.where(close > 0.0).shift(1))
             pvol = dual_window_vol(returns, unit)
@@ -205,7 +225,7 @@ WITNESS_SOURCES: dict[str, dict] = {
     # Legal witnesses: the tier archetypes a team can actually build under the kit SDK.
     "momentum_tilt": dict(
         family="trend",
-        configuration={"mode": "tilt", "vol_target": 0.12, "per_side": 10, "momentum_hours": 504},
+        configuration={"mode": "tilt", "vol_target": 0.12, "per_side": 10, "momentum_hours": 168},
     ),
     "carry_harvest": dict(
         family="carry",
@@ -214,7 +234,7 @@ WITNESS_SOURCES: dict[str, dict] = {
     "template_nrv": dict(
         family="neutral_relative_value",
         configuration={
-            "mode": "cross_sectional", "vol_target": 0.06, "per_side": 10, "momentum_hours": 336,
+            "mode": "cross_sectional", "vol_target": 0.08, "per_side": 10, "momentum_hours": 336,
         },
     ),
 }

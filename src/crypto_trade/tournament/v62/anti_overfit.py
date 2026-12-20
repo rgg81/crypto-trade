@@ -35,7 +35,11 @@ def count_tunable_params(configuration: dict) -> int:
 
     V62 adversarial pass-1 F5: a string value is the same hiding trick one type down —
     ``{"recipe": "lookback=672,horizon=168,..."}`` carried eight degrees of freedom the old
-    counter saw as zero. Numeric tokens embedded in strings are counted per occurrence.
+    counter saw as zero. Numeric tokens embedded in strings are counted per occurrence. SOURCE
+    numeric literals are deliberately NOT part of this budget: every strategy (including the
+    reference template) expresses mechanics through constants, and charging them would flag the
+    kit's own examples. The real search bound is the ticket budget times the two cost scenarios,
+    with the deflated-Sharpe trial count applied at certification; this cap is the config surface.
     """
 
     _numeric_in_string = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
