@@ -88,6 +88,7 @@ def fixture_design(data_identity, symbols=None):
             maximum_worst_day_loss=0.1,
             minimum_active_hour_fraction=0.01,
             minimum_positive_fold_fraction=0.5,
+            minimum_positive_fold_fraction_stress=0.5,
             maximum_annual_turnover=100.0,
             maximum_annual_fill_cost_fraction=1.0,
             maximum_symbol_gross_share=1.0,
