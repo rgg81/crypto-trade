@@ -56,7 +56,7 @@ def _phase_basket(basket: pd.Series, period) -> pd.Series:
 
 
 def _completed_labels(dates, windows) -> pd.Series:
-    """B7 (V61 adversarial): the CAUSAL regime knowledge state.
+    """B7 (V62 adversarial): the CAUSAL regime knowledge state.
 
     For each day t, the label of the LAST block fully completed at or before t (nothing before
     the end of a block can know which label that block will get; ``labels.shift(1)`` of the
@@ -90,7 +90,7 @@ def reference_books(design: dict) -> dict:
     budget = regime_evaluation.risk_budget_from_design(design)
     return {
         "flat_cash": dict(kind="flat"),
-        # B2/B8: the degeneracy probe. The V61 law must reject a book that hides in near-zero
+        # B2/B8: the degeneracy probe. The V62 law must reject a book that hides in near-zero
         # noise — if this ever passes, the scorecard is vacuous and freeze must not proceed.
         "near_zero": dict(kind="beta", weight=1e-9),
         "capped_beta": dict(kind="beta", weight=round(0.9 * budget.net_ceiling, 6)),
@@ -306,7 +306,7 @@ def feasibility_report(design: dict, store, *, phases: tuple = ("development",))
             for w in (first["scorecard"].get("windows") or [])
         ]
     return dict(
-        schema="v61.feasibility.1",
+        schema="v62.feasibility.1",
         generated_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         design_digest=design_digest(design),
         generation=design["data"]["identity"],
@@ -337,7 +337,7 @@ def verify_certificate(design: dict, cert_path) -> dict:
     except Exception as exc:  # noqa: BLE001
         return dict(ok=False, problems=[f"certificate_unreadable:{exc}"], path=str(path))
     problems = []
-    if cert.get("schema") != "v61.feasibility.1":
+    if cert.get("schema") != "v62.feasibility.1":
         problems.append("schema")
     if cert.get("design_digest") != design_digest(design):
         problems.append("digest_not_bound_to_this_design")

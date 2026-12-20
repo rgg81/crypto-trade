@@ -1,0 +1,81 @@
+# Top 40 V62 Participant Rules & All-Weather Risk Contract
+
+Every submission in Top 40 V62 is judged at **both `1x` and `2x` trading costs** (`5 bps` fee + `2.5 bps` slippage base, 3-hour execution delay, actual funding settlements, impact surcharges). A book must survive the **worst cost view** (`2x`) and generalize across **crash, rally, and chop** regimes.
+
+## 1. Structural Admission Gates (Checked Every Round)
+1. **Assigned Strategy Family**: `configuration.json` MUST declare `"family"` matching your team's assigned family from:
+   - `trend`
+   - `neutral_relative_value`
+   - `carry`
+   - `regime_gated_mean_reversion`
+   - `convex_vol_breakout`
+2. **Tunable Parameter Budget**: At most **`8`** numeric/boolean tunable parameters recursively across `configuration.json` (strings like `"family"` do not count).
+3. **AST Source Review**: Only allowlisted scientific imports (`t62sdk`, `numpy`, `pandas`, `scipy`, `sklearn`, `statsmodels`, `lightgbm`, stdlib math/containers). No `open`/`eval`/`exec`/`compile`, no hardcoded date strings (`YYYY-MM-DD`), no hardcoded ticker strings (`*USDT`), and no epoch integer literals.
+
+## 2. Book & Portfolio Risk Gates (`1x` and `2x` Costs)
+- **Gross exposure**: `<= 1.00` (from `ctx.limits.gross`), single-position weight `|w_i| <= 0.15`, single-name gross share `<= 0.25`, `max_positions <= 40`.
+- **BOTH net-exposure caps are enforced explicitly**:
+  - **Absolute net exposure**: `|sum(w)| <= 0.45` (`net_exposure`)
+  - **Net-to-gross ratio**: `|sum(w)| / sum(|w|) <= 0.50` (`net_to_gross_ratio`) — use `enforce_exposure_limits(weights, ctx.limits)` from `t62sdk` so low-gross weeks never breach `|net|/gross`.
+- **Market beta**: `|market_beta| <= 0.50`.
+- **Effective breadth**: `1 / sum((|w_i| / gross)^2) >= 12.0`.
+- **Two-Layer "No-Surprise" Stop-Loss & Drawdown Architecture**:
+  - **Layer 1 (position stop losses)**: every position stop MUST lie inside `ctx.limits` (**`[0.03, 0.18]`**, i.e., `3%` to `18%`). Use `stop_from_vol(daily_vol, multiple, limits=ctx.limits)` rather than flat maximum stops.
+  - **Layer 2 (portfolio drawdown throttle)**: use `drawdown_risk_scale(ctx.account, soft_dd=0.04, hard_dd=0.09, min_scale=0.20)` and `dual_window_vol(returns, weights)` from `t62sdk` so exposure contracts smoothly before drawdowns ever threaten the caps.
+- **Drawdown & Tail Caps**:
+  - Full-path max hourly drawdown `<= 12.0%` (hard account halt governor at `15.0%`)
+  - Crash-regime max drawdown `<= 10.0%`
+  - Worst single-day loss `<= 4.0%` (`-0.04`)
+  - Underwater duration `<= 13,140` hours; active hour fraction `>= 10%`; turnover `<= 104x/yr`; fill costs `<= 5%/yr`; invalid decision share `<= 1%`.
+- **Crisis-Fold Resilience Floor (IS, no averaging)**: `fold-1`, `fold-2`, and `fold-3` are designated crisis folds. Each one individually must pass its structural gates, be net positive, and keep max hourly drawdown `<= 10.0%`; calm folds can no longer average a crisis collapse away. Mean net Sharpe across the bear folds must still be `>= 0.0`.
+- **Overall Fold Gates**: `>= 5/8` (`62.5%`) chronological training folds positive.
+- **Phase Decision Model (V62: regime-relative scorecard, not an absolute Sharpe floor)**: `development`, `holdout`, and `catchup` are judged against the equal-weight basket path the window actually delivered — see Section 3 — plus a cadence-honest block sign test: at least `60%` of consecutive 13-week blocks in the phase must be net positive. There is no point-Sharpe hurdle and no confidence-interval hurdle on these short windows; structural safety gates (drawdown, worst day, costs, breadth, beta, invalid decisions) apply unchanged. Profit concentration (share of positive block return coming from the single best block) is scored continuously, not failed as a binary gate.
+
+## 3. All-Weather Regime Gates (Crash / Rally / Chop) — THE decision model
+Regimes are classified on 13-week basket blocks (`crash`: net `<= -15%` or drawdown `>= 35%` while net `< 0`; `rally`: net `>= +20%`; `chop`: intermediate sideways quarters). V62 grades these obligations jointly (aggregated), NOT as per-window unanimity:
+- **Crash**: per-window drawdown `<= 10%`, worst day `>= -4%`, and no worse than the basket when the block net actually fell (`book_return >= basket_return` only when `basket_return < 0`; V-shaped blocks never demand participation).
+- **Rally**: per-window **participation** must meet BOTH bars together — vol-scaled capture `>= 25%` (`book_return / (basket_return * (book_vol / basket_vol)) >= 0.25`) AND raw capture `>= 8%` (`book_return / basket_return >= 0.08`) — in at least `round(2/3 × n)` of the `n` rally windows (e.g. 2 of 3: one soft miss does not fail the scorecard). The raw floor closes the shrink-to-nothing loophole: vol-scaled capture alone is exposure-invariant, so shrinking toward zero no longer escapes participation. The only hard per-window rally ban remains a large loss (`book_return < -3%`). Do NOT chase raw unscaled leverage — meet participation inside the caps.
+- **Chop**: beta-matched **alpha**, not an absolute carry bar: per window `book_return >= clamped_window_beta × basket_return - 1pp`, where `clamped_window_beta` is your realized window beta clamped to `±0.5` (you cannot bank an unbounded per-window regression), plus a hard large-loss floor (`book_return >= -5%`). Riding your beta-matched sleeve passes even in a rising chop; model decay is what fails. **Crash-like chop waiver**: if the basket path inside a chop window fell by `>= 15%` peak-to-trough (a V-shaped quarter), the alpha obligation is waived for that window — the worst-day cap forces any legal book to de-risk into such a slide, so only the `-5%` large-loss floor binds there. The waiver is always shown explicitly in your feedback.
+- **Participation floor (whole phase)**: your realized daily volatility must be `>= 5%` of the basket's over each graded phase. A book that barely moves is illegal on this leg even if everything else is tidy — participation is an obligation, not an option.
+- **Data law**: every phase needs your full daily return record. A scorecard that cannot run — missing days, coverage below `60%` of the phase calendar, or `not_run` — FAILS the phase gate outright; silence is not safety.
+
+## 4. Certification, Stress Testing & Generalization Ranking
+- **Mandatory 8-Shock Stress Suite**: Finalists must survive all 8 coherent shocks (`directional_gap`, `trend_reversal_whipsaw`, `correlation_concentration`, `adverse_funding`, `execution_liquidity`, `lifecycle_universe_exit`, `missing_stale_information`, `joint_shock_restart`) with drawdown/loss `<= 15%`.
+- **Unseen-Scenario Crisis Resilience (Local + Host Round Feedback)**: Every round's host feedback reports your strategy's performance across 14 deterministic synthetic unseen market conditions in three classes, built strictly from training data: event shocks (`synth_flash_crash_cascade`, `synth_single_name_implosion`, `synth_multi_name_cascade`, `synth_delisting_and_stale`, `synth_funding_squeeze`, `synth_real_episode_splice`), regime-length tapes (`synth_prolonged_bear`, `synth_grinding_altcoin_winter`, `synth_carry_unwind_stagflation`, `synth_mirrored_bear_tape`), and path structure (`synth_whipsaw_v_reversal`, `synth_extended_chop`, `synth_liquidity_crunch_3x`, `synth_dominance_rotation`). V62 changes two things teams must design for: (1) victims, onsets and anchors are RE-DRAWN per team and per round, so surviving one memorized tape is not enough — the shape of the stress, not its identity, must be handled; (2) from round 3 each tape is run at a severity ladder (`1.0x` and `1.5x`), and the degradation slope across rungs feeds pre-holdout ranking — a book that collapses as conditions deepen loses rank even if it survives unit severity. Use `/work/kit/stress_lab.py --full --plateau` (and `--severity 1.5 --draw N`) during research; pre-holdout selection penalizes failed crises, steep severity degradation, and regime-length tape fragility.
+- **Mandatory Powered Signal Test**: Certification requires a field-adjusted (`alpha / 12`) `24`-block beta-neutralized alpha lower bound `> 0`, annualized risk-adjusted alpha `>= 2%/yr`, non-negative overall book return, AND non-negative alpha in down-market blocks.
+- **Preflight**: Run BOTH `python /work/kit/check_lane.py /work/lane --family <your_family>` AND `python /work/kit/stress_lab.py /work/lane --full --plateau` before concluding every round.
+
+## 5. V62 Generalization Laws (P1–P9)
+The following law set is frozen BEFORE the field and is not tuned to rescue any specific book.
+Development in prior editions showed that crisis-survival alone does not generalize; the laws
+below state what V62 requires, evaluated only against YOUR OWN lane's published curves.
+
+- **P1 Nested sealed folds**: research feedback only ever runs on designated research fold layers.
+  Sealed qualification folds are invisible until the layer opens; after-round feedback never exposes
+  sealed-fold statistics, so rehearsal cannot become exam memorization.
+- **P2 Mechanism registry**: every family maps to a declared economic mechanism with falsifiable
+  attribution predictions (funding share, dispersion tercile, persistent-move share, rally share).
+  At evaluation the organizer splits your realized P&L by funding sign, dispersion, liquidity and
+  regime, and the book must match its declared mechanism's predictions or it FAILS certification —
+  "positive but unattributable" is not generalization.
+- **P3 Bear-signature teeth**: the crisis suite gained `synth_deadcat_grind` (failed-rally grinding
+  bear built on the public 2022 sequence shape). Bear-signature tapes additionally report a 13-week
+  BLOCK-SIGN fraction; one lucky block no longer carries a cadence of losses.
+- **P4 Capacity curves (rank-only)**: your sealed-window book is re-run at participation-cap halvings
+  (`1.0/0.5/0.25` of the 10%-of-3h-volume cap). Books that lose their edge when depth halves rank
+  below books that keep it. Self-check: `python /work/kit/stress_lab.py /work/lane --full --capacity`.
+- **P5 Materiality floor**: certification now requires annualized net return `>= 3%` on the sealed
+  layer, in addition to the powered signal test. A statistically-significant flat book is not a strategy: safety without materiality is not alpha.
+- **P6 Rally participation floor**: on the 4-tape synthetic rally suite (`synth_broad_momentum_rally`,
+  `synth_v_reversal_rebound`, `synth_alt_season_rotation`, `synth_liquidity_refill_bull`) across a
+  severity ladder, every rung whose basket gross upside is `>= +30%` must be captured at `>= 15%`
+  NET of 2x costs. Self-check:
+  `python /work/kit/stress_lab.py /work/lane --rally-curve synth_broad_momentum_rally --rally-curve synth_v_reversal_rebound --rally-curve synth_alt_season_rotation --rally-curve synth_liquidity_refill_bull --ladder 0.33 --ladder 1.0 --ladder 2.0 --json rally.json`.
+  Defense-only books will pass the old crisis gates and fail this one.
+- **P6 sleeve clause**: you may declare `"capital_preservation_sleeve": true` in `configuration.json` (it counts toward your 8-parameter budget).
+  The book is then exempt from the rally floor and materiality bar — but structurally INELIGIBLE for
+  all-weather certification and paper promotion. Declaring low and behaving high (or the reverse)
+  fails the P2 registry check; the declaration must match the attribution.
+- **P9 Curve-first feedback**: after every round the host returns, per tape, your severity CURVE
+  (net/capture/DD per rung) for both crisis and rally suites plus your capacity halvings — slopes,
+  not just pass/fail checkboxes. Optimize the slope.

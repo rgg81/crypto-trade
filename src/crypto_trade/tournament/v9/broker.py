@@ -343,7 +343,7 @@ class WorkerSpec:
             "t54sdk",
             "t56sdk",
             "t58sdk",
-            "t61sdk",
+            "t62sdk",
         ):
             raise ValueError("worker SDK must be an explicitly supported tournament ABI")
         if self.sandbox not in SANDBOXES:

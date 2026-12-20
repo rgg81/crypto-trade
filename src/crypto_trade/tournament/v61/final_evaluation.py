@@ -1,4 +1,4 @@
-"""Organizer-side V61 field evaluation: reward all-weather generalization + powered certification."""
+"""Organizer-side V62 field evaluation: reward all-weather generalization + powered certification."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from crypto_trade.tournament.v61 import mechanism_attribution, regime_scoring, signal_test
+from crypto_trade.tournament.v62 import mechanism_attribution, regime_scoring, signal_test
 
 
 def _phase_sharpe(equity: pd.Series, start, end) -> float:
@@ -43,7 +43,7 @@ def _rally_check(rally_curves: dict | None, spec: dict) -> dict:
     if not decisive:
         return dict(name="rally_participation", status="insufficient", per_tape=per_tape)
     status = "passed" if all(j["status"] == "passed" for j in decisive) else "failed"
-    # V61 I5: continuous capture credit per decisive tape in [0, 1] (worst qualifying rung
+    # V62 I5: continuous capture credit per decisive tape in [0, 1] (worst qualifying rung
     # clipped at the floor). The floor itself stays hard — AUC only feeds ranking, never
     # certification — so near-miss books become rankable instead of all tied at "failed".
     floor = float(spec["minimum_capture_rate"])
@@ -118,7 +118,7 @@ def evaluate_book(
     capacity_curve: dict | None = None,
     sleeve: bool = False,
 ) -> dict:
-    """Generalization score + V61 multi-regime certification with P2/P4/P5/P6 teeth.
+    """Generalization score + V62 multi-regime certification with P2/P4/P5/P6 teeth.
 
     mechanism_panel: output of mechanism_attribution.attribution_panel for this book.
     rally_curves: report["rally_curves"] from the stress lab (name -> rung -> metrics).
@@ -192,7 +192,7 @@ def evaluate_book(
     if gates["mechanism_consistency"].get("status") in ("unregistered", "missing"):
         blockers.append("mechanism_consistency")
     certified = certification["verdict"] == "certified" and not blockers and not sleeve
-    # V61 I5: continuous rally credit. design.generalization.rally_participation.score_weight
+    # V62 I5: continuous rally credit. design.generalization.rally_participation.score_weight
     # (Sharpe units, frozen with the criteria) subtracts w*(1-AUC) from the rank score of
     # books below the floor. The floor stays a hard blocker — this ranks near-misses, it
     # never substitutes for participation certification.

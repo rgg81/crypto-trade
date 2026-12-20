@@ -69,7 +69,7 @@ def _worker_proofs(release, service, source, out, diagnostic_policy):
 def _registration():
     period = dict(start="2000-01-24T00:00:00Z", end="2000-02-07T00:00:00Z")
     return dict(
-        schema="top40-v61-mechanism-v1",
+        schema="top40-v62-mechanism-v1",
         mechanism=dict(
             compensation="Organizer transport diagnostic, no claimed premium.",
             constraint="Synthetic null only.",
@@ -125,12 +125,12 @@ def qualify_provider(release, *, team, authorization):
         if not team or authorization is None:
             raise ValueError(
                 "the native route requires --team and an --authorization file "
-                "(top40-v61-authorization-v1 carrying actions qualify_v14_provider_<team>)"
+                "(top40-v62-authorization-v1 carrying actions qualify_v14_provider_<team>)"
             )
         from .release import _authority
         _authority(authorization, release, f"qualify_v14_provider_{team}")
     return dict(
-        schema="top40-v61-native-qualification-v1",
+        schema="top40-v62-native-qualification-v1",
         team=team,
         qualified_at=time.time(),
         status="passed" if release.synthetic else "pending",
@@ -158,7 +158,7 @@ def capture_inventory(design, toolchain, *, out, team):
         raise ValueError("inventory capture requires a fresh private root")
     out.mkdir(parents=True, mode=0o700)
     return dict(
-        schema="top40-v61-native-inventory-v1",
+        schema="top40-v62-native-inventory-v1",
         team=team,
         toolchain=digest(toolchain),
         captured_at=time.time(),

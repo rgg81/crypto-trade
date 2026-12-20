@@ -92,7 +92,7 @@ def fixture_design(data_identity, symbols=None):
             maximum_annual_fill_cost_fraction=1.0,
             maximum_symbol_gross_share=1.0,
             maximum_underwater_hours=100_000.0,
-            # V61 structural gates: the fixture must carry the full THRESHOLDS set or validate_design
+            # V62 structural gates: the fixture must carry the full THRESHOLDS set or validate_design
             # refuses it. Loose synthetic values; these never become production criteria.
             maximum_invalid_decision_share=0.01,
             minimum_effective_breadth=2.0,
@@ -143,7 +143,7 @@ def fixture_design(data_identity, symbols=None):
         ),
     )
     design["evidence_policy"] = dict(
-        schema="top40-v61-evidence-policy-v1",
+        schema="top40-v62-evidence-policy-v1",
         minimum_effects=dict(
             mean_net_return=2e-5,
             mean_downside_squared_return=5e-7,
@@ -183,7 +183,7 @@ def fixture_design(data_identity, symbols=None):
         dollar_cap=None,
     )
     design["regimes"] = dict(
-        schema="top40-v61-regimes-v1",
+        schema="top40-v62-regimes-v1",
         evaluation_scope=["development", "holdout", "catchup"],
         classification=dict(block_weeks=13, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20),
         risk_budget=dict(
@@ -212,7 +212,7 @@ def fixture_design(data_identity, symbols=None):
 
 
 def rehearse(out, *, phase="development"):
-    """Run a complete synthetic rehearsal through the V61 pipeline."""
+    """Run a complete synthetic rehearsal through the V62 pipeline."""
     require_runtime()
     from .design import validate_design
 
@@ -251,7 +251,7 @@ def rehearse(out, *, phase="development"):
         sdk_parent=out / "kit",
         sandbox="bwrap",
         cpus=(15,),
-        sdk_package="t61sdk",
+        sdk_package="t62sdk",
         configuration=worker_config,
     )
 
@@ -281,7 +281,7 @@ def rehearse(out, *, phase="development"):
     )
 
     return dict(
-        schema="top40-v61-synthetic-rehearsal-v1",
+        schema="top40-v62-synthetic-rehearsal-v1",
         store=data_identity,
         kit=kit_identity,
         design=digest(design),

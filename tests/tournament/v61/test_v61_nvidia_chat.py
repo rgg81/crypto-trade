@@ -6,13 +6,13 @@ import json
 
 import pytest
 
-from crypto_trade.tournament.v61 import models as v61_models
-from crypto_trade.tournament.v61.nvidia_chat import NvidiaChatAdapter, credentials
+from crypto_trade.tournament.v62 import models as v62_models
+from crypto_trade.tournament.v62.nvidia_chat import NvidiaChatAdapter, credentials
 
 
 def _responses_body(**overrides):
     body = dict(
-        model=v61_models.for_model("z-ai/glm-5.3-flash").model,
+        model=v62_models.for_model("z-ai/glm-5.3-flash").model,
         reasoning={"effort": "max"},
         instructions="Base instructions.",
         input=[
@@ -43,7 +43,7 @@ def _responses_body(**overrides):
 
 
 def test_request_converts_messages_tools_and_instructions():
-    adapter = NvidiaChatAdapter(family=v61_models.BY_KEY["zai"])
+    adapter = NvidiaChatAdapter(family=v62_models.BY_KEY["zai"])
     wire = adapter.request(_responses_body())
     assert wire["model"] == "z-ai/glm-5.3-flash"
     assert wire["reasoning_effort"] == "max"
@@ -67,7 +67,7 @@ def test_request_converts_messages_tools_and_instructions():
 
 
 def test_request_rejects_wrong_model_or_effort():
-    adapter = NvidiaChatAdapter(family=v61_models.BY_KEY["zai"])
+    adapter = NvidiaChatAdapter(family=v62_models.BY_KEY["zai"])
     with pytest.raises(Exception):
         adapter.request(_responses_body(model="glm-5.3"))
     with pytest.raises(Exception):
@@ -75,7 +75,7 @@ def test_request_rejects_wrong_model_or_effort():
 
 
 def test_history_tool_replay_roundtrip():
-    adapter = NvidiaChatAdapter(family=v61_models.BY_KEY["zai"])
+    adapter = NvidiaChatAdapter(family=v62_models.BY_KEY["zai"])
     adapter.request(_responses_body())
     wire = adapter.request(
         _responses_body(
@@ -104,7 +104,7 @@ def test_developer_note_after_tool_result_becomes_user():
     # The relay appends its resource-counter developer note at the END of the input,
     # right after a tool output; the chat wire rejects a system message after a tool
     # result (HTTP 400 "Invalid request"), so the note must replay as user there.
-    adapter = NvidiaChatAdapter(family=v61_models.BY_KEY["zai"])
+    adapter = NvidiaChatAdapter(family=v62_models.BY_KEY["zai"])
     adapter.request(_responses_body())
     wire = adapter.request(
         _responses_body(
@@ -176,7 +176,7 @@ def _chat_stream():
 
 
 def test_lines_translate_to_responses_events_with_namespace_restored():
-    adapter = NvidiaChatAdapter(family=v61_models.BY_KEY["zai"])
+    adapter = NvidiaChatAdapter(family=v62_models.BY_KEY["zai"])
     adapter.request(_responses_body())
     events = []
     for line in adapter.lines(_FakeResponse(_chat_stream())):
@@ -198,7 +198,7 @@ def test_lines_translate_to_responses_events_with_namespace_restored():
 
 
 def test_lines_require_usage_and_a_known_finish():
-    adapter = NvidiaChatAdapter(family=v61_models.BY_KEY["zai"])
+    adapter = NvidiaChatAdapter(family=v62_models.BY_KEY["zai"])
     adapter.request(_responses_body())
     no_usage = [chunk for chunk in _chat_stream() if not chunk.get("usage")]
     with pytest.raises(Exception):
@@ -214,7 +214,7 @@ def test_credentials_prefer_env_and_accept_the_keyfile(tmp_path, monkeypatch):
     keyfile = tmp_path / "nvidia_api_key"
     keyfile.write_text("file-key")
     monkeypatch.setattr(
-        "crypto_trade.tournament.v61.nvidia_chat.Path",
+        "crypto_trade.tournament.v62.nvidia_chat.Path",
         lambda p: keyfile if str(p) == "/home/roberto/.nvidia_api_key" else __import__("pathlib").Path(p),
     )
     monkeypatch.delenv("NVIDIA_API_KEY", raising=False)

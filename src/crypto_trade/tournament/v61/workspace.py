@@ -58,7 +58,7 @@ def prepare_stage(
     if type(number) is not int or not 1 <= number <= design["research_budget"]["rounds"]:
         raise ValueError("unknown V14 research round")
     root = private_root(Path(stage_root) / "anchor", synthetic=synthetic).parent
-    if not synthetic and root != Path.home() / ".top40v61-stage":
+    if not synthetic and root != Path.home() / ".top40v62-stage":
         raise ValueError("V14 participants require their separate native stage root")
     kit, training = (
         private_root(kit, synthetic=synthetic),
@@ -109,7 +109,7 @@ def verify_stage(spec, *, design, number, synthetic=False):
     if spec.team not in {entry["team"] for entry in design["roster"]["assignments"]}:
         raise ValueError("stage team not in V14 roster")
     if spec.cpus != (15,):
-        raise ValueError("V61 stages require CPU 15 only")
+        raise ValueError("V62 stages require CPU 15 only")
     # Compare memory as string format (systemd format: "8192M")
     expected_memory = f"{design['execution']['strategy_runtime']['max_memory_mb']}M"
     if spec.memory_max != expected_memory:

@@ -135,7 +135,7 @@ def validate_policy(value, *, require_calibration=True):
         },
         "organizer evidence policy",
     )
-    if value["schema"] != "top40-v61-evidence-policy-v1":
+    if value["schema"] != "top40-v62-evidence-policy-v1":
         raise ValueError("a fresh V14 organizer evidence policy is required")
     effects = value["minimum_effects"]
     if (
@@ -247,7 +247,7 @@ def _policy_registration(registration, policy, context):
 def validate_registration(value):
     """Validate frozen observable predictions; a plausible story alone cannot pass."""
     _keys(value, {"schema", "mechanism", "components"}, "mechanism registration")
-    if value["schema"] != "top40-v61-mechanism-v1":
+    if value["schema"] != "top40-v62-mechanism-v1":
         raise ValueError("a fresh V14 mechanism registration is required")
     mechanism = value["mechanism"]
     _keys(
@@ -393,9 +393,9 @@ def _root(path, *, classification):
     if not path.is_absolute() or path != path.resolve():
         raise ValueError("the organizer registry requires an absolute real path without aliases")
     allowed = (
-        (Path(tempfile.gettempdir()).resolve(), ROOT / "tournament/top40-v61/private/canaries")
+        (Path(tempfile.gettempdir()).resolve(), ROOT / "tournament/top40-v62/private/canaries")
         if classification == "synthetic"
-        else (ROOT / "tournament/top40-v61/private", ROOT / "state/top40v61")
+        else (ROOT / "tournament/top40-v62/private", ROOT / "state/top40v62")
     )
     if not any(path.is_relative_to(base) and path != base for base in allowed):
         raise ValueError("registry must remain inside the V14 organizer's guarded evidence roots")
@@ -513,7 +513,7 @@ def commit_registration(registration, root, *, binding, policy=None):
                 raise ValueError("committed preregistration cannot change after feedback")
             return existing
         value = dict(
-            schema="top40-v61-registration-ledger-v1",
+            schema="top40-v62-registration-ledger-v1",
             binding=binding,
             registration=registration,
             identity=digest(registration),
@@ -528,7 +528,7 @@ def _registry(root, context):
     root = _root(root, classification=context["classification"])
     record, _ = _read(root, "registration.json")
     if (
-        record.get("schema") != "top40-v61-registration-ledger-v1"
+        record.get("schema") != "top40-v62-registration-ledger-v1"
         or record.get("binding") != context
         or record.get("identity") != digest(validate_registration(record.get("registration")))
     ):
@@ -573,7 +573,7 @@ def _execute(root, identity, kind, runner, *, binding):
                 root,
                 f"{name}-attempt-{attempt}.json",
                 dict(
-                    schema="top40-v61-review-retry-v1",
+                    schema="top40-v62-review-retry-v1",
                     kind=kind,
                     id=identity,
                     binding=context,
@@ -585,7 +585,7 @@ def _execute(root, identity, kind, runner, *, binding):
         if _utc(started) < _utc(record["committed_at"]):
             raise ValueError("host clock moved before preregistration")
         ticket = dict(
-            schema="top40-v61-evidence-start-v1",
+            schema="top40-v62-evidence-start-v1",
             binding=context,
             registration=record["identity"],
             kind=kind,
@@ -614,7 +614,7 @@ def _execute(root, identity, kind, runner, *, binding):
             raise ValueError("host clock moved backwards during evidence execution")
         _write_once(root, name + ".json", measurement)
         receipt = dict(
-            schema="top40-v61-evidence-execution-v1",
+            schema="top40-v62-evidence-execution-v1",
             binding=context,
             registration=record["identity"],
             kind=kind,
@@ -662,7 +662,7 @@ def _comparison(value, component, test, registration, context):
     )
     prediction = component["prediction"]
     if (
-        value["schema"] != "top40-v61-component-comparison-v1"
+        value["schema"] != "top40-v62-component-comparison-v1"
         or value["binding"] != context
         or value["registration"] != registration
         or value["comparison"] != test["id"]
@@ -896,7 +896,7 @@ def _review(value, kind, registration, context):
         "independent evidence review",
     )
     if (
-        value["schema"] != "top40-v61-evidence-review-v1"
+        value["schema"] != "top40-v62-evidence-review-v1"
         or value["binding"] != context
         or value["registration"] != digest(registration)
         or value["kind"] != kind
@@ -949,7 +949,7 @@ def _executed(root, kind, identity, record):
     )
     ticket, ticket_sha = _read(root, name + "-started.json")
     expected_ticket = dict(
-        schema="top40-v61-evidence-start-v1",
+        schema="top40-v62-evidence-start-v1",
         binding=record["binding"],
         registration=record["identity"],
         kind=kind,
@@ -957,7 +957,7 @@ def _executed(root, kind, identity, record):
         started_at=receipt["started_at"],
     )
     if (
-        receipt["schema"] != "top40-v61-evidence-execution-v1"
+        receipt["schema"] != "top40-v62-evidence-execution-v1"
         or receipt["binding"] != record["binding"]
         or receipt["registration"] != record["identity"]
         or receipt["kind"] != kind
@@ -998,7 +998,7 @@ def assess_evidence(registration, package, *, binding):
         package, {"schema", "registration", "binding", "comparisons", "reviews"}, "evidence package"
     )
     if (
-        package["schema"] != "top40-v61-evidence-package-v1"
+        package["schema"] != "top40-v62-evidence-package-v1"
         or package["registration"] != record["identity"]
         or package["binding"] != context
     ):
@@ -1049,7 +1049,7 @@ def assess_evidence(registration, package, *, binding):
     reviewed = all(v["status"] == "passed" for v in reviews.values())
     eligible = complete and supported and reviewed and policy is not None
     return dict(
-        schema="top40-v61-mechanism-assessment-v1",
+        schema="top40-v62-mechanism-assessment-v1",
         registration=record["identity"],
         binding=context,
         status="passed" if eligible else "failed",

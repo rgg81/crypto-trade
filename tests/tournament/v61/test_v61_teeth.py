@@ -1,4 +1,4 @@
-"""V61 P-layer teeth: rally participation, block sign, mechanism registry, materiality, capacity."""
+"""V62 P-layer teeth: rally participation, block sign, mechanism registry, materiality, capacity."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_v61_upgrades import _tiny_tape  # registers t14data/t61sdk stubs before lab imports
+from test_v62_upgrades import _tiny_tape  # registers t14data/t62sdk stubs before lab imports
 
 # ---------------------------------------------------------------- rally judge (pure)
 
 
 def test_judge_rally_teeth():
     _tiny_tape()
-    from crypto_trade.tournament.v61.stress_lab import judge_rally
+    from crypto_trade.tournament.v62.stress_lab import judge_rally
 
     weak = {
         "0.33": {"basket_gross": 0.10, "capture_2x": 0.90},
@@ -41,7 +41,7 @@ def test_judge_rally_teeth():
 
 def test_rally_registration_complete():
     _tiny_tape()
-    from crypto_trade.tournament.v61 import stress_lab as SL
+    from crypto_trade.tournament.v62 import stress_lab as SL
 
     assert len(SL.RALLY_SCENARIOS) == 4
     assert set().union(*SL.RALLY_CLASSES.values()) == set(SL.RALLY_SCENARIOS)
@@ -55,7 +55,7 @@ def test_rally_registration_complete():
 
 def test_block_sign_discriminates():
     _tiny_tape()
-    from crypto_trade.tournament.v61.stress_lab import _block_sign
+    from crypto_trade.tournament.v62.stress_lab import _block_sign
 
     idx = pd.date_range("2023-01-02", periods=91 * 3, freq="D")
     steady = pd.Series(0.001, index=idx)
@@ -71,7 +71,7 @@ def test_block_sign_discriminates():
 
 def test_rally_summary_class_rollup():
     _tiny_tape()
-    from crypto_trade.tournament.v61.stress_lab import _rally_summary
+    from crypto_trade.tournament.v62.stress_lab import _rally_summary
 
     curves = {
         "synth_broad_momentum_rally": {
@@ -99,7 +99,7 @@ def test_rally_summary_class_rollup():
 
 
 def test_mechanism_check_fails_unattributable_carry():
-    from crypto_trade.tournament.v61.mechanism_attribution import mechanism_check
+    from crypto_trade.tournament.v62.mechanism_attribution import mechanism_check
 
     registry = {
         "families": {
@@ -127,7 +127,7 @@ def _full_design():
     from pathlib import Path
 
     d = json.loads(
-        (Path(__file__).resolve().parents[3] / "tournament/top40-v61/design.json").read_text()
+        (Path(__file__).resolve().parents[3] / "tournament/top40-v62/design.json").read_text()
     )
     d["roster"]["field_denominator"] = 12
     return d
@@ -143,7 +143,7 @@ def _series(seed, excess_daily):
 
 
 def test_rally_failure_blocks_certification():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     book, basket, idx = _series(11, 0.0012)
     windows = [
@@ -163,7 +163,7 @@ def test_rally_failure_blocks_certification():
 
 
 def test_rally_missing_artifact_blocks_when_configured():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     book, basket, idx = _series(12, 0.0012)
     windows = [SimpleNamespace(start=idx[5], end=idx[399], regime="neutral")]
@@ -176,7 +176,7 @@ def test_rally_missing_artifact_blocks_when_configured():
 
 
 def test_sleeve_exempt_but_ineligible():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     book, basket, idx = _series(13, 0.0002)  # flat-by-design preservation book
     windows = [SimpleNamespace(start=idx[5], end=idx[399], regime="bear")]
@@ -191,7 +191,7 @@ def test_sleeve_exempt_but_ineligible():
 
 
 def test_materiality_floor_blocks_flat_book():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     rng = np.random.default_rng(14)
     idx = pd.date_range("2024-01-01", periods=400, freq="D")
@@ -211,7 +211,7 @@ def test_materiality_floor_blocks_flat_book():
 
 
 def test_capacity_curve_ranking_and_gap():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     curve = {
         "1.0": {"net_return": 0.20, "sharpe": 1.6},
@@ -225,7 +225,7 @@ def test_capacity_curve_ranking_and_gap():
 
 
 def test_rank_field_orders_on_new_columns():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     evs = {
         "team-01": dict(

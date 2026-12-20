@@ -35,15 +35,15 @@ from crypto_trade.tournament.v9.snapshot import build_generation
 from crypto_trade.tournament.v9.store import CausalStore
 from crypto_trade.tournament.v9.synthetic import fixture_frames, write_canonical
 from crypto_trade.tournament.v9.universe import build_membership
-from crypto_trade.tournament.v61 import reporting
-from crypto_trade.tournament.v61.export import export_kit
-from crypto_trade.tournament.v61.policy import engine_policy
-from crypto_trade.tournament.v61.qualification import _persist_run, evaluate_numerical, read_frame
-from crypto_trade.tournament.v61.runtime import ROOT, require_runtime
-from crypto_trade.tournament.v61.synthetic import fixture_design
+from crypto_trade.tournament.v62 import reporting
+from crypto_trade.tournament.v62.export import export_kit
+from crypto_trade.tournament.v62.policy import engine_policy
+from crypto_trade.tournament.v62.qualification import _persist_run, evaluate_numerical, read_frame
+from crypto_trade.tournament.v62.runtime import ROOT, require_runtime
+from crypto_trade.tournament.v62.synthetic import fixture_design
 
 _STRATEGY = (
-    "from t61sdk import Book, Position\n"
+    "from t62sdk import Book, Position\n"
     "class Fixture:\n"
     "    def __init__(self, w): self.w = w\n"
     "    def decide(self, ctx):\n"
@@ -89,7 +89,7 @@ def build_edition(root: Path) -> dict:
     source.write_text(_STRATEGY)
     worker = WorkerSpec(
         ROOT / ".venv/bin/python", root / "kit", "plain", cpus=(15,),
-        configuration={"weight": 0.04}, sdk_package="t61sdk",
+        configuration={"weight": 0.04}, sdk_package="t62sdk",
     )
     return dict(
         root=root, store=store, extended=extended, design=design, source=source, worker=worker,
@@ -308,7 +308,7 @@ def check_edition(root: Path) -> dict:
     parts["roster"] = check_roster(edition["design"])
     parts["report"] = check_report(edition, parts["round"])
     return dict(
-        schema="top40-v61-check-edition-v1",
+        schema="top40-v62-check-edition-v1",
         passed=all(part["passed"] for part in parts.values()),
         parts=parts,
     )

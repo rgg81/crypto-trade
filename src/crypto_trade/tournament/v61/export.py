@@ -1,7 +1,7 @@
-"""A reviewed Git-free V61 kit from neutral SDK primitives and new participant rules.
+"""A reviewed Git-free V62 kit from neutral SDK primitives and new participant rules.
 
 No earlier kit, prompt, strategy, test, organizer note, roster, data or history is copied.
-The transport and numerical SDK retain their reviewed protocol semantics; V61's client,
+The transport and numerical SDK retain their reviewed protocol semantics; V62's client,
 public policy, namespace, manifest and evidence workflow are separately built and pinned.
 """
 
@@ -62,7 +62,7 @@ def _target_gross(close, *, target, maximum_gross):
 # template that was actually tested, and no build caught it. Read the same file the
 # feasibility run measured.
 STRATEGY_TEMPLATE = (
-    (ROOT / "tournament/top40-v61/STRATEGY-TEMPLATE.py").read_text()
+    (ROOT / "tournament/top40-v62/STRATEGY-TEMPLATE.py").read_text()
 )
 
 ABLATION_TEMPLATE = (
@@ -71,7 +71,7 @@ ABLATION_TEMPLATE = (
 import dataclasses
 import numpy as np
 
-from t61sdk import Book, make_valid, stop_from_vol
+from t62sdk import Book, make_valid, stop_from_vol
 '''
     + _RISK_SIZING
     + '''
@@ -110,7 +110,7 @@ SIMPLE_TEMPLATE = (
 import dataclasses
 import numpy as np
 
-from t61sdk import Book, make_valid, stop_from_vol
+from t62sdk import Book, make_valid, stop_from_vol
 '''
     + _RISK_SIZING
     + '''
@@ -165,7 +165,7 @@ NEGATIVE_TEMPLATE = (
 import dataclasses
 import numpy as np
 
-from t61sdk import Book, make_valid, stop_from_vol
+from t62sdk import Book, make_valid, stop_from_vol
 '''
     + _RISK_SIZING
     + '''
@@ -215,7 +215,7 @@ def build_strategy(configuration):
 )
 
 MAIN_CONFIGURATION = json.loads(
-    (ROOT / "tournament/top40-v61/CONFIGURATION.json").read_text()
+    (ROOT / "tournament/top40-v62/CONFIGURATION.json").read_text()
 )
 ROBUSTNESS_CONFIGURATIONS = (
     {"lookback_hours": 672, "momentum_hours": 336, "positions": 5, "stop_multiple": 3.0},
@@ -275,7 +275,7 @@ def _template_files(policy):
                 comparators[identifier] = {"source": path}
     minimum_effect = max(policy["minimum_effects"]["mean_net_return"], 0.0001)
     registration = {
-        "schema": "top40-v61-mechanism-v1",
+        "schema": "top40-v62-mechanism-v1",
         "mechanism": {
             "compensation": "Cross-sectional momentum compensation for directional trend exposure",
             "constraint": "Weekly long-only top-ranked perpetuals, equal weights, volatility stops",
@@ -334,7 +334,7 @@ def _template_files(policy):
 class _PublicSource(ast.NodeTransformer):
     def visit_Constant(self, node):
         if isinstance(node.value, str):
-            node.value = node.value.replace("t9sdk.worker", "t61sdk.worker")
+            node.value = node.value.replace("t9sdk.worker", "t62sdk.worker")
         return node
 
     def generic_visit(self, node):
@@ -422,7 +422,7 @@ def _transport_source(round_seconds):
     module = ast.Module(body=body, type_ignores=[])
     for node in ast.walk(module):
         if isinstance(node, ast.Constant) and node.value == "top40-v9-mailbox-response-v1":
-            node.value = "top40-v61-mailbox-response-v1"
+            node.value = "top40-v62-mailbox-response-v1"
     return ast.unparse(_PublicSource().visit(module)) + "\n"
 
 
@@ -476,10 +476,10 @@ if str(KIT_ROOT) not in sys.path:
     sys.path.insert(0, str(KIT_ROOT))
 
 from t14data import TrainingData
-from t61sdk import Book, BookLimits, Member, validate_book
+from t62sdk import Book, BookLimits, Member, validate_book
 
 ALLOWED_IMPORTS = frozenset({
-    "t61sdk", "numpy", "pandas", "scipy", "sklearn", "statsmodels", "lightgbm",
+    "t62sdk", "numpy", "pandas", "scipy", "sklearn", "statsmodels", "lightgbm",
     "math", "statistics", "collections", "itertools", "functools", "dataclasses",
     "typing", "enum", "heapq", "bisect", "operator", "__future__", "abc",
     "numbers", "decimal", "fractions", "random",
@@ -651,7 +651,7 @@ def main() -> int:
         problems.append("capital_preservation_sleeve must be a boolean when declared")
     elif sleeve_flag:
         print("NOTE: capital_preservation_sleeve=true -> exempt from the P6 rally floor, but the book "
-              "is INELIGIBLE for all-weather certification and paper promotion (V61 P6 sleeve rule).")
+              "is INELIGIBLE for all-weather certification and paper promotion (V62 P6 sleeve rule).")
 
     source_text = strategy_path.read_text()
     problems.extend(check_ast(source_text))
@@ -769,9 +769,9 @@ def export_kit(destination, *, design, python=None, synthetic=False):
     if destination.resolve() != destination or destination.exists():
         raise ValueError("kit export requires a fresh real destination")
     if python is not None and Path(python) != ROOT / ".venv/bin/python":
-        raise ValueError("kit construction uses this worktree's V61 Python only")
+        raise ValueError("kit construction uses this worktree's V62 Python only")
     if not synthetic and design["state"] != "frozen":
-        raise ValueError("freeze V61 rules before participant export")
+        raise ValueError("freeze V62 rules before participant export")
     destination.mkdir(parents=True, mode=0o700)
     files = {}
     sdk_source = ROOT / "src/crypto_trade/tournament/v9/sdk"
@@ -779,7 +779,7 @@ def export_kit(destination, *, design, python=None, synthetic=False):
         content = _source(sdk_source / name, strip_open_interest=name == "api.py")
         if name == "__init__.py":
             content = content.rstrip() + (
-                "\nfrom .risk_v61 import (\n"
+                "\nfrom .risk_v62 import (\n"
                 "    crash_de_risk_scale,\n"
                 "    drawdown_risk_scale,\n"
                 "    dual_window_vol,\n"
@@ -787,16 +787,16 @@ def export_kit(destination, *, design, python=None, synthetic=False):
                 "    factor_health_scale,\n"
                 ")\n"
             )
-        _write(destination, "t61sdk/" + name, content, files)
+        _write(destination, "t62sdk/" + name, content, files)
     _write(
         destination,
-        "t61sdk/risk_v61.py",
-        _source(Path(__file__).with_name("sdk_risk_v61.py")),
+        "t62sdk/risk_v62.py",
+        _source(Path(__file__).with_name("sdk_risk_v62.py")),
         files,
     )
     round_seconds = design["research_budget"]["active_seconds_per_round"]
-    _write(destination, "t61sdk/transport.py", _transport_source(round_seconds), files)
-    _write(destination, "t61sdk/client.py", _source(Path(__file__).with_name("client.py")), files)
+    _write(destination, "t62sdk/transport.py", _transport_source(round_seconds), files)
+    _write(destination, "t62sdk/client.py", _source(Path(__file__).with_name("client.py")), files)
     _write(destination, "t14data.py", _training_source(), files)
     _write(destination, "check_lane.py", CHECK_LANE_SCRIPT, files, mode=0o555)
     _write(
@@ -809,7 +809,7 @@ def export_kit(destination, *, design, python=None, synthetic=False):
     _write(
         destination,
         "docs/GENERALIZATION.md",
-        (ROOT / "tournament/top40-v61/PARTICIPANT-RULES.md").read_text(),
+        (ROOT / "tournament/top40-v62/PARTICIPANT-RULES.md").read_text(),
         files,
     )
     _write(
@@ -827,7 +827,7 @@ def export_kit(destination, *, design, python=None, synthetic=False):
     _write(
         destination,
         "docs/WORKFLOW.md",
-        (ROOT / "tournament/top40-v61/PARTICIPANT-WORKFLOW.md").read_text(),
+        (ROOT / "tournament/top40-v62/PARTICIPANT-WORKFLOW.md").read_text(),
         files,
     )
     # Template submission files -- teams copy and modify these to produce a submission.
@@ -836,21 +836,21 @@ def export_kit(destination, *, design, python=None, synthetic=False):
     _write(
         destination,
         "docs/API.md",
-        (ROOT / "tournament/top40-v61/PARTICIPANT-API.md").read_text(),
+        (ROOT / "tournament/top40-v62/PARTICIPANT-API.md").read_text(),
         files,
     )
     launcher = (
         "#!/usr/bin/env python3\nimport sys\nfrom pathlib import Path\n"
         "sys.path.insert(0,str(Path(__file__).resolve().parent))\n"
-        "from t61sdk.client import main\nraise SystemExit(main())\n"
+        "from t62sdk.client import main\nraise SystemExit(main())\n"
     )
     _write(destination, "t14", launcher, files, mode=0o555)
     _write(
         destination, "bin/t14", launcher.replace(".parent))", ".parents[1]))"), files, mode=0o555
     )
     manifest = dict(
-        schema="top40-v61-participant-kit-v1",
-        edition="top40-v61",
+        schema="top40-v62-participant-kit-v1",
+        edition="top40-v62",
         design=digest(design),
         classification="synthetic" if synthetic else "production_export",
         python_abi="3.13",
@@ -878,13 +878,13 @@ def verify_kit(root, *, design=None):
     manifest = json.loads(manifest_path.read_text())
     identity = manifest.pop("identity")
     if (
-        manifest["schema"] != "top40-v61-participant-kit-v1"
-        or manifest["edition"] != "top40-v61"
+        manifest["schema"] != "top40-v62-participant-kit-v1"
+        or manifest["edition"] != "top40-v62"
         or digest(manifest) != identity
     ):
-        raise ValueError("V61 participant kit manifest changed")
+        raise ValueError("V62 participant kit manifest changed")
     if design is not None and manifest["design"] != digest(validate_design(design)):
-        raise ValueError("participant kit differs from the frozen V61 rules")
+        raise ValueError("participant kit differs from the frozen V62 rules")
     round_seconds = (
         design["research_budget"]["active_seconds_per_round"]
         if design is not None
@@ -900,11 +900,11 @@ def verify_kit(root, *, design=None):
     if design is not None and policy is None:
         raise ValueError("freeze the complete evidence policy before a participant export")
     if manifest.get("transport") != _transport_contract(round_seconds):
-        raise ValueError("V61 transport wait differs from the frozen active-round budget")
-    public_files = {"t61sdk/" + name for name in SDK_FILES} | {
-        "t61sdk/risk_v61.py",
-        "t61sdk/transport.py",
-        "t61sdk/client.py",
+        raise ValueError("V62 transport wait differs from the frozen active-round budget")
+    public_files = {"t62sdk/" + name for name in SDK_FILES} | {
+        "t62sdk/risk_v62.py",
+        "t62sdk/transport.py",
+        "t62sdk/client.py",
         "t14data.py",
         "check_lane.py",
         "stress_lab.py",
@@ -926,7 +926,7 @@ def verify_kit(root, *, design=None):
         )
         if name == "__init__.py":
             content = content.rstrip() + (
-                "\nfrom .risk_v61 import (\n"
+                "\nfrom .risk_v62 import (\n"
                 "    crash_de_risk_scale,\n"
                 "    drawdown_risk_scale,\n"
                 "    dual_window_vol,\n"
@@ -934,17 +934,17 @@ def verify_kit(root, *, design=None):
                 "    factor_health_scale,\n"
                 ")\n"
             )
-        reviewed["t61sdk/" + name] = content
+        reviewed["t62sdk/" + name] = content
     reviewed.update(
         {
-            "t61sdk/risk_v61.py": _source(Path(__file__).with_name("sdk_risk_v61.py")),
-            "t61sdk/transport.py": _transport_source(round_seconds),
-            "t61sdk/client.py": _source(Path(__file__).with_name("client.py")),
+            "t62sdk/risk_v62.py": _source(Path(__file__).with_name("sdk_risk_v62.py")),
+            "t62sdk/transport.py": _transport_source(round_seconds),
+            "t62sdk/client.py": _source(Path(__file__).with_name("client.py")),
             "t14data.py": _training_source(),
             "check_lane.py": CHECK_LANE_SCRIPT,
             "stress_lab.py": Path(__file__).with_name("stress_lab.py").read_text(),
             "docs/GENERALIZATION.md": (
-                ROOT / "tournament/top40-v61/PARTICIPANT-RULES.md"
+                ROOT / "tournament/top40-v62/PARTICIPANT-RULES.md"
             ).read_text(),
             "docs/REGISTRATION.json": json.dumps(registration_schema(), indent=2, allow_nan=False)
             + "\n",

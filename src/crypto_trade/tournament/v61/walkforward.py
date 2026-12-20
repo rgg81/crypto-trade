@@ -1,8 +1,8 @@
-"""V61 walk-forward regime feedback with anti-over-leverage guardrails.
+"""V62 walk-forward regime feedback with anti-over-leverage guardrails.
 
 Shows each team its per-regime performance strictly on research-visible windows (fail-closed at
 ``visible_end``). Unlike V36 — where raw ``rally_capture = 0.50`` hints pushed teams into chasing
-beta, inflating vol +50%, and tripping ``net_exposure`` 4x more often in Rounds 2 & 3 — V61 repair
+beta, inflating vol +50%, and tripping ``net_exposure`` 4x more often in Rounds 2 & 3 — V62 repair
 hints check current drawdown and ``|net|/gross`` first and NEVER advise increasing directional beta
 when risk headroom is tight.
 """
@@ -13,7 +13,7 @@ import dataclasses
 
 import pandas as pd
 
-from crypto_trade.tournament.v61 import regime_scoring, regimes
+from crypto_trade.tournament.v62 import regime_scoring, regimes
 
 
 def visible_windows(windows: list, visible_end) -> list:
@@ -50,7 +50,7 @@ def walk_forward_feedback(
 
     verdicts = regimes.regime_gates(book_vis, basket_vis, seen, budget)
     summary = regimes.regime_summary(verdicts, budget)
-    # W2 (V61 adversarial): the risk budget is enforced by the phase scorecard too — feedback
+    # W2 (V62 adversarial): the risk budget is enforced by the phase scorecard too — feedback
     # that omits it lets a team believe a failing leg is regime-only when net/ratio/footprint
     # decided it. Render exactly what qualify_regimes checks.
     risk = regimes.risk_budget_gates(
@@ -104,7 +104,7 @@ def _repair_hint(
         return "All visible regimes pass. Verify 2x-cost resilience, bear-fold stability, and drawdown throttle."
     b = budget or regimes.RiskBudget()
     hints = []
-    # W3 (V61 adversarial): no hardcoded warning thresholds against a parallel law — the brake
+    # W3 (V62 adversarial): no hardcoded warning thresholds against a parallel law — the brake
     # warning and projections reference THIS budget's own ceilings.
     risk_tight = (
         max_drawdown > 0.8 * b.crash_max_drawdown

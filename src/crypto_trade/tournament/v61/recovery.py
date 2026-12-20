@@ -51,7 +51,7 @@ def _closed_stage(service, team, number):
     mapping, _ = _read(mapping_path.parent, mapping_path.name)
     release = load_release(service.release)
     if (
-        mapping.get("schema") != "top40-v61-native-stage-map-v1"
+        mapping.get("schema") != "top40-v62-native-stage-map-v1"
         or mapping.get("release") != release.identity
         or mapping.get("round") != number
     ):
@@ -104,7 +104,7 @@ def operation_started(service, path, *, binding, operation, source, output, dead
     if identity is None:
         raise ValueError("the actual original host process identity is unavailable")
     value = dict(
-        schema="top40-v61-fixed-operation-start-v1",
+        schema="top40-v62-fixed-operation-start-v1",
         binding=binding,
         operation=operation,
         source=file_entry(source),
@@ -127,7 +127,7 @@ def operation_failed(path, *, admission, error):
         path.parent,
         path.name,
         dict(
-            schema="top40-v61-fixed-operation-failure-v1",
+            schema="top40-v62-fixed-operation-failure-v1",
             admission=file_entry(admission),
             error_type=type(error).__name__,
             root_error_type=type(root).__name__,
@@ -151,7 +151,7 @@ def operation_replay(service, grant, admission, *, binding, operation, output):
         ]
     )
     if (
-        value.get("schema") != "top40-v61-fixed-operation-recovery-v1"
+        value.get("schema") != "top40-v62-fixed-operation-recovery-v1"
         or value.get("binding") != binding
         or value.get("operation") != operation
         or value.get("original_admission") != file_entry(admission)
@@ -208,7 +208,7 @@ def _grant_operation(service, admission, failure, grant, *, binding, operation, 
         ]
     )
     if (
-        started.get("schema") != "top40-v61-fixed-operation-start-v1"
+        started.get("schema") != "top40-v62-fixed-operation-start-v1"
         or started.get("operation") != operation
         or started.get("binding") != binding
         or started.get("budget_binding") != json.loads(service.ledger._clock_binding)
@@ -237,7 +237,7 @@ def _grant_operation(service, admission, failure, grant, *, binding, operation, 
     if failure.exists():
         failed, _ = _read(failure.parent, failure.name)
         if (
-            failed.get("schema") != "top40-v61-fixed-operation-failure-v1"
+            failed.get("schema") != "top40-v62-fixed-operation-failure-v1"
             or failed.get("admission") != file_entry(admission)
             or failed.get("operating_fault") is not True
             or failed.get("deadline_expired") is True
@@ -251,7 +251,7 @@ def _grant_operation(service, admission, failure, grant, *, binding, operation, 
     with service.ledger.transaction() as db:
         original_round = dict(service.ledger._row(db, operation["team"], operation["round"]))
     value = dict(
-        schema="top40-v61-fixed-operation-recovery-v1",
+        schema="top40-v62-fixed-operation-recovery-v1",
         binding=binding,
         operation=operation,
         budget_binding=json.loads(service.ledger._clock_binding),
@@ -307,14 +307,14 @@ def publish_integrity(service, paths, *, binding, cost):
     started, _ = _read(paths["admission"].parent, paths["admission"].name)
     proof = raw.get("proof", {})
     if (
-        raw.get("schema") != "top40-v61-candidate-integrity-v1"
+        raw.get("schema") != "top40-v62-candidate-integrity-v1"
         or raw.get("binding") != binding
         or raw.get("cost_multiplier") != cost
         or started.get("binding") != binding
         or proof.get("source") != binding["source"]
         or proof.get("data") != binding["data"]
         or proof.get("runtime") != binding["implementation"]
-        or proof.get("schema") != "top40-v61-coupled-integrity-v1"
+        or proof.get("schema") != "top40-v62-coupled-integrity-v1"
         or raw.get("classification") != binding["classification"]
         or digest(proof.get("configuration")) != binding["configuration"]
         or proof.get("cost_multiplier") != cost
@@ -376,7 +376,7 @@ def validate_fault_witness(ledger, evidence, *, require_current_closure=False):
     if (
         type(proof) is not dict
         or set(proof) != expected
-        or proof["schema"] != "top40-v61-original-ticket-fault-v1"
+        or proof["schema"] != "top40-v62-original-ticket-fault-v1"
         or proof["budget_binding"] != json.loads(ledger._clock_binding)
     ):
         raise ValueError("an exact current V14 original-ticket operating-fault witness is required")
@@ -384,7 +384,7 @@ def validate_fault_witness(ledger, evidence, *, require_current_closure=False):
     failure, _ = _read(failure_path.parent, failure_path.name)
     context = json.loads(ledger._clock_binding)["binding"]["execution"]
     if (
-        failure.get("schema") != "top40-v61-numerical-failure-v1"
+        failure.get("schema") != "top40-v62-numerical-failure-v1"
         or failure.get("error_type") not in ("OSError", "TimeoutError", "PublicationError")
         or failure.get("performance_complete") is not False
         or any(failure.get("binding", {}).get(k) != v for k, v in context.items())
@@ -396,7 +396,7 @@ def validate_fault_witness(ledger, evidence, *, require_current_closure=False):
         marker = ledger.owned_artifact(proof["closure"]["marker"], synthetic=ledger.synthetic)
         raw, _ = _read(marker.parent, marker.name)
         if (
-            raw.get("schema") != "top40-v61-stage-v1"
+            raw.get("schema") != "top40-v62-stage-v1"
             or raw.get("team") != proof["team"]
             or raw.get("round") != proof["round"]
             or raw.get("design") != context["design"]
@@ -417,8 +417,8 @@ def quarantine_inference(ledger, request_id, *, evidence):
         raise PermissionError("unknown V14 charges require canonical recovery evidence") from error
     proof, _ = _read(path.parent, path.name)
     if proof.get("schema") not in (
-        "top40-v61-closed-inference-v1",
-        "top40-v61-closed-review-inference-v1",
+        "top40-v62-closed-inference-v1",
+        "top40-v62-closed-review-inference-v1",
     ) or proof.get("budget_binding") != json.loads(ledger._clock_binding):
         raise ValueError("older quarantine grants cannot authorize V14 recovery")
     original = proof["request"]
@@ -435,7 +435,7 @@ def quarantine_inference(ledger, request_id, *, evidence):
     marker, _ = _read(marker_path.parent, marker_path.name)
     context = json.loads(ledger._clock_binding)["binding"]["execution"]
     if (
-        marker.get("schema") != "top40-v61-stage-v1"
+        marker.get("schema") != "top40-v62-stage-v1"
         or marker.get("team") != original["team"]
         or marker.get("round") != original["round"]
         or marker.get("design") != context["design"]
@@ -447,7 +447,7 @@ def quarantine_inference(ledger, request_id, *, evidence):
     if type(receipt.get("exit_code")) is not int or receipt.get("init_ok") is not True:
         raise ValueError("the original initialized native process must have a terminal receipt")
     log = ledger.owned_artifact(proof["provider_records"], synthetic=ledger.synthetic)
-    if proof["schema"] == "top40-v61-closed-review-inference-v1":
+    if proof["schema"] == "top40-v62-closed-review-inference-v1":
         from .review import closed_request_usage
 
         root = private_root(proof["review_root"], synthetic=ledger.synthetic)
@@ -587,7 +587,7 @@ def _recover_review(service, team, number, identity, kind, closure):
     if (registry / target).exists():
         raise BudgetExceeded("a completed economic rejection cannot be retried for approval")
     recovery = dict(
-        schema="top40-v61-original-review-format-recovery-v1",
+        schema="top40-v62-original-review-format-recovery-v1",
         binding=context,
         registration=registration["identity"],
         kind=kind,
@@ -611,7 +611,7 @@ def _recover_review(service, team, number, identity, kind, closure):
     else:
         _write_once(registry, artifact_name, value)
     receipt = dict(
-        schema="top40-v61-evidence-execution-v1",
+        schema="top40-v62-evidence-execution-v1",
         binding=context,
         registration=registration["identity"],
         kind="review",
@@ -694,7 +694,7 @@ def recover(service, *, team, number, operation, identity=None, kind=None, autho
             "strategy failures and exhausted clocks cannot receive an operating-fault replay"
         )
     proof = dict(
-        schema="top40-v61-original-ticket-fault-v1",
+        schema="top40-v62-original-ticket-fault-v1",
         budget_binding=json.loads(service.ledger._clock_binding),
         team=team,
         round=number,
@@ -760,7 +760,7 @@ def _recover_integrity(service, team, number, identity, selector, closure):
     if (
         original.get("operation") != operation
         or any(binding.get(key) != value for key, value in service.context.items())
-        or digest(dict(schema="top40-v61-replay-v1", team=team, **binding)) != identity
+        or digest(dict(schema="top40-v62-replay-v1", team=team, **binding)) != identity
     ):
         raise ValueError("integrity recovery belongs to a different original candidate")
     require_closed(original["source"]["path"], synthetic=service.synthetic)
@@ -915,14 +915,14 @@ def _recover_comparison(service, team, number, identity, test_id, closure, origi
     _registry(registry, context)
     if (
         any(context.get(key) != value for key, value in service.context.items())
-        or digest(dict(schema="top40-v61-replay-v1", team=team, **context)) != identity
+        or digest(dict(schema="top40-v62-replay-v1", team=team, **context)) != identity
         or test_id not in _tests(record["registration"])
     ):
         raise ValueError("comparison publication must use the exact original candidate and test")
     component, test = _tests(record["registration"])[test_id]
     original, original_sha = _read(registry, f"comparisons/{test_id}-started.json")
     if original != dict(
-        schema="top40-v61-evidence-start-v1",
+        schema="top40-v62-evidence-start-v1",
         binding=context,
         registration=record["identity"],
         kind="comparison",
@@ -938,7 +938,7 @@ def _recover_comparison(service, team, number, identity, test_id, closure, origi
     previous = _executed(registry, "comparison", test_id, record)
     executions = []
     for binding in (context, context | test["control"]):
-        replay = digest(dict(schema="top40-v61-replay-v1", team=team, **binding))
+        replay = digest(dict(schema="top40-v62-replay-v1", team=team, **binding))
         with service.ledger.transaction() as db:
             ticket = db.execute(
                 "SELECT * FROM tickets WHERE team=? AND round=? AND identity=?",
@@ -967,7 +967,7 @@ def _recover_comparison(service, team, number, identity, test_id, closure, origi
     )
     _comparison(value, component, test, record["identity"], context)
     recovery = dict(
-        schema="top40-v61-original-comparison-publication-v1",
+        schema="top40-v62-original-comparison-publication-v1",
         binding=context,
         registration=record["identity"],
         test=test_id,
@@ -997,7 +997,7 @@ def _recover_comparison(service, team, number, identity, test_id, closure, origi
     else:
         _write_once(registry, artifact_name, value)
     receipt = dict(
-        schema="top40-v61-evidence-execution-v1",
+        schema="top40-v62-evidence-execution-v1",
         binding=context,
         registration=record["identity"],
         kind="comparison",
@@ -1149,7 +1149,7 @@ def recover_host(service, *, team, number, closure):
                 "unknown charges need the original terminal native receipt and stage"
             )
         proof = dict(
-            schema="top40-v61-closed-inference-v1",
+            schema="top40-v62-closed-inference-v1",
             budget_binding=json.loads(service.ledger._clock_binding),
             request=request,
             stage=closure["stage"],
@@ -1183,7 +1183,7 @@ def recover_host(service, *, team, number, closure):
                 os.fsync(stream.fileno())
             clock_snapshot.chmod(0o400)
         grant = dict(
-            schema="top40-v61-host-recovery-v1",
+            schema="top40-v62-host-recovery-v1",
             binding=service.context,
             team=team,
             round=number,
@@ -1258,7 +1258,7 @@ def _recover_review_usage(service, native, request, closure, saved, archive):
     if len(receipts) != 1 or closure["stage"] is None:
         raise BudgetExceeded("unknown host review needs its exact original terminal native scope")
     proof = dict(
-        schema="top40-v61-closed-review-inference-v1",
+        schema="top40-v62-closed-review-inference-v1",
         budget_binding=json.loads(service.ledger._clock_binding),
         request=request,
         stage=closure["stage"],
@@ -1304,7 +1304,7 @@ def validate_host_grant(service, team, number, state):
         raise ValueError("the original host recovery must use its canonical durable publication")
     grant, _ = _read(path.parent, path.name)
     if (
-        grant.get("schema") != "top40-v61-host-recovery-v1"
+        grant.get("schema") != "top40-v62-host-recovery-v1"
         or grant.get("binding") != service.context
         or (grant.get("team"), grant.get("round")) != (team, number)
         or grant.get("extra_attempts") != 1

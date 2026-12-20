@@ -21,6 +21,6 @@ def _mailbox_request(address, data, *, request_timeout):
     return _shared_request(
         address,
         data,
-        response_schema="top40-v61-mailbox-response-v1",
+        response_schema="top40-v62-mailbox-response-v1",
         request_timeout=request_timeout,
     )

@@ -334,7 +334,7 @@ class Dispatcher(TeamDispatcher):
     def _incident(self, message, error):
         try:
             record = dict(
-                schema="top40-v61-host-incident-v1",
+                schema="top40-v62-host-incident-v1",
                 at=time.time(),
                 team=self.team,
                 round=self.service.number,
@@ -353,7 +353,7 @@ class Dispatcher(TeamDispatcher):
     def _diagnose(self, message, error):
         try:
             record = dict(
-                schema="top40-v61-host-diagnostic-v1",
+                schema="top40-v62-host-diagnostic-v1",
                 at=time.time(),
                 team=self.team,
                 round=self.service.number,
@@ -391,7 +391,7 @@ class Dispatcher(TeamDispatcher):
                 service.root,
                 "stops/" + team + ".json",
                 dict(
-                    schema="top40-v61-voluntary-stop-v1",
+                    schema="top40-v62-voluntary-stop-v1",
                     team=team,
                     round=service.number,
                     reason=reason,
@@ -790,7 +790,7 @@ class ResearchCoordinator(Lifecycle):
             self.service.organizer.root, f"admissions/{team}/{self.service.number}-request.json"
         )
         body = dict(
-            schema="top40-v61-provider-admission-v1",
+            schema="top40-v62-provider-admission-v1",
             binding=self.service.organizer.context,
             team=team,
             round=self.service.number,
@@ -847,7 +847,7 @@ class ResearchCoordinator(Lifecycle):
         )
         relative = f"deadline-selections/{team}/{self.service.number}.json"
         selection = dict(
-            schema="top40-v61-natural-deadline-selection-v1",
+            schema="top40-v62-natural-deadline-selection-v1",
             binding=organizer.context,
             team=team,
             round=self.service.number,
@@ -975,7 +975,7 @@ class ResearchCoordinator(Lifecycle):
         return state
 
     def _robustness_clock(self, team, number):
-        # V61 improvement 7: robustness-first clock. A round must spend at least the declared
+        # V62 improvement 7: robustness-first clock. A round must spend at least the declared
         # robustness fraction of its measurement work out-of-sample (evaluate replays) rather than
         # fitting development (training simulate replays). Replay counts are the spend proxy the
         # ledger retains; the fraction is recorded so a round that only fit development is visible.
@@ -1030,7 +1030,7 @@ class ResearchCoordinator(Lifecycle):
                 / "close-releases"
                 / (team + "-" + str(self.service.number) + ".json"),
                 dict(
-                    schema="top40-v61-close-release-v1",
+                    schema="top40-v62-close-release-v1",
                     team=team,
                     round=self.service.number,
                     released=released,
@@ -1090,7 +1090,7 @@ class ResearchCoordinator(Lifecycle):
             )
         training = result.get("training", {})
         feedback = dict(
-            schema="top40-v61-round-end-measurement-v1",
+            schema="top40-v62-round-end-measurement-v1",
             team=team,
             round=self.service.number,
             identity=sim_key,
@@ -1224,7 +1224,7 @@ def run_research(release_path, authorization, *, team=None, number=1, all_rounds
         return dict(
             status="research_rounds_complete", teams=completed, field_independence_certified=False
         )
-    stage_root = Path.home() / ".top40v61-stage"
+    stage_root = Path.home() / ".top40v62-stage"
     pin = artifact(release.artifacts["toolchain"], synthetic=False)
     if pin != stage_root / "toolchain.json":
         raise ValueError("research requires the exact V14-owned native toolchain")
@@ -1280,7 +1280,7 @@ def run_research(release_path, authorization, *, team=None, number=1, all_rounds
         json.loads(map_path.read_text())
         if map_path.exists()
         else dict(
-            schema="top40-v61-native-stage-map-v1",
+            schema="top40-v62-native-stage-map-v1",
             release=release.identity,
             round=number,
             stages={},

@@ -1,4 +1,4 @@
-"""Apply the frozen V61 regime gates to a measured book over the evaluation scope."""
+"""Apply the frozen V62 regime gates to a measured book over the evaluation scope."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from crypto_trade.tournament.v61 import regimes
+from crypto_trade.tournament.v62 import regimes
 
 
 def basket_daily_equity(store) -> pd.Series:
@@ -140,7 +140,7 @@ def phase_scorecard(
     start, stop = pd.Timestamp(period["start"]), pd.Timestamp(period["end"])
     returns = book_daily_returns.loc[(book_daily_returns.index >= start) & (book_daily_returns.index < stop)]
     returns = returns.dropna()
-    # B6 (V61 adversarial): a desk that reports only a handful of days inside a sealed phase —
+    # B6 (V62 adversarial): a desk that reports only a handful of days inside a sealed phase —
     # e.g. NaN-sparsified returns — must not be judged on the survivors. Coverage of the phase
     # calendar is a floor of its own; not_run now hard-fails the phase gate.
     expected_days = max(1, (stop - start).days)

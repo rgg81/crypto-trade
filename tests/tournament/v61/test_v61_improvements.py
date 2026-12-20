@@ -1,4 +1,4 @@
-"""V61 improvement tests: generalization scoring, walk-forward feedback, signal test, anti-overfit."""
+"""V62 improvement tests: generalization scoring, walk-forward feedback, signal test, anti-overfit."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from crypto_trade.tournament.v61 import regimes
-from crypto_trade.tournament.v61 import anti_overfit, regime_scoring as generalization, signal_test, templates, walkforward
+from crypto_trade.tournament.v62 import regimes
+from crypto_trade.tournament.v62 import anti_overfit, regime_scoring as generalization, signal_test, templates, walkforward
 
 
 def _equity(returns, start="2024-01-01"):
@@ -277,7 +277,7 @@ def test_family_declaration_must_match_assignment():
     assert not templates.check_family_declaration(team, "not_a_family", assignment)["passed"]
 
 def test_final_evaluation_certifies_and_ranks():
-    from crypto_trade.tournament.v61 import final_evaluation, design as D
+    from crypto_trade.tournament.v62 import final_evaluation, design as D
     rng = np.random.default_rng(7)
     idx = pd.date_range("2024-01-01", periods=365, freq="D")
     basket_daily = pd.Series(rng.normal(0.0005, 0.01, 365), index=idx)
@@ -295,7 +295,7 @@ def test_final_evaluation_certifies_and_ranks():
 
 
 def test_final_evaluation_uncertified_book_cannot_win():
-    from crypto_trade.tournament.v61 import final_evaluation, design as D
+    from crypto_trade.tournament.v62 import final_evaluation, design as D
     rng = np.random.default_rng(8)
     idx = pd.date_range("2024-01-01", periods=365, freq="D")
     basket_daily = pd.Series(rng.normal(0.0005, 0.01, 365), index=idx)
@@ -313,14 +313,14 @@ def test_final_evaluation_uncertified_book_cannot_win():
 
 
 def test_gemini_neon_model_and_policy():
-    from crypto_trade.tournament.v61 import design as D, models as M, policy as P
+    from crypto_trade.tournament.v62 import design as D, models as M, policy as P
 
     fam = M.for_model("gemini-4-neon-xhigh")
     assert fam.key == "gemini_neon"
     assert fam.provider == "antigravity"
     d = D.draft_design()
     d["execution"] = json.loads(
-        (__import__("pathlib").Path(__file__).resolve().parents[3] / "tournament/top40-v61/design.json").read_text()
+        (__import__("pathlib").Path(__file__).resolve().parents[3] / "tournament/top40-v62/design.json").read_text()
     )["execution"]
     d["roster"]["assignments"] = [
         dict(team=f"team-{i:02d}", provider="antigravity", model="gemini-4-neon-xhigh", reasoning_effort="xhigh", transport="agy")
@@ -332,7 +332,7 @@ def test_gemini_neon_model_and_policy():
 
 
 def test_research_scopes_align_with_assigned_families():
-    from crypto_trade.tournament.v61 import native
+    from crypto_trade.tournament.v62 import native
 
     teams = [f"team-{i:02d}" for i in range(1, 13)]
     assigned = templates.assign_families(teams)

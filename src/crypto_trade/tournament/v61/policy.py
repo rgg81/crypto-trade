@@ -30,11 +30,11 @@ def engine_policy(design, *, team=None):
         or assignment["provider"] not in ("nvidia", "deepseek", "alibaba", "antigravity")
     ):
         raise ValueError(
-            "this V61 runtime implements the native NVIDIA, DeepSeek, Alibaba, Antigravity and "
+            "this V62 runtime implements the native NVIDIA, DeepSeek, Alibaba, Antigravity and "
             "Hermes-CLI transports only; no substitution"
         )
     if assignment["provider"] in ("alibaba", "antigravity"):
-        # V61 pins explicit model families. The assignment must name one of them exactly, so a
+        # V62 pins explicit model families. The assignment must name one of them exactly, so a
         # typo cannot silently fall back to a default model and quietly change the experiment.
         from . import models as model_families
 
@@ -51,7 +51,7 @@ def engine_policy(design, *, team=None):
     config = execution["engine_config"]
     return dataclasses.replace(
         RETAINED_PROTOCOL,
-        edition="top40-v61",
+        edition="top40-v62",
         teams=tuple(item["team"] for item in assignments),
         limits=BookLimits(**execution["book_limits"]),
         runtime=runtime,
@@ -107,8 +107,8 @@ def public_rules(design):
     if design["execution"] is None or design["evaluation"] is None or design["calendar"] is None:
         raise ValueError("public rules require explicit execution, training and evaluation design")
     return dict(
-        schema="top40-v61-public-rules-v1",
-        edition="top40-v61",
+        schema="top40-v62-public-rules-v1",
+        edition="top40-v62",
         objective=design["objective"],
         original_field_denominator=design["roster"]["field_denominator"],
         runtime=design["runtime"],
@@ -127,7 +127,7 @@ def public_rules(design):
             {item["family"] for item in design["evaluation"]["stresses"]}
         ),
         evidence_policy=design["evidence_policy"],
-        # V61: ranking criteria below the hard floors are published with the floors. Teams may be
+        # V62: ranking criteria below the hard floors are published with the floors. Teams may be
         # ranked apart on continuous rally credit even though the rally floor itself stays hard.
         generalization_public=dict(
             decay_weight=design["generalization"].get("decay_weight"),

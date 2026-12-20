@@ -15,7 +15,7 @@ from crypto_trade.tournament.v9.model_relay import (
 
 from . import models as model_families
 
-# V61 runs three families in one edition, so the model is a property of the team, not of the
+# V62 runs three families in one edition, so the model is a property of the team, not of the
 # edition. This default is the reviewer's identity and the fallback for single-family callers.
 REVISION = model_families.DEFAULT.revision
 MODEL = model_families.DEFAULT.model

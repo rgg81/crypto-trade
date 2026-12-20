@@ -1,8 +1,8 @@
-"""V61 Strategy-Family Diversity: five crash-resilient, economically distinct mechanisms.
+"""V62 Strategy-Family Diversity: five crash-resilient, economically distinct mechanisms.
 
 V36 proved that family diversity prevents field wipeouts, and also revealed that naked
 mean_reversion (3/3 failed holdout) and naked short vol_premium (2/2 halted at 15% DD) suffer
-structural left-tail ruin in sustained bear markets. V61 keeps the three proven resilient families
+structural left-tail ruin in sustained bear markets. V62 keeps the three proven resilient families
 (trend, neutral_relative_value, carry) and upgrades the other two to crash-aware designs:
 - regime_gated_mean_reversion (mandatory trend/crash/delisting-bleed veto)
 - convex_vol_breakout (long volatility convexity / compression-to-expansion breakout)
@@ -67,7 +67,7 @@ FAMILY_NAMES = tuple(family.name for family in STRATEGY_FAMILIES)
 
 
 def assign_families(teams: list, families: tuple = FAMILY_NAMES) -> dict:
-    """Balanced round-robin assignment across the 5 V61 families (12 teams -> 3/3/2/2/2)."""
+    """Balanced round-robin assignment across the 5 V62 families (12 teams -> 3/3/2/2/2)."""
 
     if not families:
         raise ValueError("at least one strategy family is required")
@@ -82,7 +82,7 @@ def family_counts(assignment: dict) -> dict:
 
 
 def diversity_check(assignment: dict, families: tuple = FAMILY_NAMES) -> dict:
-    """The field must represent every V61 strategy family."""
+    """The field must represent every V62 strategy family."""
 
     counts = family_counts(assignment)
     missing = [name for name in families if counts.get(name, 0) == 0]
@@ -90,7 +90,7 @@ def diversity_check(assignment: dict, families: tuple = FAMILY_NAMES) -> dict:
 
 
 def check_family_declaration(team: str, declared_family: str, assignment: dict) -> dict:
-    """Require each submission to declare its assigned V61 strategy family."""
+    """Require each submission to declare its assigned V62 strategy family."""
 
     assigned = assignment.get(team)
     failures = []

@@ -1,4 +1,4 @@
-"""V61 edition law: the improvements adopted from the V56 reflection brief.
+"""V62 edition law: the improvements adopted from the V56 reflection brief.
 
 I1 engine/organizer identity split  — a reporting fix must not re-identify the engine.
 I2 idempotent release rebuild       — same identity resumes, never clobbers.
@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[3]
 def test_gate_input_code_is_never_excludable_from_engine_digest():
     """Adversarial-review amendment: touching mechanism_attribution (gate input) MUST move
     the engine digest; touching an organizer tool (no lane/gate role) must NOT."""
-    from crypto_trade.tournament.v61.qualification import (
+    from crypto_trade.tournament.v62.qualification import (
         implementation_identity,
         organizer_tools_digest,
     )
@@ -51,17 +51,17 @@ def test_gate_input_code_is_never_excludable_from_engine_digest():
             path.write_bytes(original)
         assert hashlib.sha256(path.read_bytes()).hexdigest() == hashlib.sha256(original).hexdigest()
 
-    tool = ROOT / "tools/simple/measure_v61.py"
+    tool = ROOT / "tools/simple/measure_v62.py"
     eng_before = implementation_identity()
-    _swap(tool, "\n# v61-identity-probe\n", lambda: (
+    _swap(tool, "\n# v62-identity-probe\n", lambda: (
         _assert_eq(implementation_identity(), eng_before),
         _assert_ne(implementation_identity(include_organizer=True), total),
         _assert_ne(organizer_tools_digest(), org1),
     ))
     assert organizer_tools_digest() == org1
 
-    gate = ROOT / "src/crypto_trade/tournament/v61/mechanism_attribution.py"
-    _swap(gate, "\n# v61-gate-input-probe\n", lambda: _assert_ne(
+    gate = ROOT / "src/crypto_trade/tournament/v62/mechanism_attribution.py"
+    _swap(gate, "\n# v62-gate-input-probe\n", lambda: _assert_ne(
         implementation_identity(), engine
     ))
     assert implementation_identity() == engine
@@ -76,13 +76,13 @@ def _assert_ne(a, b):
 
 
 def test_release_binding_is_tool_invariant():
-    rel = (ROOT / "src/crypto_trade/tournament/v61/release.py").read_text()
+    rel = (ROOT / "src/crypto_trade/tournament/v62/release.py").read_text()
     # The release binding seals design+data+engine only: an organizer tool fix must not
     # re-identify a sealed release. Tool identity travels on ARTIFACTS instead.
     assert "organizer_tools=" not in rel
-    svc = (ROOT / "src/crypto_trade/tournament/v61/service.py").read_text()
+    svc = (ROOT / "src/crypto_trade/tournament/v62/service.py").read_text()
     assert "organizer_tools=" not in svc.split("self.context = dict(")[1].split(")")[0]
-    tool = (ROOT / "tools/simple/holdout_field_v61.py").read_text()
+    tool = (ROOT / "tools/simple/holdout_field_v62.py").read_text()
     assert "organizer_tools=organizer_tools_digest()" in tool, "artifacts must stamp tool identity"
 
 
@@ -95,7 +95,7 @@ def _rally_curves(capture: float) -> dict:
 
 
 def test_rally_auc_is_continuous_between_zero_and_one():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     spec = {"minimum_capture_rate": 0.15, "minimum_basket_upside": 0.30}
     at_floor = FE._rally_check(_rally_curves(0.15), spec)
@@ -109,7 +109,7 @@ def test_rally_auc_is_continuous_between_zero_and_one():
 
 
 def _design():
-    d = json.loads((ROOT / "tournament/top40-v61/design.json").read_text())
+    d = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
     d["roster"]["field_denominator"] = 12
     return d
 
@@ -124,7 +124,7 @@ def _series(seed, excess_daily):
 
 
 def test_near_miss_rally_books_rank_apart_and_floor_stays_hard():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     d = _design()
     w = float(d["generalization"]["rally_participation"]["score_weight"])
@@ -156,7 +156,7 @@ def test_near_miss_rally_books_rank_apart_and_floor_stays_hard():
 
 
 def test_sleeve_rally_auc_not_recomputed():
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     d = _design()
     book, basket, idx = _series(22, 0.0012)
@@ -193,7 +193,7 @@ def _ens_returns(n=600):
 
 
 def test_single_family_shortfall_is_labeled_composite_not_silent():
-    from crypto_trade.tournament.v61 import ensemble
+    from crypto_trade.tournament.v62 import ensemble
 
     d = _design()
     d["generalization"]["stage2_ensemble"]["allow_family_shortfall_composite"] = True
@@ -207,7 +207,7 @@ def test_single_family_shortfall_is_labeled_composite_not_silent():
 
 
 def test_two_families_form_blind_stage2_in_draft_design():
-    from crypto_trade.tournament.v61 import ensemble
+    from crypto_trade.tournament.v62 import ensemble
 
     d = _design()
     assert d["generalization"]["stage2_ensemble"]["min_families"] == 2
@@ -230,7 +230,7 @@ def test_two_families_form_blind_stage2_in_draft_design():
 
 
 def test_monday_floor_on_hourly_index_v56_w_offset_class():
-    from crypto_trade.tournament.v61 import mechanism_attribution as MA
+    from crypto_trade.tournament.v62 import mechanism_attribution as MA
 
     hours = pd.date_range("2025-07-21 00:00", periods=24 * 30, freq="h", tz="UTC")
     weeks = pd.Series(MA._monday_floor(hours))
@@ -243,7 +243,7 @@ def test_monday_floor_on_hourly_index_v56_w_offset_class():
 
 
 def test_attribution_accepts_regime_window_objects_v56_class():
-    from crypto_trade.tournament.v61 import mechanism_attribution as MA
+    from crypto_trade.tournament.v62 import mechanism_attribution as MA
 
     d = _design()
     windows = [
@@ -260,7 +260,7 @@ def test_attribution_accepts_regime_window_objects_v56_class():
 
 
 def test_reveal_tool_carries_parallel_proof_and_dry_run_switches():
-    src = (ROOT / "tools/simple/holdout_field_v61.py").read_text()
+    src = (ROOT / "tools/simple/holdout_field_v62.py").read_text()
     for flag in ("--jobs", "--determinism-proof", "--dry-run-artifacts", "--prefetch-team"):
         assert flag in src, f"reveal tool lost the {flag} switch"
     assert "organizer_tools=organizer_tools_digest()" in src
@@ -269,13 +269,13 @@ def test_reveal_tool_carries_parallel_proof_and_dry_run_switches():
     )
 
 
-def test_draft_design_carries_v61_knobs():
+def test_draft_design_carries_v62_knobs():
     d = _design()
     gen = d["generalization"]
     assert gen["rally_participation"]["score_weight"] == 0.6
     assert gen["stage2_ensemble"]["min_families"] == 2
     assert gen["stage2_ensemble"]["allow_family_shortfall_composite"] is True
-    from crypto_trade.tournament.v61 import design as D
+    from crypto_trade.tournament.v62 import design as D
 
     D.validate_design(d)  # schema accepts the new optional keys
 
@@ -284,8 +284,8 @@ def test_draft_design_carries_v61_knobs():
 
 
 def test_burned_window_registry_blocks_the_draft_calendar():
-    """C1: the V61 draft inherits V56's burned windows — the code gate must say so."""
-    from crypto_trade.tournament.v61 import design as D
+    """C1: the V62 draft inherits V56's burned windows — the code gate must say so."""
+    from crypto_trade.tournament.v62 import design as D
 
     offenders = D.sealed_window_freshness(_design())
     assert offenders, "burned holdout/catchup ranges must be detected, not memo-based"
@@ -297,7 +297,7 @@ def test_burned_window_registry_blocks_the_draft_calendar():
 
 
 def test_frozen_design_proves_its_freeze_law():
-    """Pass-1 law: a frozen design must be freeze-HONEST. V61 was legitimately frozen
+    """Pass-1 law: a frozen design must be freeze-HONEST. V62 was legitimately frozen
     2026-12-17 (after V56's public reveal) under the fixed-benchmark disclosure; the invariant
     the test guards is that freeze status can never launder evidence claims."""
     d = _design()
@@ -312,7 +312,7 @@ def test_frozen_design_proves_its_freeze_law():
 
 def test_insufficient_rally_curves_block_certification():
     """M4: curves present but no qualifying rung = non-participation, not a silent pass."""
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     spec = {"minimum_capture_rate": 0.15, "minimum_basket_upside": 0.30}
     gate = FE._rally_check({"synth_broad_momentum_rally": {}}, spec)
@@ -332,7 +332,7 @@ def test_insufficient_rally_curves_block_certification():
 
 def test_nan_captures_get_zero_credit_not_perfect_credit():
     """L1: NaN must not poison min()/clip into full AUC."""
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     spec = {"minimum_capture_rate": 0.15, "minimum_basket_upside": 0.30, "score_weight": 0.6}
     nan_curves = {
@@ -349,11 +349,11 @@ def test_nan_captures_get_zero_credit_not_perfect_credit():
 
 def test_tool_digest_covers_lane_feedback_writer():
     """M3: the participant-feedback composer is part of the sealed tool stack."""
-    from crypto_trade.tournament.v61.qualification import ORGANIZER_TOOL_FILES
+    from crypto_trade.tournament.v62.qualification import ORGANIZER_TOOL_FILES
 
     joined = " ".join(ORGANIZER_TOOL_FILES)
-    assert "after_round_v61.py" in joined
-    assert "final_report_v61.py" in joined
+    assert "after_round_v62.py" in joined
+    assert "final_report_v62.py" in joined
 
 
 def test_participant_surface_carries_no_prior_edition_outcome_prose():
@@ -362,12 +362,12 @@ def test_participant_surface_carries_no_prior_edition_outcome_prose():
 
     leak = re.compile(r"\bV(?!61\b)\d{2}\b|burned|zero qualified|0 survivors|post-mortem")
     for rel in (
-        "tournament/top40-v61/PARTICIPANT-RULES.md",
-        "tournament/top40-v61/PARTICIPANT-WORKFLOW.md",
-        "tournament/top40-v61/PARTICIPANT-API.md",
-        "tournament/top40-v61/STRATEGY-TEMPLATE.py",
-        "src/crypto_trade/tournament/v61/stress_lab.py",
-        "tools/simple/after_round_v61.py",
+        "tournament/top40-v62/PARTICIPANT-RULES.md",
+        "tournament/top40-v62/PARTICIPANT-WORKFLOW.md",
+        "tournament/top40-v62/PARTICIPANT-API.md",
+        "tournament/top40-v62/STRATEGY-TEMPLATE.py",
+        "src/crypto_trade/tournament/v62/stress_lab.py",
+        "tools/simple/after_round_v62.py",
     ):
         text = (ROOT / rel).read_text()
         hit = leak.search(text)
@@ -378,19 +378,19 @@ def test_audit_regex_catches_v52_plus_tokens(tmp_path):
     """H2: the hardened audit must fail a kit carrying a modern edition token."""
     import re
 
-    src = (ROOT / "tools/audit_v61_kit.py").read_text()
+    src = (ROOT / "tools/audit_v62_kit.py").read_text()
     m = re.search(r'EDITION = re\.compile\(r"(.+?)"\)', src)
     assert m, "EDITION regex missing from audit"
     pat = re.compile(m.group(1))
     assert pat.search("the V54 field failed"), "audit still blind to V52+ tokens"
     assert pat.search("V53 tapes"), "audit still blind to V53"
-    assert not pat.search("V61 law"), "current edition must stay mentionable"
+    assert not pat.search("V62 law"), "current edition must stay mentionable"
 
 
 # ------------------------------------------------- pass-2 adversarial regressions (deleg_e3ff8599)
 def test_freshness_gate_blocks_organizer_observed_ranges(tmp_path):
     """Paper-forward ranges the organizer watched are NOT unseen confirmation (M5/H4 class)."""
-    from crypto_trade.tournament.v61 import design as D
+    from crypto_trade.tournament.v62 import design as D
 
     reg = tmp_path / "reg.json"
     reg.write_text(json.dumps({
@@ -418,7 +418,7 @@ def test_freshness_gate_blocks_organizer_observed_ranges(tmp_path):
 
 
 def test_freshness_gate_fails_actionable_on_malformed_entries(tmp_path):
-    from crypto_trade.tournament.v61 import design as D
+    from crypto_trade.tournament.v62 import design as D
 
     import pytest
 
@@ -444,8 +444,8 @@ def test_report_binding_seals_bare_engine_and_registry_digests(tmp_path):
     import inspect
     import re as _re
 
-    from crypto_trade.tournament.v61 import qualification as Q
-    from crypto_trade.tournament.v61 import release as R
+    from crypto_trade.tournament.v62 import qualification as Q
+    from crypto_trade.tournament.v62 import release as R
 
     src = inspect.getsource(Q.evaluate_numerical)
     assert _re.search(r"engine=implementation_identity\(\)", src)
@@ -457,12 +457,12 @@ def test_report_binding_seals_bare_engine_and_registry_digests(tmp_path):
 
 def test_load_release_rejects_tampered_seal(tmp_path, monkeypatch):
     """HIGH-2: load_release must RECOMPUTE the identity, not trust release.json."""
-    from crypto_trade.tournament.v61 import release as R
+    from crypto_trade.tournament.v62 import release as R
 
     import pytest
 
     body = {
-        "schema": "top40-v61-release-v1",
+        "schema": "top40-v62-release-v1",
         "design": {"state": "frozen", "data": {"evidence_class": "synthetic"}},
         "binding": {"design": "x"},
         "artifacts": {},
@@ -476,7 +476,7 @@ def test_load_release_rejects_tampered_seal(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "private_root", lambda path, **kw: path)
     with pytest.raises(ValueError, match="does not recompute"):
         R.load_release(d.resolve())
-    from crypto_trade.tournament.v61.qualification import digest as _dg
+    from crypto_trade.tournament.v62.qualification import digest as _dg
     body["identity"] = _dg(dict(binding=body["binding"], artifacts=body["artifacts"],
                                 extension=body["extension"], synthetic=body["synthetic"]))
     (d / "release.json").write_text(json.dumps(body))
@@ -501,7 +501,7 @@ def test_load_release_rejects_tampered_seal(tmp_path, monkeypatch):
 
 def test_no_family_leg_is_blocked_under_configured_registry():
     """M8: not_configured must not be a free pass when the registry IS the criterion."""
-    from crypto_trade.tournament.v61 import final_evaluation as FE
+    from crypto_trade.tournament.v62 import final_evaluation as FE
 
     d = _design()
     assert (d["generalization"].get("mechanism_registry") or {}).get("families")
@@ -523,8 +523,8 @@ def test_lane_write_guard_scans_complete_payload():
     import importlib.util
 
     for rel, fn_name in (
-        ("tools/simple/after_round_v61.py", "_guard_no_leak"),
-        ("tools/run_v61_hermes_tournament.py", "_guard_prompt"),
+        ("tools/simple/after_round_v62.py", "_guard_no_leak"),
+        ("tools/run_v62_hermes_tournament.py", "_guard_prompt"),
     ):
         spec = importlib.util.spec_from_file_location("m_" + fn_name, ROOT / rel)
         m = importlib.util.module_from_spec(spec)
@@ -540,13 +540,13 @@ def test_lane_write_guard_scans_complete_payload():
                 pass
             else:
                 raise AssertionError(f"{fn_name} failed to block: {poisoned[:30]}")
-        guard("V61 publishes its criteria before the field opens; round 1 of 3.", "x")
+        guard("V62 publishes its criteria before the field opens; round 1 of 3.", "x")
 
 
 def test_audit_patterns_kill_known_false_positives():
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("audit58", ROOT / "tools/audit_v61_kit.py")
+    spec = importlib.util.spec_from_file_location("audit58", ROOT / "tools/audit_v62_kit.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     assert m.EDITION_LC.search("v53sdk") or m.EDITION.search("V53")
@@ -566,7 +566,7 @@ def _load(path_mod, name):
 
 def test_write_feedback_allows_own_team_id_and_blocks_foreign(tmp_path):
     """CRIT-1: the tripwire must not decapitate the field — own-lane ids are legitimate."""
-    ar = _load("tools/simple/after_round_v61.py", "ar3")
+    ar = _load("tools/simple/after_round_v62.py", "ar3")
     summary = dict(
         identity="abc", invalid_reason=None, numerical_status="ok", period="p",
         full_path={"net_sharpe": 0.8}, development={"sharpe": 0.9}, folds={}, views={},
@@ -587,7 +587,7 @@ def test_write_feedback_allows_own_team_id_and_blocks_foreign(tmp_path):
 
 
 def test_repair_prompt_allows_own_team_id_and_blocks_foreign():
-    run = _load("tools/run_v61_hermes_tournament.py", "run3")
+    run = _load("tools/run_v62_hermes_tournament.py", "run3")
     p = run.build_prompt("team-07", "trend", "BTC+ETH majors", 2, 3, 90,
                          fix_errors=["team-07 is assigned 'mean-reversion' but declared 'trend'"])
     assert "team-07" in p
@@ -600,7 +600,7 @@ def test_repair_prompt_allows_own_team_id_and_blocks_foreign():
 
 
 def test_freshness_gate_rejects_reversed_and_malformed_entries(tmp_path):
-    from crypto_trade.tournament.v61 import design as D
+    from crypto_trade.tournament.v62 import design as D
     reg = tmp_path / "reg.json"
     d = {"calendar": {"holdout": {"start": "2027-01-01T00:00:00Z", "end": "2027-06-01T00:00:00Z"},
                       "catchup": {"start": "2027-07-01T00:00:00Z", "end": "2027-09-01T00:00:00Z"}}}
@@ -618,7 +618,7 @@ def test_freshness_gate_rejects_reversed_and_malformed_entries(tmp_path):
 
 
 def test_registry_contains_detects_post_seal_deletions():
-    from crypto_trade.tournament.v61 import design as D
+    from crypto_trade.tournament.v62 import design as D
     snap = {"burned": [{"name": "h", "start": "a", "end": "b"}], "organizer_observed_not_sealed": []}
     live_same = json.loads(json.dumps(snap))
     assert D.registry_contains(snap, live_same) == []
@@ -631,7 +631,7 @@ def test_registry_contains_detects_post_seal_deletions():
 
 
 def test_seal_ledger_chain_is_tamper_evident(tmp_path, monkeypatch):
-    from crypto_trade.tournament.v61 import release as R
+    from crypto_trade.tournament.v62 import release as R
     monkeypatch.setattr(R, "SEAL_LEDGER", str(tmp_path / "ledger.jsonl"))
     R._ledger_append("id-one", {})
     R._ledger_append("id-two", {"burned_windows": "x"})
@@ -648,15 +648,15 @@ def test_seal_ledger_chain_is_tamper_evident(tmp_path, monkeypatch):
 
 
 def test_audit_blocks_lowercase_edition_prose_in_docs():
-    audit = _load("tools/audit_v61_kit.py", "audit3")
+    audit = _load("tools/audit_v62_kit.py", "audit3")
     assert audit.EDITION_DOC.search("the v56 holdout revealed")
-    assert not audit.EDITION_DOC.search("v61 rules")
+    assert not audit.EDITION_DOC.search("v62 rules")
 
 
 # ------------------------------------------------- pass-4 adversarial regressions (deleg_14a4d4b8)
 def test_canary_over_real_sealed_generation_is_refused(tmp_path):
     """F5: the synthetic exemption is for FIXTURE data, not a gate waiver over real windows."""
-    from crypto_trade.tournament.v61 import design as D
+    from crypto_trade.tournament.v62 import design as D
 
     reg = tmp_path / "reg.json"
     reg.write_text(json.dumps({
@@ -690,7 +690,7 @@ def test_canary_over_real_sealed_generation_is_refused(tmp_path):
 
 def test_seal_ledger_fork_and_torn_tail_do_not_lock_out(tmp_path, monkeypatch):
     """F2: divergence AFTER our seal tolerated; torn final line repaired on next append."""
-    from crypto_trade.tournament.v61 import release as R
+    from crypto_trade.tournament.v62 import release as R
 
     ledger = tmp_path / "ledger.jsonl"
     monkeypatch.setattr(R, "SEAL_LEDGER", str(ledger))
@@ -713,7 +713,7 @@ def test_seal_ledger_fork_and_torn_tail_do_not_lock_out(tmp_path, monkeypatch):
 
 def test_ledger_verify_checks_burned_pin(tmp_path, monkeypatch):
     """F9: the ledger line's registry pin must agree with the release binding."""
-    from crypto_trade.tournament.v61 import release as R
+    from crypto_trade.tournament.v62 import release as R
     monkeypatch.setattr(R, "SEAL_LEDGER", str(tmp_path / "ledger.jsonl"))
     R._ledger_append("id-1", {"burned_windows": "REAL-PIN"})
     with pytest.raises(ValueError, match="pin disagrees"):
@@ -722,50 +722,50 @@ def test_ledger_verify_checks_burned_pin(tmp_path, monkeypatch):
 
 def test_guards_widen_without_breaking_own_lane(tmp_path):
     """F8/F9: looser team shapes + organizer-path class, own-lane traffic untouched."""
-    ar = _load("tools/simple/after_round_v61.py", "ar4")
+    ar = _load("tools/simple/after_round_v62.py", "ar4")
     for foreign in ("Team-11 curve", "team 11", "team-107 notes"):
         with pytest.raises(AssertionError):
             ar._guard_no_leak(foreign, "x", own="team-07")
-    for path_leak in ("/home/roberto/crypto-trade/state/x", "under .top40v61-stage/run",
+    for path_leak in ("/home/roberto/crypto-trade/state/x", "under .top40v62-stage/run",
                       "gen crypto-trade-data store", "calibration-" + "0" * 12):
         with pytest.raises(AssertionError):
             ar._guard_no_leak(path_leak, "x", own="team-07")
     ar._guard_no_leak("run python /work/kit/check_lane.py /work/lane as team-07", "x", own="team-07")
-    run = _load("tools/run_v61_hermes_tournament.py", "run4")
+    run = _load("tools/run_v62_hermes_tournament.py", "run4")
     with pytest.raises(AssertionError):
         run._guard_prompt("inspect team 11 results", own="team-07")
 
 
 def test_audit_edition_prose_pattern_hits_py_without_var_false_positive():
-    audit = _load("tools/audit_v61_kit.py", "audit4")
+    audit = _load("tools/audit_v62_kit.py", "audit4")
     assert audit.EDITION_PROSE.search("# the v56 holdout revealed nothing")
     assert not audit.EDITION_PROSE.search("v30 = std(tail)")
-    assert not audit.EDITION_PROSE.search("v61 field rules")
+    assert not audit.EDITION_PROSE.search("v62 field rules")
 
 
 # ----------------------------------------------------- fixed-benchmark reuse (organizer law 2026-12-17)
 def _reuse_design():
     import json
     from pathlib import Path
-    return json.loads((Path(__file__).parents[3] / "tournament/top40-v61/design.json").read_text())
+    return json.loads((Path(__file__).parents[3] / "tournament/top40-v62/design.json").read_text())
 
 
 def test_disclosed_fixed_benchmark_passes_authority():
-    from crypto_trade.tournament.v61.design import sealed_window_authority, validate_design
+    from crypto_trade.tournament.v62.design import sealed_window_authority, validate_design
     d = _reuse_design()
     validate_design(d)
     assert sealed_window_authority(d) == []
 
 
 def test_undisclosed_same_windows_still_refused():
-    from crypto_trade.tournament.v61.design import sealed_window_authority
+    from crypto_trade.tournament.v62.design import sealed_window_authority
     d = _reuse_design()
     d["calendar"].pop("reuse_disclosure")
     assert len(sealed_window_authority(d)) == 2  # holdout + catchup burned by V56 lineage
 
 
 def test_reuse_disclosure_shape_and_class_caps():
-    from crypto_trade.tournament.v61.design import validate_design
+    from crypto_trade.tournament.v62.design import validate_design
     d = _reuse_design()
     d["calendar"]["reuse_disclosure"]["policy"] = "whatever"
     with pytest.raises(Exception, match="fixed_cross_edition_benchmark"):
@@ -780,8 +780,8 @@ def test_reuse_disclosure_shape_and_class_caps():
 def test_host_neutral_rescues_real_stress_shape(tmp_path, monkeypatch):
     """F1: real organizer-side stress reports carry host paths; producer neutralizes, the write
     guard still catches anything that slips through."""
-    ar = _load("tools/simple/after_round_v61.py", "ar5")
-    rep = {"lane": "/home/roberto/.top40v61-stage/3766c1c6/abcdef/lane",
+    ar = _load("tools/simple/after_round_v62.py", "ar5")
+    rep = {"lane": "/home/roberto/.top40v62-stage/3766c1c6/abcdef/lane",
            "crises": [{"lane_curve": "/mnt/d/data/lane/x.py", "verdict": "PASS"}]}
     clean = ar._host_neutral(rep)
     assert "/home/" not in json.dumps(clean) and "/mnt/" not in json.dumps(clean)
@@ -794,7 +794,7 @@ def test_ledger_fork_relink_continues_and_quarantines(tmp_path, monkeypatch):
     """F3: a valid-JSON divergent TAIL line is re-linked (identity kept, original archived),
     never a permanent block on future seals."""
     import hashlib
-    from crypto_trade.tournament.v61 import release as R
+    from crypto_trade.tournament.v62 import release as R
     ledger = tmp_path / "led.jsonl"
     monkeypatch.setattr(R, "SEAL_LEDGER", str(ledger))
     R._ledger_append("id-A", {"burned_windows": "wA"})
@@ -812,25 +812,25 @@ def test_ledger_fork_relink_continues_and_quarantines(tmp_path, monkeypatch):
 
 
 def test_caps_team_and_path_classes_blocked():
-    ar = _load("tools/simple/after_round_v61.py", "ar5b")
-    for leak in ("TEAM-07 lane", "see state/top40v61/releases", "under /mnt/c/work/lane",
-                 "tournament/top40-v61/private/ledger"):
+    ar = _load("tools/simple/after_round_v62.py", "ar5b")
+    for leak in ("TEAM-07 lane", "see state/top40v62/releases", "under /mnt/c/work/lane",
+                 "tournament/top40-v62/private/ledger"):
         with pytest.raises(AssertionError):
             ar._guard_no_leak(leak, "feedback.json", own="team-07")
-    run = _load("tools/run_v61_hermes_tournament.py", "run5")
+    run = _load("tools/run_v62_hermes_tournament.py", "run5")
     with pytest.raises(AssertionError):
         run._guard_prompt("TEAM-11 numbers", own="team-07")
 
 
 def test_audit_codeid_pattern():
-    audit = _load("tools/audit_v61_kit.py", "audit5")
+    audit = _load("tools/audit_v62_kit.py", "audit5")
     for hit in ("calibrate_v54(plan)", "paper_v56.py", "V56_REVEALED = True"):
         assert audit.EDITION_CODEID.search(hit), hit
-    assert not audit.EDITION_CODEID.search("calibrate_v61(x)")
+    assert not audit.EDITION_CODEID.search("calibrate_v62(x)")
     assert not audit.EDITION_CODEID.search("sdk_v98")  # unknown future id stays out of scope
 
 
 def test_check_edition_honours_design_arg():
     import pathlib as _pl
-    src = (_pl.Path(__file__).parents[3] / "tools/check_edition_v61.py").read_text()
+    src = (_pl.Path(__file__).parents[3] / "tools/check_edition_v62.py").read_text()
     assert "--design" in src and "_DESIGN_OVERRIDE" in src

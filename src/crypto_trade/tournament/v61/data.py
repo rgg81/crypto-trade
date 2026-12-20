@@ -75,7 +75,7 @@ def inventory_public_generation(path, *, synthetic=False):
     """Read manifest metadata only; neither returns nor feed arrays are opened."""
     path, manifest, identity = _public_source(path, synthetic=synthetic)
     return dict(
-        schema="top40-v61-public-market-inventory-v1",
+        schema="top40-v62-public-market-inventory-v1",
         source_manifest=str(path),
         source_identity=identity,
         coverage=dict(start=manifest["start"], end=manifest["end"]),

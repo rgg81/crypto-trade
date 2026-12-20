@@ -102,7 +102,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     status = commands.add_parser("status")
-    status.add_argument("--design", type=Path, default=ROOT / "tournament/top40-v61/design.json")
+    status.add_argument("--design", type=Path, default=ROOT / "tournament/top40-v62/design.json")
     status.add_argument("--release", type=Path)
     status.add_argument("--team")
     check = commands.add_parser("check-design")

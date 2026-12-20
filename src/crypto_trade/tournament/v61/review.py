@@ -83,7 +83,7 @@ def implementation_inventory():
         {
             *Path(__file__).parent.glob("*.py"),
             *(ROOT / "tests/tournament/v16").glob("*.py"),
-            *(ROOT / "tests/tournament/v61").glob("*.py"),
+            *(ROOT / "tests/tournament/v62").glob("*.py"),
             *(
                 ROOT / "src/crypto_trade/tournament/v9" / (name + ".py")
                 for name in RETAINED_REVIEW_SOURCES
@@ -98,11 +98,11 @@ def implementation_inventory():
             ROOT / "tests/fixtures/top40v9/real_paths.py",
             ROOT / "pyproject.toml",
             ROOT / "uv.lock",
-            ROOT / "tournament/top40-v61/PARTICIPANT-RULES.md",
-            ROOT / "tournament/top40-v61/IMPLEMENTATION.md",
-            ROOT / "tournament/top40-v61/DESIGN-RATIONALE.md",
-            ROOT / "tournament/top40-v61/design.json",
-            ROOT / "tournament/top40-v61/statistical-policy-v3.json",
+            ROOT / "tournament/top40-v62/PARTICIPANT-RULES.md",
+            ROOT / "tournament/top40-v62/IMPLEMENTATION.md",
+            ROOT / "tournament/top40-v62/DESIGN-RATIONALE.md",
+            ROOT / "tournament/top40-v62/design.json",
+            ROOT / "tournament/top40-v62/statistical-policy-v3.json",
         }
     )
     return {
@@ -154,15 +154,15 @@ def _provider_child(root, policy, deadline, maximum_output):
                 if time.monotonic() >= deadline:
                     expired()
 
-            from crypto_trade.tournament.v61.deepseek import credentials as deepseek_credentials
+            from crypto_trade.tournament.v62.deepseek import credentials as deepseek_credentials
             from crypto_trade.tournament.v9.model_relay import host_credentials
 
-            if policy.edition == "top40-v61":
-                from crypto_trade.tournament.v61 import models as v61_models
+            if policy.edition == "top40-v62":
+                from crypto_trade.tournament.v62 import models as v62_models
 
-                if v61_models.for_model(policy.agents.model).provider == "nvidia":
+                if v62_models.for_model(policy.agents.model).provider == "nvidia":
                     # The reviewer runs the same family as the field, on the same gateway.
-                    from crypto_trade.tournament.v61.nvidia_chat import (
+                    from crypto_trade.tournament.v62.nvidia_chat import (
                         credentials as nvidia_credentials,
                     )
 
@@ -226,7 +226,7 @@ def _supervised_provider(root, *, policy, check, maximum_output):
             root,
             "process.json",
             dict(
-                schema="top40-v61-review-process-v1",
+                schema="top40-v62-review-process-v1",
                 pid=child.pid,
                 parent_pid=os.getpid(),
                 identity=identity,
@@ -272,7 +272,7 @@ def _supervised_provider(root, *, policy, check, maximum_output):
                 root,
                 "process-closed.json",
                 dict(
-                    schema="top40-v61-review-process-closed-v1",
+                    schema="top40-v62-review-process-closed-v1",
                     pid=child.pid,
                     identity=identity,
                     request=digest(request),
@@ -367,13 +367,13 @@ def closed_request_usage(root, *, request_id, binding, team, number):
     closed, _ = _read(root, "process-closed.json")
     identity = process.get("identity")
     if (
-        request.get("schema") != "top40-v61-review-request-v1"
+        request.get("schema") != "top40-v62-review-request-v1"
         or request.get("id") != request_id
         or request.get("binding") != binding
         or request.get("team") != team
         or request.get("round") != number
-        or process.get("schema") != "top40-v61-review-process-v1"
-        or closed.get("schema") != "top40-v61-review-process-closed-v1"
+        or process.get("schema") != "top40-v62-review-process-v1"
+        or closed.get("schema") != "top40-v62-review-process-closed-v1"
         or process.get("request") != request_sha
         or closed.get("request") != request_sha
         or type(process.get("pid")) is not int
@@ -460,7 +460,7 @@ def _prompt(kind, registration, *, binding, main, comparators, measurements, pol
         "A review approval is never independent evidence of an economic edge. "
         "Incomplete or contrary essential evidence must remain failed or not_run.",
         return_schema=dict(
-            schema="top40-v61-evidence-review-v1",
+            schema="top40-v62-evidence-review-v1",
             binding=binding,
             registration=digest(registration),
             kind=kind,
@@ -696,7 +696,7 @@ def _review_attempt(
     exactly as V9's critic does, so a single bad completion cannot burn the round.
     """
     request = dict(
-        schema="top40-v61-review-request-v1",
+        schema="top40-v62-review-request-v1",
         id=request_id,
         team=team,
         round=number,
@@ -864,7 +864,7 @@ def qualify_release(release, *, team=None, authorization=None):
     }
     if (
         set(value) != required
-        or value["schema"] != "top40-v61-implementation-review-v1"
+        or value["schema"] != "top40-v62-implementation-review-v1"
         or value["binding"] != release.binding
         or value["reviewer"] != REVIEWER
         or not _text(value["session"])

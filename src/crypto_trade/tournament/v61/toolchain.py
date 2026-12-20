@@ -37,7 +37,7 @@ def provision(root, *, design, synthetic=False):
     if design["execution"] is None:
         raise ValueError("declare the actual native CLI version before provisioning")
     root = private_root(Path(root) / "anchor", synthetic=synthetic).parent
-    if not synthetic and root != Path.home() / ".top40v61-stage":
+    if not synthetic and root != Path.home() / ".top40v62-stage":
         raise ValueError("V14 native provisioning requires its own stage root")
     path = root / "toolchain.json"
     if path.exists():
@@ -86,8 +86,8 @@ def provision(root, *, design, synthetic=False):
         jail.build_jail_venv(root / "venv", lock_path=ROOT / "uv.lock", compile_workers=1)
         report = _runtime_report(root)
     record = dict(
-        schema="top40-v61-toolchain-v1",
-        edition="top40-v61",
+        schema="top40-v62-toolchain-v1",
+        edition="top40-v62",
         design=digest(design),
         runtime_design=runtime_identity(design),
         synthetic=synthetic,
@@ -118,10 +118,10 @@ def _runtime_report(root):
 
 def verify(record, root, *, design, synthetic=False):
     root = private_root(Path(root) / "anchor", synthetic=synthetic).parent
-    if record.get("schema") != "top40-v61-toolchain-v1":
+    if record.get("schema") != "top40-v62-toolchain-v1":
         raise ValueError("not a V14 toolchain record")
-    if record.get("edition") != "top40-v61":
-        raise ValueError("not a top40-v61 edition toolchain")
+    if record.get("edition") != "top40-v62":
+        raise ValueError("not a top40-v62 edition toolchain")
     if record.get("design") != digest(design):
         raise ValueError("toolchain design differs from the frozen V14 design")
     if record.get("synthetic") is not synthetic:

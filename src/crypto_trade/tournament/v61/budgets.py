@@ -27,7 +27,7 @@ class ResearchLimits:
 class ResearchLedger(SharedLedger):
     """Reuse accounting, never an older edition's identities, registrations or recovery grants."""
 
-    edition = "top40-v61"
+    edition = "top40-v62"
     path_guard = staticmethod(private_root)
 
     @staticmethod
@@ -460,7 +460,7 @@ class ResearchLedger(SharedLedger):
                                     )
                         proof = canonical(
                             dict(
-                                schema="top40-v61-original-budget-expiration-v1",
+                                schema="top40-v62-original-budget-expiration-v1",
                                 binding=json.loads(self._clock_binding),
                                 error=str(error),
                                 ticket=dict(ticket),
@@ -653,7 +653,7 @@ class ResearchLedger(SharedLedger):
                 )
             ]
         return dict(
-            schema="top40-v61-search-summary-v1",
+            schema="top40-v62-search-summary-v1",
             team=team,
             rounds=self.limits.rounds,
             round_history=history,

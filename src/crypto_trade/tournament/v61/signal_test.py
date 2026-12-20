@@ -1,4 +1,4 @@
-"""V61 Mandatory Pooled Signal Test: beta-neutralized multi-block alpha with down-regime floor.
+"""V62 Mandatory Pooled Signal Test: beta-neutralized multi-block alpha with down-regime floor.
 
 V36's unscaled 4-block test subtracted a ~75%-vol unscaled crypto basket from an ~8%-vol book
 across df=3 with Bonferroni alpha/12 (t_crit = 6.21), leaving 0/12 teams certifiable even at
@@ -6,7 +6,7 @@ across df=3 with Bonferroni alpha/12 (t_crit = 6.21), leaving 0/12 teams certifi
 all-weather book assumes corr=+1 and injects massive artificial bull/bear square-wave variance
 across blocks.
 
-V61 fixes statistical power without loosening Type-I rigor:
+V62 fixes statistical power without loosening Type-I rigor:
 1. Static OLS beta neutralization (``vol_matched=True`` / ``beta_neutral``): estimates a single
    constant passive market beta ``beta = cov(b, m) / var(m)`` over the evaluation window and tests
    ``alpha_t = b_t - beta * m_t`` with exact reduced degrees of freedom ``df = groups - 2``.
@@ -181,6 +181,6 @@ def pooled_signal_test(
 
 
 def certify(book_daily: pd.Series, basket_daily: pd.Series, **kwargs) -> bool:
-    """A book is a strategy only if the V61 pooled signal test certifies it."""
+    """A book is a strategy only if the V62 pooled signal test certifies it."""
 
     return pooled_signal_test(book_daily, basket_daily, **kwargs)["verdict"] == "certified"

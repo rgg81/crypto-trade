@@ -106,7 +106,7 @@ def _verify(root, worker):
     if not release_file.exists():
         raise ValueError("paper release.json not found")
     release, _ = _read(release_file.parent, release_file.name)
-    if release.get("schema") != "top40-v61-paper-release-v1":
+    if release.get("schema") != "top40-v62-paper-release-v1":
         raise ValueError("not a V14 paper release")
     if release.get("worker") != dataclasses.asdict(worker):
         raise ValueError("paper worker differs from the frozen configuration")
@@ -135,7 +135,7 @@ def _snapshot(root, state, worker):
     snapshots.mkdir(parents=True, mode=0o700)
     snap_path = snapshots / f"snapshot-{hashlib.sha256(str(now()).encode()).hexdigest()[:16]}.json"
     snap_data = dict(
-        schema="top40-v61-paper-snapshot-v1",
+        schema="top40-v62-paper-snapshot-v1",
         state=state,
         worker=dataclasses.asdict(worker),
         timestamp=now().isoformat(),
@@ -174,7 +174,7 @@ def bootstrap(
 
     # Build paper release record
     release = dict(
-        schema="top40-v61-paper-release-v1",
+        schema="top40-v62-paper-release-v1",
         binding=binding,
         design=design,
         worker=dataclasses.asdict(worker),
@@ -198,7 +198,7 @@ def bootstrap(
     # Write initial state
     state_file = root / "state.json"
     atomic_json(state_file, dict(
-        schema="top40-v61-paper-state-v1",
+        schema="top40-v62-paper-state-v1",
         equity=initial_equity,
         state=initial_state,
         timestamp=now().isoformat(),
@@ -234,7 +234,7 @@ def report(root, *, worker):
     _verify(root, worker)
     frames, _ = _stored(root)
     return dict(
-        schema="top40-v61-paper-report-v1",
+        schema="top40-v62-paper-report-v1",
         frames=[f.name for f in frames],
         generated_at=now().isoformat(),
     )

@@ -291,7 +291,7 @@ def period_statistics(run, *, period, origin, initial_equity, inference, field_d
         declared_net.append(abs(sum(position.weight for position in positions)) / total)
         # Effective breadth: 1/sum(w^2) on the declared book. A book of five equal names scores
         # 5.0; a book of twelve scores 12.0. V14's holdout showed breadth correlating with
-        # survival at +0.45 while nobody held more than the twenty-name cap, so V61 gates it.
+        # survival at +0.45 while nobody held more than the twenty-name cap, so V62 gates it.
         breadths.append(1.0 / sum(weight * weight for weight in normalised))
     symbol_shares = pd.Series(declared, dtype=float)
     turnover = cost_fraction = 0.0
@@ -432,7 +432,7 @@ def market_beta(daily, store, *, period):
     """Beta of the book's daily returns to the equal-weight universe, over the same window.
 
     V14's holdout showed the losing books carried net long rather than high beta, but beta is the
-    cheapest single number that says whether a book is a market position in disguise, so V61 gates
+    cheapest single number that says whether a book is a market position in disguise, so V62 gates
     it. The market series is the equal-weight mean of every traded symbol's daily close-to-close
     return, computed from the same store the book was simulated on.
     """
@@ -527,7 +527,7 @@ def numerical_gates(
 
 
 def scorecard_gate(structural, scorecard, sign, *, concentration=None):
-    """Combine the three V61 phase verdicts into one gate result with numeric-margin failures.
+    """Combine the three V62 phase verdicts into one gate result with numeric-margin failures.
 
     ``structural`` is the safety/economics portion of :func:`numerical_gates` (survival, invalid
     decisions, turnover, caps) with the absolute point-Sharpe and CI-inference checks removed;
@@ -540,7 +540,7 @@ def scorecard_gate(structural, scorecard, sign, *, concentration=None):
     checks["block_sign_reliability"] = sign.get("status") == "passed"
     failures = list(structural["failures"])
     failures += [f"scorecard:{f}" for f in scorecard.get("failures", [])]
-    # B6 (V61 adversarial): a `not_run` card carried no failures key and silently passed the
+    # B6 (V62 adversarial): a `not_run` card carried no failures key and silently passed the
     # phase gate — reachable by a desk that stops reporting inside a sealed phase or sparsifies
     # returns to NaN. Any non-passed scorecard status is now a gate failure.
     if scorecard.get("status") != "passed":
@@ -557,7 +557,7 @@ def scorecard_gate(structural, scorecard, sign, *, concentration=None):
         failures=failures,
         model="regime_scorecard",
     )
-    # V61: details ride on PASS phases too — the deep-dive ranker scores the MEDIAN of regime
+    # V62: details ride on PASS phases too — the deep-dive ranker scores the MEDIAN of regime
     # blocks and their spikeiness, which requires the block table whether or not the phase passed.
     out["scorecard_detail"] = {
         k: scorecard.get(k) for k in ("regimes", "risk", "windows", "reason") if scorecard.get(k)
@@ -649,7 +649,7 @@ def calibration(inference, *, field_denominator, experiments, days, effect_sharp
                 else "conditional_per_candidate_false_positive_probability",
             )
     return dict(
-        schema="top40-v61-synthetic-calibration-v1",
+        schema="top40-v62-synthetic-calibration-v1",
         classification="synthetic",
         days=days,
         effect_sharpe=effect_sharpe,
