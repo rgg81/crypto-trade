@@ -427,8 +427,36 @@ def evaluate_candidate(
     )
 
 
+STRUCTURAL_CHECKS = (
+    "account_survived", "net_exposure", "net_to_gross_ratio", "operational",
+)
+STRUCTURAL_GENERALIZATION = ("full_account_safety", "crisis_fold_resilience")
+
+
+def _structurally_clean(rep: dict) -> bool:
+    """True iff NO cost scenario shows a false structural-safety check (V62-A4).
+
+    Uses the refreshed in-memory report (post-beta re-derivation already applied by the
+    caller), never the stored pre-fix booleans."""
+    for sc in (rep.get("scenarios") or {}).values():
+        if not isinstance(sc, dict):
+            continue
+        gates = ((sc.get("full_path") or {}).get("gates") or {}).get("checks") or {}
+        if any(gates.get(k) is False for k in STRUCTURAL_CHECKS):
+            return False
+        gen = sc.get("generalization") or {}
+        checks = gen.get("checks") or {}
+        if any(checks.get(k) is False for k in STRUCTURAL_GENERALIZATION):
+            return False
+        # an outright halt/ruin/invalid anywhere is structural by definition
+        if sc.get("account_halted") or sc.get("account_ruined") or sc.get("operational_halt"):
+            return False
+    return True
+
+
 def select_candidates(release: Path, *, include_failed: bool = False) -> list[tuple[str, int]]:
-    """Each team's best round: gate-passing books strictly beat failing ones, then 2x-cost robustness."""
+    """Each team's best round: gate-passing books beat failing ones; among failures,
+    structurally-clean rounds beat broken ones (V62-A4); robustness score breaks ties."""
     from crypto_trade.tournament.v62.release import load_release
 
     _design_full = load_release(release).design
@@ -456,6 +484,11 @@ def select_candidates(release: Path, *, include_failed: bool = False) -> list[tu
         passed = bool(_st) and all(s == "passed" for s in _st)
         if not passed and not include_failed:
             continue
+        # V62-A4 (V61 closeout F4.1): a structurally-broken draft must never outrank its own
+        # repaired sibling. V61 field: team-01 r1 (net_exposure False, risk gate failed) was
+        # nominated for the sealed phases over clean r3 (8/8 walk-forward legs) because the
+        # fallback key was pure robustness score. Structural gates hard-filter FIRST.
+        struct_ok = _structurally_clean(rep)
         meta_p = path.parent / "v62_meta.json"
         meta = json.loads(meta_p.read_text()) if meta_p.is_file() else None
         score = is_robustness_score(rep, meta)
@@ -463,10 +496,14 @@ def select_candidates(release: Path, *, include_failed: bool = False) -> list[tu
         _s2 = fold_layers.layer_summary(rep, _design_full, cost="cost-2.0", layer="sealed")
         _m = [v.get("mean_sharpe") for v in (_s1, _s2) if v.get("mean_sharpe") is not None]
         sealed_score = min(_m) if _m else score
-        rank = (1 if passed else 0, sealed_score if sealed_score is not None else score)
+        rank = (
+            1 if passed else 0,
+            1 if struct_ok else 0,
+            sealed_score if sealed_score is not None else score,
+        )
         if team not in chosen or rank > chosen[team][0]:
             chosen[team] = (rank, int(number))
-    return [(team, number) for team, (_, number) in sorted(chosen.items())]
+    return [(team, number) for team, (_, _, number) in sorted(chosen.items())]
 
 
 def main(argv):
