@@ -189,11 +189,18 @@ def format_feedback(result: dict, budget: regimes.RiskBudget | None = None) -> s
         head = f"  {regime:6} {row['windows']}w  {'PASS' if row['passed'] else 'FAIL'}"
         if regime == "rally" and "capture_met" in row:
             # W1/W4: print the grader's own integers (required/windows) and BOTH bars it applies.
-            head += (
-                f"  capture_met {row['capture_met']}/{row['windows']} (need >= {row['capture_required']}; "
-                f"bar: vol-scaled capture >= {b.rally_vol_capture_fraction:.2f} AND raw capture >= "
-                f"{b.rally_min_raw_capture:.2f}; max window loss {b.rally_max_loss * 100:.0f}%)"
-            )
+            if row.get("underpowered"):
+                head += (
+                    f"  capture_met {row['capture_met']}/{row['windows']}"
+                    f"  (windows < minimum_regime_windows={b.minimum_regime_windows}: participation"
+                    " bar NOT BINDING this phase (underpowered); the per-window max-loss ban still applies)"
+                )
+            else:
+                head += (
+                    f"  capture_met {row['capture_met']}/{row['windows']} (need >= {row['capture_required']}; "
+                    f"bar: vol-scaled capture >= {b.rally_vol_capture_fraction:.2f} AND raw capture >= "
+                    f"{b.rally_min_raw_capture:.2f}; max window loss {b.rally_max_loss * 100:.0f}%)"
+                )
         lines.append(head)
         for w in result.get("windows", []):
             if w["regime"] != regime:

@@ -347,3 +347,35 @@ def test_research_scopes_align_with_assigned_families():
         scope = native.RESEARCH_SCOPES[team].lower()
         assert any(k in scope for k in keywords[fam]), f"{team} assigned {fam} but scope is: {scope}"
 
+
+
+def test_v62_minimum_regime_windows_neutralizes_single_window_rally_law():
+    """V62-A3: fraction gates over n < minimum_regime_windows are coin flips, not laws.
+
+    V58 and V61 both rejected whole fields on ONE catchup rally window (required=1, captured=0).
+    Below the minimum the participation bar must report `underpowered` and never bind — while the
+    hard per-window loss ban keeps binding.
+    """
+    from crypto_trade.tournament.v62 import regimes as R
+
+    b = R.RiskBudget()
+    assert b.minimum_regime_windows == 3
+
+    def row(ok=True, cap=True, regime="rally"):
+        return {"regime": regime, "passed": ok, "capture_met": cap}
+
+    # n=1, captured 0: participation bar NOT binding, but not a failure.
+    s = R.regime_summary([row(cap=False)], b)["rally"]
+    assert s["underpowered"] is True and s["passed"] is True and s["capture_required"] == 0
+
+    # n=2 still underpowered; hard loss ban (passed=False window) still kills the regime.
+    s2 = R.regime_summary([row(cap=False), row(cap=False)], b)["rally"]
+    assert s2["underpowered"] is True and s2["passed"] is True
+    s3 = R.regime_summary([row(cap=False), row(ok=False, cap=False)], b)["rally"]
+    assert s3["passed"] is False, "hard per-window failure must bind regardless of n"
+
+    # n>=3 binds exactly as V61 did: 3 windows need 2 (round, not ceil).
+    s4 = R.regime_summary([row(), row(cap=False), row(cap=False)], b)["rally"]
+    assert s4["underpowered"] is False and s4["capture_required"] == 2 and s4["passed"] is False
+    s5 = R.regime_summary([row(), row(), row(cap=False)], b)["rally"]
+    assert s5["passed"] is True

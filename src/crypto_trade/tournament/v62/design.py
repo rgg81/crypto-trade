@@ -238,6 +238,7 @@ def _validate_regimes(value, *, frozen):
         "rally_min_window_fraction",
         "rally_max_loss",
         "min_vol_footprint",
+        "minimum_regime_windows",
         "crash_max_drawdown",
         "crash_worst_day",
         "crash_basket_margin",
@@ -282,6 +283,9 @@ def _validate_regimes(value, *, frozen):
         raise ValueError("regime risk_budget net_ratio_ceiling must be in (0, 1]")
     if budget.get("rally_min_raw_capture") is not None and budget["rally_min_raw_capture"] <= 0:
         raise ValueError("regime risk_budget rally_min_raw_capture must be positive")
+    if budget.get("minimum_regime_windows") is not None:
+        if not isinstance(budget["minimum_regime_windows"], int) or budget["minimum_regime_windows"] < 1:
+            raise ValueError("regime risk_budget minimum_regime_windows must be a positive int")
     if budget.get("min_vol_footprint") is not None and budget["min_vol_footprint"] <= 0:
         raise ValueError("regime risk_budget min_vol_footprint must be positive")
     if budget.get("chop_crash_like_drawdown") is not None and not 0 < budget["chop_crash_like_drawdown"] < 1:

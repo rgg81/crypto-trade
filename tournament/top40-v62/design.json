@@ -683,7 +683,8 @@
       "rally_vol_capture_fraction": 0.25,
       "rally_min_raw_capture": 0.08,
       "min_vol_footprint": 0.05,
-      "chop_crash_like_drawdown": 0.15
+      "chop_crash_like_drawdown": 0.15,
+      "minimum_regime_windows": 3
     },
     "schema": "top40-v62-regimes-v1",
     "feasibility_carry_daily": 0.0005

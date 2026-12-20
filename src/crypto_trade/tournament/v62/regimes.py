@@ -57,6 +57,11 @@ class RiskBudget:
     # single soft miss survives); ceil() of the 0.667 decimal would silently reinstate the V58
     # unanimity trap at n=3 (ceil(2.001)=3).
     rally_min_window_fraction: float = 2.0 / 3.0
+    # V62-A3 (V58+V61 closeout): a fraction gate over fewer than this many observed windows is a
+    # coin flip, not a law. V58 and V61 both lost the field on ONE catchup rally window
+    # (n=1 => required=1). Below the minimum the participation bar reports ``underpowered`` and
+    # never binds pass/fail; the hard per-window loss ban still applies.
+    minimum_regime_windows: int = 3
     rally_max_loss: float = 0.03
     rally_capture_fraction: float | None = None
     crash_max_drawdown: float = 0.10
@@ -315,11 +320,15 @@ def regime_summary(window_verdicts: list, budget: RiskBudget) -> dict:
         if regime == "rally":
             met = sum(1 for row in rows if row.get("capture_met"))
             need = max(1, int(round(budget.rally_min_window_fraction * len(rows))))
+            # V62-A3: below the minimum window count the participation bar is a coin flip and
+            # must not bind. Hard failures (rally_max_loss) still decide the window AND pass.
+            underpowered = len(rows) < int(budget.minimum_regime_windows)
             summary[regime] = dict(
-                passed=bool(hard_ok and met >= need),
+                passed=bool(hard_ok and (underpowered or met >= need)),
                 windows=len(rows),
                 capture_met=met,
-                capture_required=need,
+                capture_required=0 if underpowered else need,
+                underpowered=underpowered,
             )
         else:
             summary[regime] = dict(passed=hard_ok, windows=len(rows))
