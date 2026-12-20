@@ -720,6 +720,58 @@ def _engine_scenario(passed, phase="development"):
     )
 
 
+def test_v62_certificate_cost_aware_positive_fold_floor():
+    # V62-B: base-cost scenario keeps the 62.5% bar; a doubled-cost scenario clears at the
+    # explicit 50% stress floor and still refuses at 3/8. The anchored verifier must mirror the
+    # grader exactly here, or a tamper-free receipt re-derives to a different verdict than the
+    # grader issued.
+    from crypto_trade.tournament.v62 import feasibility as F
+
+    design = _feas_design()
+    th = design["evaluation"]["thresholds"]
+    assert th["minimum_positive_fold_fraction"] == 0.625
+    assert th["minimum_positive_fold_fraction_stress"] == 0.5
+
+    def scen(mult, positives):
+        nets = [0.010 if (i + 1) in positives else -0.010 for i in range(8)]
+        folds = {
+            f"fold-{i + 1}": {
+                "gates": {"status": "passed"},
+                "net_return": nets[i],
+                "maximum_hourly_drawdown": 0.05,
+            }
+            for i in range(8)
+        }
+        return {
+            "cost_multiplier": mult,
+            "folds": folds,
+            "phases": {"development": {"gates": {"status": "passed"}}},
+            "generalization": {"status": "passed",
+                               "checks": {"positive_fold_fraction": True,
+                                          "crisis_fold_resilience": True}},
+            "account_halted": False,
+            "account_ruined": False,
+            "operational_halt": False,
+        }
+
+    def artifact(scenarios):
+        return {"numerical_status": "passed", "scenarios": scenarios}
+
+    # 5/8 positive at 1x (crisis folds 1-3 negative, each -1.0% inside budgets, set -2.97%).
+    five_of_eight = {2, 3, 4}
+    ok1 = scen(1.0, {i for i in range(1, 9)} - five_of_eight)
+    assert F._derive_artifact_verdict(artifact({"cost-1.0": ok1}), design) is True
+    # 4/8 positive at 2x: passes the stress floor (and set budget -2.97% on folds 1-3).
+    ok2 = scen(2.0, {4, 5, 7, 8})
+    assert F._derive_artifact_verdict(artifact({"cost-1.0": ok1, "cost-2.0": ok2}), design) is True
+    # 3/8 positive at 2x: below even the stress floor.
+    bad2 = scen(2.0, {5, 7, 8})
+    assert F._derive_artifact_verdict(artifact({"cost-1.0": ok1, "cost-2.0": bad2}), design) is False
+    # 4/8 at 1x: the stress floor never leaks into the base-cost scenario.
+    bad1 = scen(1.0, {4, 6, 7, 8})
+    assert F._derive_artifact_verdict(artifact({"cost-1.0": bad1}), design) is False
+
+
 def test_v62_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
     from crypto_trade.tournament.v62 import feasibility as F
 

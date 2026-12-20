@@ -322,6 +322,7 @@
       "minimum_effective_breadth": 12.0,
       "minimum_mean_lower_bound": 0.0,
       "minimum_positive_fold_fraction": 0.625,
+      "minimum_positive_fold_fraction_stress": 0.5,
       "minimum_sharpe_lower_bound": 0.0
     }
   },

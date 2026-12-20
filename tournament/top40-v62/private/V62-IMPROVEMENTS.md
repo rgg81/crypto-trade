@@ -295,3 +295,36 @@ remaining binds with names instead of blanks:
 Law discipline: this is the LAST witness alignment before freeze. If run14 does not certify >= 2
 legal witnesses, the finding is CRITERIA-ACHIEVABILITY and goes to the organizer as such — no
 silent gate tuning in either direction.
+
+## Organizer ruling B: cost-aware positive-fold law + double-jeopardy fix (pre-freeze, 2026-12-20)
+
+Run14 anatomy (anchored receipts): `carry_harvest` — symmetric funding lean fired for the first
+time in folds 6–8 and exposed that ANY 0.35/0.65 lean on 12 names drops effective breadth to 11.92
+< the kit's own `minimum_effective_breadth = 12.0`; the lean states were structurally illegal all
+along, previous runs simply never triggered them. `template_nrv` — failed ONLY `bear_fold_resilience`:
+the mean-Sharpe>=0 wall re-demands profit from folds 1–3, which are the SAME windows the crisis
+SURVIVAL law (0329dba5/34338332) already governs with gates + DD + per-fold -2.25% + set -3%
+(nrv survives them: compounded -1.84%). Two contradictory laws on one window is a drafting residue,
+not rigor. `momentum_tilt` fails honestly.
+
+Roberto was given four closure options after run14 and chose B: change the LAW pre-freeze rather
+than keep tuning witnesses. Implemented:
+
+1. `minimum_positive_fold_fraction_stress` (explicit design key, validated in (0,1] and <= base):
+   base-cost scenario keeps >= 62.5% positive folds; the doubled-cost scenario clears at >= 50%.
+   Cost robustness is retained — 2x must still pass every fold risk gate and the stress floor;
+   the stress floor can never silently default above or below the base (missing key = base law).
+   Wired identically through `_report_run`, the anchored certificate verifier (`_derive_artifact_verdict`
+   reads the receipt's own `cost_multiplier`), design validation, and the participant law text.
+2. Double-jeopardy fix: bear-designated folds that fall INSIDE the crisis set are judged by the
+   crisis survival wall (their edition law); bear-Sharpe keeps full force on any bear fold outside
+   the crisis set. This completes 0329dba5's redesign rather than weakening anything new.
+3. Witness legality fix (not tuning): `carry_harvest` per_side 6 -> 7, giving 14 names so the
+   regime-adaptive lean (0.35/0.65) keeps effective breadth >= 12 (12.8 under lean). Without this
+   the witness is not kit-legal whenever its lean fires.
+
+Expected run15 arithmetic from run14 receipts (grader decides, not this note): carry clears
+pos-frac 5/8 at 1x and 4/8 at 2x EXACTLY AT the floors — one fold of selection drift at ps7 could
+still break it; nrv should certify under the double-jeopardy fix. Alignment is DONE: no further
+witness changes before freeze. If run15 fails the >=2 bar, I1 closes as a criteria-achievability
+finding for the organizer, not another silent tweak cycle. Tests: 171 green.

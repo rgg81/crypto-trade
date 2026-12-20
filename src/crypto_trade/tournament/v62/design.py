@@ -40,6 +40,7 @@ THRESHOLDS = (
     "maximum_worst_day_loss",
     "minimum_active_hour_fraction",
     "minimum_positive_fold_fraction",
+    "minimum_positive_fold_fraction_stress",
     "maximum_annual_turnover",
     "maximum_annual_fill_cost_fraction",
     "maximum_symbol_gross_share",
@@ -1104,6 +1105,18 @@ def validate_design(value, *, require_frozen=False):
         ):
             if not 0 < thresholds[name] <= 1:
                 raise ValueError(f"{name} must be a fraction in (0,1]")
+        # V62-B (organizer ruling 2026-12-20, pre-freeze): the positive-fold profitability bar is
+        # cost-aware. Base floor binds the base-cost scenario; the stress floor binds doubled-cost
+        # scenarios (cost-scenario ROBUSTNESS is retained — every fold must still be individually
+        # risk-legal, and the stress floor never defaults above the base floor).
+        if "minimum_positive_fold_fraction_stress" in thresholds:
+            stress = thresholds["minimum_positive_fold_fraction_stress"]
+            if not isinstance(stress, (int, float)) or isinstance(stress, bool) or not 0 < stress <= 1:
+                raise ValueError("minimum_positive_fold_fraction_stress must be a fraction in (0,1]")
+            if stress > thresholds["minimum_positive_fold_fraction"]:
+                raise ValueError(
+                    "minimum_positive_fold_fraction_stress must not exceed the base floor"
+                )
         if (
             thresholds["minimum_mean_lower_bound"] < 0
             or thresholds["minimum_sharpe_lower_bound"] < 0

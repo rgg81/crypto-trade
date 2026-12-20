@@ -237,7 +237,7 @@ WITNESS_SOURCES: dict[str, dict] = {
     ),
     "carry_harvest": dict(
         family="carry",
-        configuration={"mode": "carry", "vol_target": 0.08, "per_side": 6, "momentum_hours": 336},
+        configuration={"mode": "carry", "vol_target": 0.08, "per_side": 7, "momentum_hours": 336},
     ),
     "template_nrv": dict(
         family="neutral_relative_value",
@@ -628,6 +628,9 @@ def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
     if crisis_ids and (crisis_loss is None or crisis_set_loss is None or crisis_dd is None):
         return False
     min_pos_frac = _finite(thresholds.get("minimum_positive_fold_fraction", 0.625))
+    min_pos_frac_stress = _finite(
+        thresholds.get("minimum_positive_fold_fraction_stress", min_pos_frac)
+    )
     scenarios = artifact.get("scenarios")
     if not isinstance(scenarios, dict) or not scenarios:
         return False
@@ -649,8 +652,12 @@ def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
         if len(net_values) != len(nets):
             return False
         positive = sum(1 for n in net_values if n > 0)
-        if min_pos_frac is not None:
-            if (positive / max(1, len(net_values))) + 1e-12 < float(min_pos_frac):
+        # V62-B: cost-aware floor — a doubled-cost scenario is judged against the stress floor,
+        # exactly like the grader that produced the receipt.
+        _blk_mult = _finite(block.get("cost_multiplier")) or 1.0
+        _blk_floor = min_pos_frac_stress if _blk_mult > 1.0 + 1e-9 else min_pos_frac
+        if _blk_floor is not None:
+            if (positive / max(1, len(net_values))) + 1e-12 < float(_blk_floor):
                 return False
         if crisis_ids:
             if crisis_loss is None or crisis_set_loss is None or crisis_dd is None:

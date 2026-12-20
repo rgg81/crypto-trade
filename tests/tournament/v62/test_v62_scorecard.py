@@ -165,6 +165,22 @@ def test_design_crisis_folds_require_explicit_loss_budget():
         D.validate_design(raw, require_frozen=False)
 
 
+def test_design_positive_fold_stress_floor_must_be_explicit_and_below_base():
+    # V62-B: a doubled-cost scenario may relax the positive-fold bar only through an explicit,
+    # lower, in-range stress floor — never implicitly, never above the base floor.
+    raw = _frozen_design()
+    raw["evaluation"]["thresholds"]["minimum_positive_fold_fraction_stress"] = 0.9
+    with pytest.raises(ValueError, match="minimum_positive_fold_fraction_stress"):
+        D.validate_design(raw, require_frozen=False)
+    raw = _frozen_design()
+    raw["evaluation"]["thresholds"]["minimum_positive_fold_fraction_stress"] = 0
+    with pytest.raises(ValueError, match="minimum_positive_fold_fraction_stress"):
+        D.validate_design(raw, require_frozen=False)
+    raw = _frozen_design()
+    raw["evaluation"]["thresholds"]["minimum_positive_fold_fraction_stress"] = 0.5
+    D.validate_design(raw, require_frozen=False)
+
+
 def test_design_sign_rule_requires_majority():
     raw = _frozen_design()
     raw["evaluation"]["phase_gates"]["development"]["sign_test"][

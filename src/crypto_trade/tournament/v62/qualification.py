@@ -910,13 +910,30 @@ def _report_run(run, design, origin, end, initial, *, training_only=False):
                 # Under the scorecard model concentration is reported continuously inside the gate
                 # detail; the binary 12/12-fail version of this check (V53) selected nothing.
                 checks["holdout_concentration"] = consistency["status"] == "passed"
-    checks["positive_fold_fraction"] = (
-        positive >= evaluation["thresholds"]["minimum_positive_fold_fraction"]
+    # V62-B (organizer ruling, pre-freeze): cost-aware positive-fold bar. Base floor binds the
+    # base-cost scenario; an explicitly lower stress floor binds doubled-cost scenarios. Cost
+    # robustness is retained (2x must still clear the stress floor and every fold gate); only the
+    # absolute profitability bar relaxes where doubled costs mechanically eat fold edges.
+    _pf_base = float(evaluation["thresholds"]["minimum_positive_fold_fraction"])
+    _pf_stress = float(
+        evaluation["thresholds"].get("minimum_positive_fold_fraction_stress", _pf_base)
+    )
+    _cost_mult = float(getattr(run.simulation, "cost_multiplier", 10_000) or 10_000) / 10_000.0
+    checks["positive_fold_fraction"] = positive >= (
+        _pf_stress if _cost_mult > 1.0 + 1e-9 else _pf_base
     )
     checks["all_fold_risk_activity_costs"] = all(
         report["gates"]["status"] == "passed" for report in folds.values()
     )
     bear_ids = evaluation["thresholds"].get("bear_fold_ids") or []
+    # V62 crisis-redesign consistency (organizer ruling B, pre-freeze 2026-12-20): folds inside the
+    # designated crisis set are governed by the crisis SURVIVAL wall above (per-fold gates + DD +
+    # loss budget + compounded set budget). A mean-Sharpe>=0 profit wall over the exact same
+    # collapse folds contradicts that law — it re-demands non-negative risk-adjusted profit from
+    # the windows the edition explicitly reclassified to survive, not profit. The bear wall keeps
+    # full force on any bear-designated fold NOT covered by the crisis designation.
+    _crisis_covered = set(evaluation["thresholds"].get("crisis_fold_ids") or [])
+    bear_ids = [fid for fid in bear_ids if fid not in _crisis_covered]
     bear_blocks = [folds[fid] for fid in bear_ids if fid in folds]
     if bear_blocks:
         max_bear_dd = float(evaluation["thresholds"].get("maximum_bear_fold_drawdown", 0.10))
