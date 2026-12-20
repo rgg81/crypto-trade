@@ -61,6 +61,7 @@ OPTIONAL_THRESHOLDS = (
     "bear_fold_ids",
     "crisis_fold_ids",
     "crisis_fold_maximum_drawdown",
+    "crisis_fold_maximum_loss",
     "sealed_fold_ids",
     "research_fold_ids",
 )
@@ -1042,6 +1043,18 @@ def validate_design(value, *, require_frozen=False):
             _number(thresholds["crisis_fold_maximum_drawdown"], "crisis_fold_maximum_drawdown")
             if not 0 < thresholds["crisis_fold_maximum_drawdown"] <= 1:
                 raise ValueError("crisis_fold_maximum_drawdown must be a fraction in (0,1]")
+        # V62 crisis-fold law (pre-freeze redesign): a designated crisis fold is judged at
+        # per-fold survival rigor — gates, hourly drawdown budget AND an explicit maximum
+        # loss per crisis fold. The loss budget is REQUIRED whenever crisis folds are
+        # declared: an implicit default would let the wall drift silently between editions.
+        if thresholds.get("crisis_fold_ids"):
+            if "crisis_fold_maximum_loss" not in thresholds:
+                raise ValueError(
+                    "crisis_fold_ids requires an explicit crisis_fold_maximum_loss budget"
+                )
+            _number(thresholds["crisis_fold_maximum_loss"], "crisis_fold_maximum_loss")
+            if not 0 < thresholds["crisis_fold_maximum_loss"] <= 0.25:
+                raise ValueError("crisis_fold_maximum_loss must be a fraction in (0,0.25]")
         grouped = evaluation["grouped_mean_inference"]
         _keys(grouped, {"method", "alpha", "minimum_mean_lower_bound"}, "grouped mean inference")
         _number(grouped["alpha"], "grouped field alpha")

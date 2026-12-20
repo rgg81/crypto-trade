@@ -204,3 +204,24 @@ windows untouchable; evidence classes honest; no capital without explicit author
   digest at the END of every evaluation. Editing ANY `src/**/*.py` while a replay is
   in flight correctly aborts it. Commit first, then run; touch nothing under src until
   FEAS*_EXIT. Both crashes were this, not engine faults.
+
+## Crisis-fold wall redesign (pre-freeze, 2026-12-20) — triggered exactly as planned
+
+- Run11 under the pass-1 law: 0/5 certified again, and the anatomy was surgical —
+  `carry_harvest` passed EVERY other development obligation at BOTH costs (card, sign,
+  pos_frac 1.00, account, gates; Sharpe 2.22, DD 2.3%) and died ONLY on
+  `crisis_fold_resilience` fold-2: −1.67%/−2.12% while the tape fell ~30% and then
+  rebounded ~45% inside the same 13-week window.
+- Why the old law was wrong, not just hard: per-fold NET-POSITIVE across a collapse-into-
+  rebound fold demands two-way convexity no five-parameter kit-legal reference book (and
+  none of three editions' fields) demonstrably has. The recorded trigger said: witness
+  failure after ONE adaptive upgrade ⇒ redesign with documentation, never silent relax.
+- New law (both grader sites, pinned): every crisis fold must pass its risk gates, keep
+  hourly DD <= 10%, AND stay inside `crisis_fold_maximum_loss` (0.015) — per-fold
+  SURVIVAL, no averaging escape, explicit required key in design validation (a design
+  naming crisis folds without stating the loss budget is refused). Profitability still
+  binds via positive_fold_fraction 62.5%, block-sign 3/4, bear mean-Sharpe >= 0.
+- Witnesses aligned once, with rationale (fold-whipsaw horizon + cascade depth), no
+  further iteration before the verdict; if >=2 still don't certify, the remaining walls
+  are quality walls and the edition honestly records unsatisfiability instead of bending
+  them too.

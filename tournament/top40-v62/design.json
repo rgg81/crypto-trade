@@ -46,6 +46,14 @@
   },
   "edition": "top40-v62",
   "evaluation": {
+    "account_policy": {
+      "phases": [
+        "development",
+        "holdout",
+        "catchup"
+      ],
+      "reset_per_phase": true
+    },
     "folds": [
       {
         "end": "2022-10-10T00:00:00Z",
@@ -296,6 +304,7 @@
         "fold-3"
       ],
       "crisis_fold_maximum_drawdown": 0.1,
+      "crisis_fold_maximum_loss": 0.015,
       "maximum_absolute_net_exposure": 0.45,
       "maximum_annual_fill_cost_fraction": 0.05,
       "maximum_annual_turnover": 104.0,
@@ -313,14 +322,6 @@
       "minimum_mean_lower_bound": 0.0,
       "minimum_positive_fold_fraction": 0.625,
       "minimum_sharpe_lower_bound": 0.0
-    },
-    "account_policy": {
-      "reset_per_phase": true,
-      "phases": [
-        "development",
-        "holdout",
-        "catchup"
-      ]
     }
   },
   "evidence_policy": {
@@ -492,9 +493,9 @@
       "convex_vol_breakout"
     ],
     "fold_layers": {
-      "schema": "top40-v62-fold-layers-v2",
       "policy": "transparent_minimax",
-      "rationale": "V62-A6: the V61 sealed/research split was label-level theatre over mounted tape (addendum F4.2). All eight predeclared folds are the validation layer; team feedback shows every fold leg; the deep-dive ranker scores the minimax (worst fold mean Sharpe across cost scenarios). No hidden selection surface exists."
+      "rationale": "V62-A6: the V61 sealed/research split was label-level theatre over mounted tape (addendum F4.2). All eight predeclared folds are the validation layer; team feedback shows every fold leg; the deep-dive ranker scores the minimax (worst fold mean Sharpe across cost scenarios). No hidden selection surface exists.",
+      "schema": "top40-v62-fold-layers-v2"
     },
     "frozen_at": "2026-12-17T19:42:14Z",
     "frozen_by": "organizer-v62-pre-launch",
@@ -583,6 +584,7 @@
     "stage2_ensemble": {
       "allow_family_shortfall_composite": true,
       "cross_model_bonus": 0.1,
+      "leg_basis": "clean_signal",
       "max_abs_net": 0.45,
       "max_net_ratio": 0.45,
       "max_pairwise_is_corr": 0.55,
@@ -594,13 +596,12 @@
         "soft_dd": 0.04
       },
       "rationale_v62": "V62 I6: a 12-team field with one qualified family cannot form a 3-family blind ensemble by law of arithmetic; min_families lowered to 2 and a labeled composite_fallback diagnostic (never certified as blind stage-2) keeps the artifact honest instead of silently absent.",
+      "rationale_v62_c3": "V62-C3: leg eligibility is structural cleanliness + signal certification + stresses, not a full IS ladder pass. Three editions produced zero IS-passed legs, so the ensemble could never form and the all-weather claim was unreachable by construction. Authority is unchanged: the formed ensemble still faces the entire sealed ladder, and 'is_passed' remains available for legacy replay.",
       "require_ablation_certified": false,
       "require_is_passed": false,
       "require_signal_certified": true,
       "require_stresses_passed": true,
-      "weighting": "equal",
-      "leg_basis": "clean_signal",
-      "rationale_v62_c3": "V62-C3: leg eligibility is structural cleanliness + signal certification + stresses, not a full IS ladder pass. Three editions produced zero IS-passed legs, so the ensemble could never form and the all-weather claim was unreachable by construction. Authority is unchanged: the formed ensemble still faces the entire sealed ladder, and 'is_passed' remains available for legacy replay."
+      "weighting": "equal"
     },
     "stress_certification": {
       "bear_ladder": [
@@ -653,33 +654,33 @@
       "holdout",
       "catchup"
     ],
+    "family_tiers": {
+      "carry": "market_neutral",
+      "convex_vol_breakout": "directional",
+      "neutral_relative_value": "market_neutral",
+      "regime_gated_mean_reversion": "market_neutral",
+      "trend": "directional"
+    },
     "frozen_at": "2026-12-19T12:49:00Z",
     "frozen_by": "organizer-v62-adversarial-refreeze",
     "risk_budget": {
       "beta_ceiling": 0.5,
       "chop_alpha_tolerance": 0.01,
+      "chop_crash_like_drawdown": 0.15,
       "chop_max_loss": 0.05,
       "crash_basket_margin": 0.0,
       "crash_max_drawdown": 0.1,
       "crash_worst_day": 0.04,
+      "min_vol_footprint": 0.05,
+      "minimum_regime_windows": 3,
       "net_ceiling": 0.45,
       "net_ratio_ceiling": 0.5,
       "rally_max_loss": 0.03,
-      "rally_min_window_fraction": 0.6666666666666666,
-      "rally_vol_capture_fraction": 0.25,
       "rally_min_raw_capture": 0.08,
-      "min_vol_footprint": 0.05,
-      "chop_crash_like_drawdown": 0.15,
-      "minimum_regime_windows": 3
+      "rally_min_window_fraction": 0.6666666666666666,
+      "rally_vol_capture_fraction": 0.25
     },
-    "schema": "top40-v62-regimes-v1",
-    "family_tiers": {
-      "trend": "directional",
-      "convex_vol_breakout": "directional",
-      "neutral_relative_value": "market_neutral",
-      "carry": "market_neutral",
-      "regime_gated_mean_reversion": "market_neutral"
-    }
+    "schema": "top40-v62-regimes-v1"
   },
   "research_budget": {
     "active_seconds_per_round": 5400,

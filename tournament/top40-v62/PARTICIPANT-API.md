@@ -22,11 +22,11 @@ Every strategy defines `build_strategy(configuration)` returning an object with 
   Smooth causal gross/tilt throttle combining 7-day equal-weight market drawdowns and 3d/30d volatility shock spikes.
 
 ## Market-Condition & Crisis Stress Lab (`/work/kit/stress_lab.py`)
-Engine-aligned local simulator & 10-scenario unseen crisis suite built strictly from `/work/data/training`:
+Engine-aligned local simulator & 19-scenario unseen stress suite in five classes built strictly from `/work/data/training`:
 ```bash
 python /work/kit/stress_lab.py /work/lane --fast              # 8-fold IS 1x/2x + 6 core unseen crises
 python /work/kit/stress_lab.py /work/lane --full --plateau    # all 10 unseen crises + +-20% parameter plateau audit
-python /work/kit/stress_lab.py /work/lane --crisis-only       # all 10 synthetic disasters only
+python /work/kit/stress_lab.py /work/lane --crisis-only       # all 19 synthetic conditions only
 ```
 
 ## Context (`ctx`) Interface

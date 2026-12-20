@@ -22,7 +22,7 @@
      ```
    - `check_lane.py` verifies AST hygiene, parameter count (`<= 5`), family match, `|net| <= 0.45`, `|net|/gross <= 0.50`, stop bounds `[0.03, 0.18]`, effective breadth `>= 12`, and a 2-shock local stress canary.
 4. **Spend the remaining clock on future-proof robustness, not curve-fitting**:
-   - Fix any `FAIL`/`WARN` crisis scenarios across all three classes — event shocks, regime-length tapes (prolonged bear, grinding altcoin winter, carry unwind, mirrored bear), and path structure (whipsaw, chop, liquidity crunch, dominance rotation) — and eliminate any brittle parameter flagged by `--plateau` (`+-20%` perturbation). A book that only defends (flat during rallies) or only survives 1.0x severity will rank poorly.
+   - Fix any `FAIL`/`WARN` stress scenarios across all five classes — event shocks, regime-length tapes (prolonged bear, grinding altcoin winter, carry unwind, mirrored bear), path structure (whipsaw, chop, liquidity crunch, dominance rotation), market microstructure, and generic scale/sign transforms (funding compressed to 20% in both signs, dispersion halved/doubled around a preserved expected return, correlation forced toward a single common factor) — and eliminate any brittle parameter flagged by `--plateau` (`+-20%` perturbation). A book that only defends (flat during rallies) or only survives 1.0x severity will rank poorly.
    - Re-run `check_lane.py` and `stress_lab.py --full --plateau --severity 1.5` after your final edit so your lane is guaranteed clean and crisis-tested across the severity ladder when the round closes.
 
 5. **V62 frontier testing (mandatory before committing)**:

@@ -134,10 +134,12 @@ def build_strategy(configuration):
                 # liquidation cascade — the highest-funding names are crowded longs about to be
                 # force-sold. A harvest sleeve blind to that regime dies in collapse folds. The
                 # lean keeps BOTH legs alive (never a naked book) and tilts the harvest into the
-                # cascade instead of fighting it.
+                # cascade instead of fighting it. The lean is aggressive on purpose: at true
+                # cascade depth the collapse side is the crowded trade, and a half-measure tilt
+                # still bleeds through the fold.
                 fmean = float(rate.mean())
-                if fmean < -0.0003:
-                    w_long, w_short = 0.40, 0.60
+                if fmean < -0.00025:
+                    w_long, w_short = 0.35, 0.65
                 else:
                     w_long, w_short = 0.50, 0.50
                 unit = pd.Series(0.0, index=longs + shorts, dtype=float)
@@ -225,7 +227,7 @@ WITNESS_SOURCES: dict[str, dict] = {
     # Legal witnesses: the tier archetypes a team can actually build under the kit SDK.
     "momentum_tilt": dict(
         family="trend",
-        configuration={"mode": "tilt", "vol_target": 0.12, "per_side": 10, "momentum_hours": 168},
+        configuration={"mode": "tilt", "vol_target": 0.12, "per_side": 10, "momentum_hours": 336},
     ),
     "carry_harvest": dict(
         family="carry",

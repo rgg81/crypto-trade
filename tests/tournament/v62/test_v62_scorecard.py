@@ -152,6 +152,19 @@ def test_design_crisis_fold_ids_must_exist():
         D.validate_design(raw, require_frozen=False)
 
 
+def test_design_crisis_folds_require_explicit_loss_budget():
+    # V62 redesign: declaring crisis folds without a stated per-fold loss budget is a
+    # silent-drift vector — the wall must say what surviving means.
+    raw = _frozen_design()
+    del raw["evaluation"]["thresholds"]["crisis_fold_maximum_loss"]
+    with pytest.raises(ValueError, match="crisis_fold_maximum_loss"):
+        D.validate_design(raw, require_frozen=False)
+    raw = _frozen_design()
+    raw["evaluation"]["thresholds"]["crisis_fold_maximum_loss"] = 0.9
+    with pytest.raises(ValueError, match="crisis_fold_maximum_loss"):
+        D.validate_design(raw, require_frozen=False)
+
+
 def test_design_sign_rule_requires_majority():
     raw = _frozen_design()
     raw["evaluation"]["phase_gates"]["development"]["sign_test"][
@@ -306,6 +319,7 @@ def test_post_beta_refresh_repairs_crisis_fold_resilience():
 
     passing_fold = {
         "maximum_hourly_drawdown": 0.03,
+        "net_return": 0.02,
         "gates": {"status": "passed", "positive": True},
     }
     report = {
@@ -321,7 +335,11 @@ def test_post_beta_refresh_repairs_crisis_fold_resilience():
             },
         },
     }
-    thresholds = {"crisis_fold_ids": ["fold-1", "fold-2", "fold-3"], "crisis_fold_maximum_drawdown": 0.10}
+    thresholds = {
+        "crisis_fold_ids": ["fold-1", "fold-2", "fold-3"],
+        "crisis_fold_maximum_drawdown": 0.10,
+        "crisis_fold_maximum_loss": 0.015,
+    }
     _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
     assert report["generalization"]["checks"]["crisis_fold_resilience"] is True
     assert report["generalization"]["status"] == "passed"
@@ -331,6 +349,24 @@ def test_post_beta_refresh_repairs_crisis_fold_resilience():
     _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
     assert report["generalization"]["checks"]["crisis_fold_resilience"] is False
     assert report["generalization"]["status"] == "failed"
+
+    # V62 redesign pins: per-fold SURVIVAL replaces per-fold profitability. A defensive
+    # market-neutral book that merely bleeds inside the collapse fold passes (−1.4% >= −1.5%),
+    # but exceeding the loss budget fails even with pristine gates and drawdown — the wall
+    # is explicitly NOT "profitable in the worst 13 weeks of the tape at 2x costs", which
+    # the A1 engine replay certified as unsatisfiable (0/5 witnesses, run9 + run11).
+    for f in report["folds"].values():
+        f["maximum_hourly_drawdown"] = 0.03
+    report["folds"]["fold-2"]["net_return"] = -0.014
+    _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
+    assert report["generalization"]["checks"]["crisis_fold_resilience"] is True
+    report["folds"]["fold-2"]["net_return"] = -0.016
+    _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
+    assert report["generalization"]["checks"]["crisis_fold_resilience"] is False
+    # A missing net reading fails closed, never vacuously.
+    del report["folds"]["fold-2"]["net_return"]
+    _refresh_post_beta_checks(report, thresholds, full={"gates": {"status": "passed"}})
+    assert report["generalization"]["checks"]["crisis_fold_resilience"] is False
 
 
 # ---------------------------------------------------------------- V62-A2 two-tier sleeve mandates

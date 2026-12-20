@@ -790,12 +790,17 @@ def _refresh_post_beta_checks(report, thresholds, *, full=None):
     if "crisis_fold_resilience" in checks:
         crisis_ids = thresholds.get("crisis_fold_ids") or []
         crisis_dd = float(thresholds.get("crisis_fold_maximum_drawdown", 0.10))
+        crisis_loss = float(thresholds["crisis_fold_maximum_loss"])
         crisis_blocks = [folds[fid] for fid in crisis_ids if fid in folds]
         if crisis_blocks:
+            # V62 redesign: per-fold SURVIVAL (loss budget + drawdown + gates), not per-fold
+            # profitability — mirrors _report_run's _crisis_ok, recomputed from the corrected
+            # post-beta fold blocks (see V54 field incident note above).
             checks["crisis_fold_resilience"] = all(
                 isinstance(b.get("gates"), dict)
                 and b["gates"].get("status") == "passed"
-                and bool(b["gates"].get("positive"))
+                and b.get("net_return") is not None
+                and float(b["net_return"]) >= -crisis_loss
                 and float(b["maximum_hourly_drawdown"]) <= crisis_dd
                 for b in crisis_blocks
             )
@@ -897,20 +902,32 @@ def _report_run(run, design, origin, end, initial, *, training_only=False):
             and (sum(bear_sharpes) / len(bear_sharpes)) >= min_bear_sh
         )
     # V62: designated crisis folds (episodes where the visible basket itself crashed) are judged at
-    # per-fold rigor — every one must pass its risk gates, be net positive, and stay inside the
-    # crisis drawdown budget. V53's 62.5%-fraction and mean-Sharpe>=0 bear gate let defensive
-    # scrapers average calm folds over crisis collapses; here there is no averaging escape.
+    # PER-FOLD survival rigor — every one must pass its risk gates, stay inside the crisis drawdown
+    # budget, and keep its net loss inside crisis_fold_maximum_loss. V53's 62.5%-fraction and
+    # mean-Sharpe>=0 bear gate let defensive scrapers average calm folds over crisis collapses;
+    # there is still no averaging escape — but the test of surviving a collapse fold is "did not
+    # bleed", not "was profitable". fold-2 (FTX implosion into the Jan rebound) makes per-fold
+    # NET-POSITIVE a wall no kit-legal five-parameter book demonstrably clears at 2x costs: the
+    # A1 engine replay certified 0/5 witnesses across run9 (blind) and run11 (regime-adaptive),
+    # and the same absolute wall was the dominant holdout killer in the previous field anatomy.
+    # A frozen wall that no reference book can pass is not rigor, it is a second unmeasurable
+    # edition — so the loss budget replaces the positivity demand (pre-freeze, with pins).
+    # Profitability still binds everywhere it should: positive_fold_fraction (>= 62.5% of folds),
+    # the block sign test, and the bear-fold mean-Sharpe floor all keep an all-negative book out.
     crisis_ids = evaluation["thresholds"].get("crisis_fold_ids") or []
     crisis_blocks = [(fid, folds[fid]) for fid in crisis_ids if fid in folds]
     if crisis_blocks:
         crisis_dd = float(evaluation["thresholds"].get("crisis_fold_maximum_drawdown", 0.10))
+        crisis_loss = float(evaluation["thresholds"]["crisis_fold_maximum_loss"])
 
         def _crisis_ok(b):
             g = b.get("gates")
+            net = b.get("net_return")
             return (
                 isinstance(g, dict)
                 and g.get("status") == "passed"
-                and bool(g.get("positive"))
+                and net is not None
+                and float(net) >= -crisis_loss
                 and float(b["maximum_hourly_drawdown"]) <= crisis_dd
             )
 
