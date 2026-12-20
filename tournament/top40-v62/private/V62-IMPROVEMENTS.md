@@ -277,3 +277,21 @@ fail-closed on missing blocks/readings (task0 F3/F4).
   sign blocks and 4/8 positive folds at the wide book).
 - momentum_tilt unchanged: it is allowed to fail honestly — the certificate law is >=2 legal
   passing witnesses, and a failed third shape is evidence, not embarrassment.
+
+### Run13 anatomy + alignment #3 (last; proc_0116ad7fdc77, LAW NOT CERTIFIED)
+The anchored verifier + 0.0225/0.03 wall worked as designed: carry/nrv now PASS every crisis
+obligation (carry fold-2 -0.21%/-0.68% at 504h; compound inside budget) and the table exposed the
+remaining binds with names instead of blanks:
+- carry_harvest: positive_fold_fraction only (1x 4/8, 2x 3/8). Cause: 504h shifted edge TIMING —
+  folds 5..7 flipped negative. Run12 (336h) held 6/8 at 1x and died only on the old 0.015 wall.
+  Alignment #3: revert carry to 336h; concentration lever per_side 6->4 REJECTED as illegal
+  (kit's own effective-breadth >= 12 law); instead the funding lean becomes SYMMETRIC to both
+  extremes (fmean < -0.00025 cascade OR > +0.00020 crowded-long harvest) because the folds whose
+  2x nets stay negative are precisely the mid-range-funding folds with edge below the cost floor.
+- template_nrv: bear_fold_resilience (mean bear-fold Sharpe < 0; NR legs' losses concentrate at
+  breadth collapse). Alignment #3: cascade breadth-veto halves SIZE at breadth <= 0.35 (legs
+  stay alive and balanced; the kit's regime-risk layer applied to relative value). Kept 504h/6.
+- momentum_tilt: unchanged, failing honestly (sign 2/4, rally_large_loss).
+Law discipline: this is the LAST witness alignment before freeze. If run14 does not certify >= 2
+legal witnesses, the finding is CRITERIA-ACHIEVABILITY and goes to the organizer as such — no
+silent gate tuning in either direction.

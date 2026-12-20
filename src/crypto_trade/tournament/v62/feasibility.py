@@ -138,7 +138,7 @@ def build_strategy(configuration):
                 # cascade depth the collapse side is the crowded trade, and a half-measure tilt
                 # still bleeds through the fold.
                 fmean = float(rate.mean())
-                if fmean < -0.00025:
+                if fmean < -0.00025 or fmean > 0.00020:
                     w_long, w_short = 0.35, 0.65
                 else:
                     w_long, w_short = 0.50, 0.50
@@ -159,6 +159,12 @@ def build_strategy(configuration):
                     unit = pd.Series(0.0, index=longs + shorts, dtype=float)
                     unit.loc[longs] = 0.5 / float(per_side)
                     unit.loc[shorts] = -0.5 / float(per_side)
+                    # Run13 anatomy: the NR legs' bear-fold losses concentrate exactly where
+                    # breadth collapses (crowded winners crack, beaten-down losers knife).
+                    # A cascade breadth-veto halves SIZE — both legs stay alive and balanced,
+                    # the kit's own regime-risk layer applied to the relative-value sleeve.
+                    if float((score > 0.0).mean()) <= 0.35:
+                        unit = unit * 0.5
                 else:  # "tilt": the legal shape of a trend sleeve — the kit SDK projects any
                     # book without an opposite leg to zero, so every state is a hedged tilt whose
                     # SIGN follows the regime. Breadth (share of the universe with positive
@@ -231,7 +237,7 @@ WITNESS_SOURCES: dict[str, dict] = {
     ),
     "carry_harvest": dict(
         family="carry",
-        configuration={"mode": "carry", "vol_target": 0.08, "per_side": 6, "momentum_hours": 504},
+        configuration={"mode": "carry", "vol_target": 0.08, "per_side": 6, "momentum_hours": 336},
     ),
     "template_nrv": dict(
         family="neutral_relative_value",
