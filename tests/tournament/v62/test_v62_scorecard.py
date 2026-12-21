@@ -127,8 +127,8 @@ def test_design_frozen_calendar_and_scorecard_gates():
     assert th["crisis_fold_ids"] == ["fold-1", "fold-2", "fold-3"]
     assert float(th["crisis_fold_maximum_drawdown"]) <= 0.10
     assert Counter(a["model"] for a in validated["roster"]["assignments"]) == Counter(
-        {"qwen3.8-max": 4, "deepseek-v4-pro": 4, "glm-5.4": 4}
-    ), "V62-B4: a frozen roster spans three real model families, never the 'auto' router"
+        {"auto": 12}
+    ), "organizer law: every team runs the uniform 'auto' route"
 
 
 def test_design_scorecard_rejects_absolute_hurdles():

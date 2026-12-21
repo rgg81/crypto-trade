@@ -665,15 +665,15 @@ def validate_design(value, *, require_frozen=False):
         names.append(assignment["team"])
     if len(names) != len(set(names)) or len(names) > roster["field_denominator"]:
         raise ValueError("duplicate teams or assignments exceeding the original field")
-    # V62-B4: a twelve-team field driven by one model is one strategy generator, not twelve.
-    # V61 was 12/12 'auto' and the field failed as a monoculture (correlated build errors, one
-    # ceiling). A frozen roster must span at least three distinct models; a router alias does
-    # not count as diversity because the router's choice, not the field, is the single point.
+    # Organizer law (Roberto, 2026-12-21): every team runs the same 'auto' router route in every
+    # edition. The frozen roster must therefore be uniformly 'auto'; concrete or mixed rosters are
+    # refused. (This voids the original V62-B4 diversity proposal, which was organizer-side discretion
+    # and was explicitly overruled before any participant was measured.)
     if frozen:
-        distinct_models = {a["model"] for a in roster["assignments"]}
-        if len(distinct_models) < 3 or "auto" in distinct_models:
+        models = {a["model"] for a in roster["assignments"]}
+        if models != {"auto"}:
             raise ValueError(
-                "V62-B4: a frozen roster needs >=3 distinct concrete models and no 'auto' router alias"
+                "organizer law: a frozen roster must use 'auto' for every team (uniform router route)"
             )
     if frozen and len(names) != roster["field_denominator"]:
         raise ValueError("freeze the full original field, retaining absent/failed team slots")

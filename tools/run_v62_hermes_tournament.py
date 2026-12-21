@@ -489,7 +489,7 @@ def ensure_shared_mounts(release_path: Path) -> tuple[Path, Path]:
 
 
 def gateway_probe(api_key: str, models, *, attempts: int = 3, retry_seconds: int = 60) -> None:
-    """Pre-flight every distinct roster model (V62 field: frozen explicit roster; no auto)."""
+    """Pre-flight every distinct roster model (organizer law: the field runs the uniform `auto` route)."""
     if not models:
         raise SystemExit("gateway_probe: empty model roster — the frozen assignments must be explicit")
     for m in sorted(set(models)):

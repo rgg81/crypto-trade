@@ -698,84 +698,84 @@
   "roster": {
     "assignments": [
       {
-        "model": "qwen3.8-max",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-01",
         "transport": "hermes"
       },
       {
-        "model": "deepseek-v4-pro",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-02",
         "transport": "hermes"
       },
       {
-        "model": "glm-5.4",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-03",
         "transport": "hermes"
       },
       {
-        "model": "qwen3.8-max",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-04",
         "transport": "hermes"
       },
       {
-        "model": "deepseek-v4-pro",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-05",
         "transport": "hermes"
       },
       {
-        "model": "glm-5.4",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-06",
         "transport": "hermes"
       },
       {
-        "model": "qwen3.8-max",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-07",
         "transport": "hermes"
       },
       {
-        "model": "deepseek-v4-pro",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-08",
         "transport": "hermes"
       },
       {
-        "model": "glm-5.4",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-09",
         "transport": "hermes"
       },
       {
-        "model": "qwen3.8-max",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-10",
         "transport": "hermes"
       },
       {
-        "model": "deepseek-v4-pro",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-11",
         "transport": "hermes"
       },
       {
-        "model": "glm-5.4",
+        "model": "auto",
         "provider": "alibaba",
         "reasoning_effort": "max",
         "team": "team-12",

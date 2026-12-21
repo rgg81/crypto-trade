@@ -304,8 +304,8 @@ def test_v62_design_json_validates_and_is_clean_draft():
     assert tuple(validated["generalization"]["families"]) == templates.FAMILY_NAMES
 
 
-# 9. V62-B4 roster: twelve teams span three distinct token-plan model families
-def test_v62_b4_roster_spans_three_model_families():
+# 9. Organizer roster law (2026-12-21): every team runs the uniform `auto` route.
+def test_v62_roster_is_uniform_auto():
     from collections import Counter
 
     from crypto_trade.tournament.v62 import models as M, policy as P
@@ -314,40 +314,35 @@ def test_v62_b4_roster_spans_three_model_families():
     validated = D.validate_design(raw, require_frozen=False)
     assignments = validated["roster"]["assignments"]
     assert len(assignments) == 12
-    # V62-B4: the V61 12/12 `auto` roster was one strategy generator wearing twelve hats.
-    assert Counter(a["model"] for a in assignments) == Counter(
-        {"qwen3.8-max": 4, "deepseek-v4-pro": 4, "glm-5.4": 4}
-    )
-    assert all(a["model"] != "auto" for a in assignments)
+    # Roberto's standing law: the same `auto` router route for all teams, every edition.
+    assert Counter(a["model"] for a in assignments) == Counter({"auto": 12})
     for a in assignments:
         assert a["provider"] == "alibaba"
         assert a["transport"] == "hermes"
         assert a["reasoning_effort"] == "max"
-        assert M.for_model(a["model"]).model == a["model"]
-    assert P.engine_policy(validated, team="team-01").agents.model == "qwen3.8-max"
+        assert M.for_model(a["model"]).model == "auto"
+    assert P.engine_policy(validated, team="team-01").agents.model == "auto"
     assert P.engine_policy(validated, team="team-12").agents.researcher_effort == "max"
 
     fam_map = templates.assign_families([a["team"] for a in assignments])
     for fam in templates.FAMILY_NAMES:
         teams_in_fam = [a["team"] for a in assignments if fam_map[a["team"]] == fam]
         assert len(teams_in_fam) >= 2, f"{fam} has fewer than 2 teams"
-        models_in_fam = {a["model"] for a in assignments if fam_map[a["team"]] == fam}
-        assert len(models_in_fam) >= 2, f"{fam} is monocultured on one model"
 
 
-def test_v62_b4_frozen_roster_refuses_monoculture():
+def test_v62_frozen_roster_refuses_concrete_models():
     raw = json.loads((ROOT / "tournament/top40-v62/design.json").read_text())
-    for a in raw["roster"]["assignments"]:
-        a["model"] = "auto"
+    for i, a in enumerate(raw["roster"]["assignments"]):
+        a["model"] = "qwen3.8-max" if i % 2 else "auto"
     raw["state"] = "frozen"
     raw["generalization"]["frozen_at"] = "2026-12-20T00:00:00Z"
-    raw["generalization"]["frozen_by"] = "b4-poison-test"
+    raw["generalization"]["frozen_by"] = "roster-poison-test"
     try:
         D.validate_design(raw, require_frozen=True)
     except ValueError as exc:
-        assert "V62-B4" in str(exc)
+        assert "uniform router route" in str(exc) or "auto" in str(exc)
     else:
-        raise AssertionError("frozen all-auto roster must be refused under V62-B4")
+        raise AssertionError("frozen mixed/concrete roster must be refused under the organizer law")
 
 
 # 10. t62sdk causal risk & crisis helpers pass static source_review with 0 findings and behave causally
