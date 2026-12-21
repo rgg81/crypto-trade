@@ -343,3 +343,16 @@ burned; participants' unmeasured round-1 stages left stranded and never re-expos
 implementation identity unchanged; certificate re-earned as run18 purely because the design digest moved.
 LESSON for the kit of editions: a calibration may be inherited BYTE-VALUE only when the producer identity
 also matches — copying another edition's binding.json is NEVER valid; calibrate under the live tree.
+
+## Calibration re-run law (2026-12-21, second field stop)
+
+The first rebind (35e3f77c) was generated under the pre-roster-change design. The uniform-auto roster
+change moved criteria_identity AND statistical_identity (they hash the whole design minus instance
+facts), so qualify_release refused AGAIN — same error, new cause. Fix: re-ran tools/calibrate_v62.py
+against the FINAL design (bounded fixture Monte Carlo, seconds), producing binding eef449d1 and
+re-pointing both design calibration fields. Verified all four qualify conditions (criteria/stat/
+producer/binding-sha) equal TRUE before touching the certificate. Old bindings kept as
+calibration-v62-r1 for provenance. RULE for future editions: any design edit at all => re-run
+calibrate, re-earn certificate, re-export kit. The tool docstring said exactly this; the error's
+message ("current host producer") pointed away from the real cause (design identity), worth a
+better diagnostic upstream.
