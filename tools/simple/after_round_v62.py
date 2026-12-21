@@ -1034,7 +1034,7 @@ def main(argv):
                     dict(team=args.team, round=args.round, note="lane empty; measuring the shipped template")
                 )
             )
-        report = measure(args.release, found["lane"], work)
+        report = measure(args.release, found["lane"], work, family=structural.get("assigned_family"))
         if work != out:
             if out.exists():
                 shutil.rmtree(out)

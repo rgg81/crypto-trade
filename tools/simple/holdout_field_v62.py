@@ -253,7 +253,7 @@ def _determinism_proof(args, release_path, is_release_path, out, chosen, familie
         (lane / "strategy.py").write_bytes(source.read_bytes())
         (lane / "configuration.json").write_text(json.dumps(configuration, indent=2, sort_keys=True) + "\n")
         target = base / "report"
-        rep = measure(str(release_path), lane, target, phase="development")
+        rep = measure(str(release_path), lane, target, phase="development", family=families.get(team))
         digests.append(hashlib.sha256((target / "report.json").read_bytes()).hexdigest())
         del rep
     ok = digests[0] == digests[1]
@@ -602,7 +602,7 @@ def main(argv):
                 target.rename(partial)
                 print(f"    note: partial crashed evidence preserved at {partial}", flush=True)
             print(f"=== {team} r{number} [{family}] on {args.phase}", flush=True)
-            report = measure(str(release_path), lane, target, phase=args.phase)
+            report = measure(str(release_path), lane, target, phase=args.phase, family=family)
 
         summary = summarise(dict(report, root=str(target)))
         scenario1 = (report.get("scenarios") or {}).get("cost-1.0") or {}

@@ -28,7 +28,7 @@ if str(ROOT / "src") not in sys.path:
 from crypto_trade.tournament.v62.reporting import summarise, invalid_reason  # noqa: E402,F401
 
 
-def measure(release_path, lane, out, *, phase="development", stresses=False):
+def measure(release_path, lane, out, *, phase="development", stresses=False, family=None):
     from crypto_trade.tournament.v62.__main__ import _organizer
     from crypto_trade.tournament.v62.qualification import evaluate_numerical
 
@@ -53,6 +53,9 @@ def measure(release_path, lane, out, *, phase="development", stresses=False):
         policy=service.policy,
         stress_runner=service.stress_runner if stresses else None,
         run_stresses=stresses,
+        # A2 two-tier mandate: the grader refuses measurement without the team's assigned sleeve
+        # family when the design tiers mandates (field defect 2026-12-21: harness dropped it).
+        sleeve_family=family,
     )
     return report
 
@@ -65,8 +68,9 @@ def main(argv):
     parser.add_argument(
         "--phase", default="development", choices=("training", "development", "holdout", "catchup")
     )
+    parser.add_argument("--family", default=None, help="assigned sleeve family (required when the design tiers mandates)")
     args = parser.parse_args(argv[1:])
-    report = measure(args.release, args.lane, args.out, phase=args.phase)
+    report = measure(args.release, args.lane, args.out, phase=args.phase, family=args.family)
     summary = summarise(report)
     print(json.dumps(summary, indent=2, sort_keys=True))
     # Exit status reports whether the MEASUREMENT completed, not whether the book passed. A book that
