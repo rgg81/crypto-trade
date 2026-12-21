@@ -328,3 +328,18 @@ pos-frac 5/8 at 1x and 4/8 at 2x EXACTLY AT the floors — one fold of selection
 still break it; nrv should certify under the double-jeopardy fix. Alignment is DONE: no further
 witness changes before freeze. If run15 fails the >=2 bar, I1 closes as a criteria-achievability
 finding for the organizer, not another silent tweak cycle. Tests: 171 green.
+
+## Field-launch fault + calibration rebind (2026-12-21, post-d992636e)
+
+Field launched 08:32Z; round-1 lanes completed research but EVERY host measure refused rc=1:
+`qualify_release` — "release calibration must bind the exact frozen criteria and current host producer".
+Root cause: design.json bound the V61 binding digest 86c99d2a (copied byte-identical "as evidence reuse"),
+but V62's qualify_release requires schema top40-v62-calibration-binding-v3 with CURRENT host producer_sources.
+The fresh V62 calibration (calibration-v62/binding.json, digest 35e3f77c) was produced over the SAME sealed
+generation 3766c1c6, with criteria and statistical_design verified byte-equal to the design before rebind.
+Fix: swapped the two calibration digest fields in design.json (86c99d2a -> 35e3f77c), no other change;
+new design digest d2c20937c8e98def. Field stopped within minutes of first DONE (zero qualified verdicts
+burned; participants' unmeasured round-1 stages left stranded and never re-exposed). src/** untouched, so
+implementation identity unchanged; certificate re-earned as run18 purely because the design digest moved.
+LESSON for the kit of editions: a calibration may be inherited BYTE-VALUE only when the producer identity
+also matches — copying another edition's binding.json is NEVER valid; calibrate under the live tree.
