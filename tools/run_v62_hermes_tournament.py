@@ -63,17 +63,26 @@ RESEARCH_CPUS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 FIELD_STOP = threading.Event()
 _FASTFAIL_LOCK = threading.Lock()
 _FASTFAIL_COUNT = {"n": 0}
+_FASTFAIL_TIMES = __import__("collections").deque(maxlen=32)
 FASTFAIL_WINDOW_SECONDS = 300
 FASTFAIL_BREAKER_THRESHOLD = 2
 
 
 def _note_fastfail(team: str, number: int, dt: float, rc: int) -> None:
+    # Sliding-window breaker: only repeated harness deaths WITHIN the window mean the gateway
+    # edge is down. A lone transient blip is retried in-round by the worker loop, not paid for
+    # in field-wide stops or lost rounds (V62 field 2026-12-21: one 'Gateway starting: deadline'
+    # with a lifetime counter would have stopped the whole field on the next hiccup).
     with _FASTFAIL_LOCK:
-        _FASTFAIL_COUNT["n"] += 1
-        count = _FASTFAIL_COUNT["n"]
+        now = time.time()
+        _FASTFAIL_TIMES.append(now)
+        while _FASTFAIL_TIMES and now - _FASTFAIL_TIMES[0] > FASTFAIL_WINDOW_SECONDS:
+            _FASTFAIL_TIMES.popleft()
+        count = len(_FASTFAIL_TIMES)
+        _FASTFAIL_COUNT["n"] = count
     print(
         f"[{utc_now()}] FAST-FAIL {team} r{number}: hermes exited rc={rc} after {dt:.0f}s "
-        f"with no submission (consecutive fast-fails: {count})",
+        f"with no submission (fast-fails in window: {count})",
         flush=True,
     )
     if count >= FASTFAIL_BREAKER_THRESHOLD and not FIELD_STOP.is_set():
@@ -845,13 +854,16 @@ def run_team_all_rounds(
         attempt = 1
         max_attempts = max_retries + 1
         fastfailed = False
+        fastfail_events = 0
         while attempt <= max_attempts and not FIELD_STOP.is_set():
             attempts = attempt
             cur_prompt = prompt if attempt == 1 else build_prompt(
                 team, family, scope, number, rounds, minutes,
                 fix_errors=struct_failures if struct_failures else None,
             )
-            cur_timeout = round_timeout if attempt == 1 else min(1200, round_timeout)
+            cur_timeout = (
+                round_timeout if (attempt == 1 or fastfail_events) else min(1200, round_timeout)
+            )
             log_offset = log_path.stat().st_size if log_path.is_file() else 0
             rc, dt = run_jailed_hermes(
                 stage=stage,
@@ -875,16 +887,20 @@ def run_team_all_rounds(
                 else (False, None, False, None)
             )
             if (
-                attempt == 1
-                and rc != 0
+                rc != 0
                 and dt < FASTFAIL_WINDOW_SECONDS
                 and not is_quota
                 and not (stage / "lane" / "strategy.py").is_file()
             ):
-                # Nothing was even attempted: the harness/gateway died, not the team. Count it for
-                # the field breaker and do not burn retries or measurement on an empty lane.
-                fastfailed = True
+                # Nothing was even attempted: the harness/gateway died, not the team. Retry the
+                # SAME round with the full clock (up to twice); only a windowed burst across the
+                # field trips the breaker, and only a persistent per-round failure loses the round.
                 _note_fastfail(team, number, dt, rc)
+                if fastfail_events < 2 and not FIELD_STOP.is_set():
+                    fastfail_events += 1
+                    time.sleep(90)
+                    continue
+                fastfailed = True
                 break
             if is_quota:
                 if is_weekly or (wait_s is not None and wait_s > max_quota_wait):
