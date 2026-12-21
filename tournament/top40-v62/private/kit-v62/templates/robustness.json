@@ -1,0 +1,38 @@
+[
+  {
+    "configuration": {
+      "lookback_hours": 672,
+      "momentum_hours": 336,
+      "positions": 5,
+      "stop_multiple": 3.0
+    },
+    "source": "strategy.py"
+  },
+  {
+    "configuration": {
+      "lookback_hours": 672,
+      "momentum_hours": 168,
+      "positions": 4,
+      "stop_multiple": 4.0
+    },
+    "source": "strategy.py"
+  },
+  {
+    "configuration": {
+      "lookback_hours": 672,
+      "momentum_hours": 168,
+      "positions": 6,
+      "stop_multiple": 2.0
+    },
+    "source": "strategy.py"
+  },
+  {
+    "configuration": {
+      "lookback_hours": 672,
+      "momentum_hours": 84,
+      "positions": 5,
+      "stop_multiple": 3.0
+    },
+    "source": "strategy.py"
+  }
+]

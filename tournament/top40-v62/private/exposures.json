@@ -1,0 +1,37 @@
+{
+  "schema": "top40-v62-exposures-v1",
+  "entries": [
+    {
+      "description": "Historical Binance USD-M generation consumed by every retrospective edition through 2026-11-24 (top40-v52 end-to-end; top40-v54 holdout+catchup reveal 2026-12-15; top40-v55/v56/v57 same division; top40-v58 full ladder closed 2026-12-18 with 0/12 qualified: IS field 36/36 measured, holdout 0/12, catchup 0/12 final, windows burned; organizer-side ensemble simulation and deep-dive measurements after the close, retrospective_screening only). V62 inherits the FIXED cross-edition division by explicit organizer decision (design.json calendar.reuse_disclosure, policy fixed_cross_edition_benchmark): training 2021-10-04..2024-07-08, development 2024-07-15..2025-06-30, holdout 2025-07-21..2026-07-20, catchup 2026-07-27..2026-11-24. Holdout and catchup are strictly blind to V61 participants (fresh lanes; mounts, kit audit and emission guards enforced in code) but organizer-known: prior editions opened and published these exact windows. V61 claims retrospective_screening ONLY \u2014 the evidence class is code-capped while the disclosure is present; no V61 claim may present sealed results as fresh confirmation. Forward paper remains the certification tier.",
+      "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "period": {
+        "start": "2021-10-04T00:00:00Z",
+        "end": "2026-11-24T00:00:00Z"
+      }
+    },
+    {
+      "description": "I1 feasibility-before-freeze (organizer-side): after V61's gate rewrite the frozen design was run through tools/feasibility_v61.py against this generation read-only. Six reference books were evaluated through the exact field graders on the DEVELOPMENT window (the phase teams iterate against; participant-blind per lane): the certificate requires >=1 legal book passing every obligation AND flat cash failing (nontrivial). Result 2026-12-19: hybrid_gated_vol PASSES development (also passes holdout/catchup diagnostics, organizer-only), flat_cash FAILS (rally participation non-optional). No sealed-window number influenced the criteria: the freeze criterion is development-only; the OOS diagnostics are recorded here because they consume organizer read access to sealed tape for law verification, and remain retrospective_screening evidence, never participant-visible.",
+      "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "period": {
+        "start": "2024-07-15T00:00:00Z",
+        "end": "2026-11-24T00:00:00Z"
+      }
+    },
+    {
+      "description": "V61 sealed reveal executed 2026-12-20 on frozen release 762097a4 (design 0d7b5c89, toolchain ~/.top40v61-stage, CPU 15, single-thread): deep-dive signal test first (1/12 ablation-certified: team-01 trend r1), stage-2 ensemble not_formed (0 legs, family-diversity law), holdout 2025-07-21..2026-07-20 measured 0/12 passed, catchup 2026-07-27..2026-11-24 measured 0/12 passed (dominant blockers: uncaptured 2026-Q3 rally window, vol_footprint_floor non-participation, sign_test reversals). Final V61 ladder 0 qualified; criteria frozen pre-launch and NOT tuned after reveal; retrospective_screening only; no paper authority or launch authority implied. Evidence archived under tournament/top40-v61/private/field-closeout/.",
+      "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "period": {
+        "start": "2025-07-21T00:00:00Z",
+        "end": "2026-11-24T00:00:00Z"
+      }
+    },
+    {
+      "description": "V62 I1 feasibility-before-freeze (organizer-side, runs 9-17 completed 2026-12-20): the frozen design was replayed on the development window only (2024-07-15..2025-06-30) through tools/feasibility_v62.py against the sealed generation with five witness books; holdout and catchup windows were NOT read by the feasibility tool. Certificate state/top40v62/feasibility.json is bound to design+implementation identity at commit d992636e.",
+      "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "period": {
+        "start": "2024-07-15T00:00:00Z",
+        "end": "2025-06-30T00:00:00Z"
+      }
+    }
+  ]
+}
