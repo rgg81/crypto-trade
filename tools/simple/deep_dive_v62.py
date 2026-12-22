@@ -528,7 +528,7 @@ def select_candidates(release: Path, *, include_failed: bool = False) -> list[tu
         )
         if team not in chosen or rank > chosen[team][0]:
             chosen[team] = (rank, int(number))
-    return [(team, number) for team, (_, _, number) in sorted(chosen.items())]
+    return [(team, number) for team, (_, number) in sorted(chosen.items())]
 
 
 def main(argv):
