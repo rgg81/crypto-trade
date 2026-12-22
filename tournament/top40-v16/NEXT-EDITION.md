@@ -401,3 +401,26 @@ development fit, teams will overfit development.** To get generic models, the ne
 and *train* generalization during research — walk-forward regime feedback, diversity, a mandatory
 signal test, and a worst-regime score — so the teams are pushed toward robustness while they can still
 change, not judged on it after they have frozen.
+
+## 4. V62 reflection: the gates work now — the models are the limit (2026-12-22)
+
+V62 ran the seven V27 priorities: family assignment, mandatory signal test plumbing, B1 param cap
+(live bite), per-regime alpha vs basket, robustness clock. Result: **first passing IS field of the
+era** — 36/36 rounds measured honestly, 10/12 books above +0.9 best Sharpe, two qualified (carry,
+regime-gated MR) — then **0/2 on the sealed 12-month holdout** (−1.03 / +0.14 Sh, betas ≈ 0,
+annual excess −6.8% / −4.4%). The failure mode moved from gate unsatisfiability (V58/V61, 0/12 in
+IS) to pure generalization collapse. That is the measurement working, not the tournament failing.
+
+For V63, in priority order:
+1. **Do not tune gates to rescue past failures** — the ladder is the only clean signal we have.
+2. Put regime-shift exposure *inside* development: dev folds must contain flipped-drift states (or
+   move to walk-forward folds), so mechanism consistency is trained, not just judged at reveal.
+3. Surface regime coverage in IS feedback: tell each team which dev fold-states its book never
+   earned from (rank-IC already ships; add the coverage note).
+4. Ablate team-09 before designing: cleanest failure object (kept 0.14 unseen, failed only
+   mechanism consistency) — the gate logic may be the transferable kernel.
+5. Kit debt from this run (details: `top40-v62/private/field-closeout/CLOSEOUT.md`): auto-rebind
+   calibration on identity drift; e2e tests through the field's real fork entrypoints; a synthetic
+   PASS field that walks reveal→selection (the V61-era deep_dive bug only ran when books passed).
+6. Check `burned_windows.json` before freezing: V62 consumed the 2025-07→2026-07 holdout for its
+   books; V63 needs a plan for what sealed span remains.

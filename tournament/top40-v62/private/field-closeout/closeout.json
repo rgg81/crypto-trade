@@ -1,0 +1,443 @@
+{
+ "schema": "top40-v62-field-closeout-v1",
+ "edition": "V62",
+ "closed_utc": "2026-12-22",
+ "design": "422b1507a226ecec718dd60f6be8a9a424a76357528af3300d9415f57b8f510e",
+ "release": "42ebee91c83545009e08a9eb79a33aa77e7a64cb5944bc5dd390c0d0da9acca8",
+ "data_generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+ "periods": {
+  "is": "development folds (frozen design)",
+  "holdout": "2025-07-21T00:00Z..2026-07-20T00:00Z exclusive end",
+  "catchup": "no entrants (0 holdout passes)"
+ },
+ "is_rounds_recorded": 36,
+ "is_qualified": [
+  "team-03",
+  "team-09"
+ ],
+ "holdout": {
+  "team-03": {
+   "status": "failed",
+   "holdout_sharpe": -1.03,
+   "dev_sharpe": 0.88,
+   "failures": [
+    "holdout",
+    "cost-2.0: holdout"
+   ]
+  },
+  "team-09": {
+   "status": "failed",
+   "holdout_sharpe": 0.14,
+   "dev_sharpe": 0.71,
+   "failures": [
+    "holdout",
+    "cost-2.0: holdout"
+   ]
+  }
+ },
+ "panel": {
+  "team-09": {
+   "forward_decay": 0.57,
+   "certified": false,
+   "blockers": [
+    "mechanism_consistency"
+   ],
+   "materiality": "waived_sleeve"
+  },
+  "team-03": {
+   "forward_decay": 1.91,
+   "certified": false,
+   "blockers": [
+    "materiality",
+    "mechanism_consistency"
+   ],
+   "materiality": "failed"
+  }
+ },
+ "teams": {
+  "team-01": {
+   "family": "trend",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 0.41,
+     "dev_sharpe": 0.47,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.06,
+     "dev_sharpe": 0.42,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "crisis_fold_resilience"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": -0.58,
+     "dev_sharpe": -0.34,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    }
+   }
+  },
+  "team-02": {
+   "family": "neutral_relative_value",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 0.39,
+     "dev_sharpe": -0.76,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "crisis_fold_resilience"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 1.7,
+     "dev_sharpe": 2.03,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 1.22,
+     "dev_sharpe": 0.42,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "cost-2.0: all_fold_risk_activity_costs"
+    }
+   }
+  },
+  "team-03": {
+   "family": "carry",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": -0.02,
+     "dev_sharpe": 0.19,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "crisis_fold_resilience"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.89,
+     "dev_sharpe": 0.55,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    },
+    "3": {
+     "status": "passed",
+     "sharpe": 1.16,
+     "dev_sharpe": 0.88,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": null
+    }
+   }
+  },
+  "team-04": {
+   "family": "regime_gated_mean_reversion",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 1.39,
+     "dev_sharpe": 1.41,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "crisis_fold_resilience"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.9,
+     "dev_sharpe": -0.64,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 0.88,
+     "dev_sharpe": -0.78,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    }
+   }
+  },
+  "team-05": {
+   "family": "convex_vol_breakout",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 0.45,
+     "dev_sharpe": -0.2,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.5,
+     "dev_sharpe": 0.27,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 0.77,
+     "dev_sharpe": 1.07,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    }
+   }
+  },
+  "team-06": {
+   "family": "trend",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 0.6,
+     "dev_sharpe": 0.59,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "crisis_fold_resilience"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 1.27,
+     "dev_sharpe": 1.25,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "positive_fold_fraction"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 0.68,
+     "dev_sharpe": -0.26,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    }
+   }
+  },
+  "team-07": {
+   "family": "neutral_relative_value",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 1.13,
+     "dev_sharpe": 0.98,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.76,
+     "dev_sharpe": 0.37,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 0.83,
+     "dev_sharpe": 1.15,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "cost-2.0: all_fold_risk_activity_costs"
+    }
+   }
+  },
+  "team-08": {
+   "family": "carry",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 1.16,
+     "dev_sharpe": 1.53,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.8,
+     "dev_sharpe": 0.92,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "concentration"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 0.73,
+     "dev_sharpe": -0.52,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    }
+   }
+  },
+  "team-09": {
+   "family": "regime_gated_mean_reversion",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 0.67,
+     "dev_sharpe": 0.34,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 1.32,
+     "dev_sharpe": 0.76,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    },
+    "3": {
+     "status": "passed",
+     "sharpe": 1.17,
+     "dev_sharpe": 0.71,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": null
+    }
+   }
+  },
+  "team-10": {
+   "family": "convex_vol_breakout",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 0.67,
+     "dev_sharpe": 0.16,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.98,
+     "dev_sharpe": -0.81,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 1.07,
+     "dev_sharpe": 0.1,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "development"
+    }
+   }
+  },
+  "team-11": {
+   "family": "trend",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 0.48,
+     "dev_sharpe": 0.92,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.14,
+     "dev_sharpe": -0.14,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "crisis_fold_resilience"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 0.91,
+     "dev_sharpe": 0.18,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    }
+   }
+  },
+  "team-12": {
+   "family": "neutral_relative_value",
+   "rounds": {
+    "1": {
+     "status": "failed",
+     "sharpe": 0.94,
+     "dev_sharpe": 0.74,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "crisis_fold_resilience"
+    },
+    "2": {
+     "status": "failed",
+     "sharpe": 0.4,
+     "dev_sharpe": 0.58,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "all_fold_risk_activity_costs"
+    },
+    "3": {
+     "status": "failed",
+     "sharpe": 0.74,
+     "dev_sharpe": 0.43,
+     "wf_all_pass": null,
+     "crisis_folds": null,
+     "crisis_total": null,
+     "first_failure": "cost-2.0: development"
+    }
+   }
+  }
+ }
+}
