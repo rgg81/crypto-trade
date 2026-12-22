@@ -1,0 +1,8 @@
+{
+  "family": "neutral_relative_value",
+  "hysteresis": 0.42,
+  "max_gross": 0.9,
+  "per_side": 10,
+  "stop_multiple": 2.2,
+  "vol_target": 0.1
+}

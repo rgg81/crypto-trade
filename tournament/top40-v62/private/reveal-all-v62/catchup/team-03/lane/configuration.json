@@ -1,0 +1,8 @@
+{
+  "band": 0.35,
+  "cooldown": 2,
+  "family": "carry",
+  "funding_days": 120,
+  "hysteresis": 0.45,
+  "vol_target": 0.16
+}

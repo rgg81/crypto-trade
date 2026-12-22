@@ -1,0 +1,8 @@
+{
+  "deadband": 0.016,
+  "family": "trend",
+  "max_gross": 0.72,
+  "stop_multiple": 2.6,
+  "tilt_frac": 0.42,
+  "vol_target": 0.2
+}

@@ -1,0 +1,8 @@
+{
+  "breakout_days": 20,
+  "family": "convex_vol_breakout",
+  "max_gross": 0.9,
+  "net_lean": 0.42,
+  "squeeze_days": 14,
+  "vol_target": 0.22
+}

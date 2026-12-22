@@ -1,0 +1,210 @@
+{
+  "capacity_curve": {
+    "0.25": {
+      "max_hourly_dd": 0.0756,
+      "net_return": 0.253,
+      "sharpe": 1.327
+    },
+    "0.5": {
+      "max_hourly_dd": 0.0756,
+      "net_return": 0.253,
+      "sharpe": 1.327
+    },
+    "1.0": {
+      "max_hourly_dd": 0.0756,
+      "net_return": 0.253,
+      "sharpe": 1.327
+    }
+  },
+  "design": "422b1507a226ecec718dd60f6be8a9a424a76357528af3300d9415f57b8f510e",
+  "kit": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v62/tournament/top40-v62/private/kit-v62",
+  "kit_sha256": "9b7f27a369ae9e6508b51c60459d8e9360fe8564e393e20e13d07784e5e428e8",
+  "mech_panel": {
+    "funding_income_by_sign": {
+      "negative_rate_weeks": 60.41,
+      "positive_rate_weeks": -308.47
+    },
+    "funding_pnl_share": -0.087,
+    "high_dispersion_share": 0.0,
+    "low_liquidity_share": 1.787,
+    "persistent_move_share": 0.745,
+    "price_pnl_negative_funding_share": 2.47,
+    "price_pnl_positive_funding_share": 9.311,
+    "regime_shares": {
+      "crash": -1.372,
+      "neutral": -0.047,
+      "rally": 2.418
+    },
+    "status": "computed",
+    "total_pnl_usd": 2854.6
+  },
+  "organizer_tools": "34945d4aba9e41fbae2a9599938dc949e9833d354827e50271e5f141cb69aef0",
+  "rally_curves": {
+    "synth_alt_season_rotation": {
+      "0.33": {
+        "basket_gross": 0.2585,
+        "capture_1x": 0.005,
+        "capture_2x": -0.011,
+        "max_hourly_dd": 0.0739,
+        "net_1x": 0.0013,
+        "net_2x": -0.0028,
+        "sharpe_1x": -0.133,
+        "sharpe_2x": -0.232
+      },
+      "1.0": {
+        "basket_gross": 0.5667,
+        "block_sign": {
+          "block_returns": [
+            0.0676,
+            -0.0279
+          ],
+          "blocks": 2,
+          "positive_fraction": 0.5,
+          "worst_block_ret": -0.0279
+        },
+        "capture_1x": 0.082,
+        "capture_2x": 0.07,
+        "max_hourly_dd": 0.0462,
+        "net_1x": 0.0467,
+        "net_2x": 0.0394,
+        "sharpe_1x": 0.929,
+        "sharpe_2x": 0.768
+      },
+      "2.0": {
+        "basket_gross": 1.1962,
+        "capture_1x": 0.092,
+        "capture_2x": 0.083,
+        "max_hourly_dd": 0.0404,
+        "net_1x": 0.1104,
+        "net_2x": 0.0994,
+        "sharpe_1x": 2.383,
+        "sharpe_2x": 2.145
+      }
+    },
+    "synth_broad_momentum_rally": {
+      "0.33": {
+        "basket_gross": 0.2378,
+        "capture_1x": 0.041,
+        "capture_2x": 0.023,
+        "max_hourly_dd": 0.0559,
+        "net_1x": 0.0098,
+        "net_2x": 0.0055,
+        "sharpe_1x": 0.072,
+        "sharpe_2x": -0.025
+      },
+      "1.0": {
+        "basket_gross": 0.4839,
+        "block_sign": {
+          "block_returns": [
+            0.0347,
+            0.0131
+          ],
+          "blocks": 2,
+          "positive_fraction": 1.0,
+          "worst_block_ret": 0.0131
+        },
+        "capture_1x": 0.118,
+        "capture_2x": 0.105,
+        "max_hourly_dd": 0.0355,
+        "net_1x": 0.0571,
+        "net_2x": 0.0507,
+        "sharpe_1x": 1.142,
+        "sharpe_2x": 1.004
+      },
+      "2.0": {
+        "basket_gross": 0.9463,
+        "capture_1x": 0.064,
+        "capture_2x": 0.054,
+        "max_hourly_dd": 0.0349,
+        "net_1x": 0.0605,
+        "net_2x": 0.0513,
+        "sharpe_1x": 1.236,
+        "sharpe_2x": 1.035
+      }
+    },
+    "synth_liquidity_refill_bull": {
+      "0.33": {
+        "basket_gross": 0.2855,
+        "capture_1x": 0.017,
+        "capture_2x": 0.006,
+        "max_hourly_dd": 0.0673,
+        "net_1x": 0.0048,
+        "net_2x": 0.0018,
+        "sharpe_1x": -0.049,
+        "sharpe_2x": -0.12
+      },
+      "1.0": {
+        "basket_gross": 0.6671,
+        "block_sign": {
+          "block_returns": [
+            0.0534,
+            0.0261
+          ],
+          "blocks": 2,
+          "positive_fraction": 1.0,
+          "worst_block_ret": 0.0261
+        },
+        "capture_1x": 0.135,
+        "capture_2x": 0.128,
+        "max_hourly_dd": 0.032,
+        "net_1x": 0.0904,
+        "net_2x": 0.0854,
+        "sharpe_1x": 1.994,
+        "sharpe_2x": 1.883
+      },
+      "2.0": {
+        "basket_gross": 1.4718,
+        "capture_1x": 0.086,
+        "capture_2x": 0.081,
+        "max_hourly_dd": 0.03,
+        "net_1x": 0.1263,
+        "net_2x": 0.1196,
+        "sharpe_1x": 3.036,
+        "sharpe_2x": 2.888
+      }
+    },
+    "synth_v_reversal_rebound": {
+      "0.33": {
+        "basket_gross": 0.2402,
+        "capture_1x": 0.03,
+        "capture_2x": 0.013,
+        "max_hourly_dd": 0.0674,
+        "net_1x": 0.0072,
+        "net_2x": 0.003,
+        "sharpe_1x": 0.019,
+        "sharpe_2x": -0.083
+      },
+      "1.0": {
+        "basket_gross": 0.4931,
+        "block_sign": {
+          "block_returns": [
+            0.1212,
+            -0.0372
+          ],
+          "blocks": 2,
+          "positive_fraction": 0.5,
+          "worst_block_ret": -0.0372
+        },
+        "capture_1x": 0.176,
+        "capture_2x": 0.163,
+        "max_hourly_dd": 0.0555,
+        "net_1x": 0.0869,
+        "net_2x": 0.0804,
+        "sharpe_1x": 1.897,
+        "sharpe_2x": 1.755
+      },
+      "2.0": {
+        "basket_gross": 0.9717,
+        "capture_1x": 0.242,
+        "capture_2x": 0.23,
+        "max_hourly_dd": 0.0586,
+        "net_1x": 0.2355,
+        "net_2x": 0.2237,
+        "sharpe_1x": 3.878,
+        "sharpe_2x": 3.704
+      }
+    }
+  },
+  "training": "/home/roberto/.top40v62-stage/training/is-9500c615ac85860dde86e321300096f3866b9c8bb85ebadcf0c560eeba6b159b",
+  "training_sha256": "9500c615ac85860dde86e321300096f3866b9c8bb85ebadcf0c560eeba6b159b"
+}

@@ -1,0 +1,8 @@
+{
+  "family": "convex_vol_breakout",
+  "long_cap": 0.4,
+  "quiet_penalty": 0.7,
+  "stop_multiple": 3.2,
+  "trend_tilt": 1.0,
+  "vol_target": 0.18
+}

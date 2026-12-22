@@ -1,0 +1,195 @@
+{
+  "capacity_curve": {
+    "0.25": {
+      "max_hourly_dd": 0.0925,
+      "net_return": 0.1835,
+      "sharpe": 1.243
+    },
+    "0.5": {
+      "max_hourly_dd": 0.0925,
+      "net_return": 0.1835,
+      "sharpe": 1.243
+    },
+    "1.0": {
+      "max_hourly_dd": 0.0925,
+      "net_return": 0.1835,
+      "sharpe": 1.243
+    }
+  },
+  "design": "422b1507a226ecec718dd60f6be8a9a424a76357528af3300d9415f57b8f510e",
+  "kit": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v62/tournament/top40-v62/private/kit-v62",
+  "kit_sha256": "9b7f27a369ae9e6508b51c60459d8e9360fe8564e393e20e13d07784e5e428e8",
+  "mech_panel": {
+    "reason": "no position-week P&L could be reconstructed",
+    "status": "insufficient"
+  },
+  "organizer_tools": "34945d4aba9e41fbae2a9599938dc949e9833d354827e50271e5f141cb69aef0",
+  "rally_curves": {
+    "synth_alt_season_rotation": {
+      "0.33": {
+        "basket_gross": 0.2585,
+        "capture_1x": 0.026,
+        "capture_2x": 0.011,
+        "max_hourly_dd": 0.0323,
+        "net_1x": 0.0067,
+        "net_2x": 0.0028,
+        "sharpe_1x": 0.463,
+        "sharpe_2x": 0.325
+      },
+      "1.0": {
+        "basket_gross": 0.5667,
+        "block_sign": {
+          "block_returns": [
+            -0.0062,
+            0.0297
+          ],
+          "blocks": 2,
+          "positive_fraction": 0.5,
+          "worst_block_ret": -0.0062
+        },
+        "capture_1x": 0.032,
+        "capture_2x": 0.021,
+        "max_hourly_dd": 0.0306,
+        "net_1x": 0.018,
+        "net_2x": 0.0119,
+        "sharpe_1x": 0.831,
+        "sharpe_2x": 0.631
+      },
+      "2.0": {
+        "basket_gross": 1.1962,
+        "capture_1x": 0.016,
+        "capture_2x": 0.008,
+        "max_hourly_dd": 0.0333,
+        "net_1x": 0.019,
+        "net_2x": 0.01,
+        "sharpe_1x": 0.841,
+        "sharpe_2x": 0.554
+      }
+    },
+    "synth_broad_momentum_rally": {
+      "0.33": {
+        "basket_gross": 0.2378,
+        "capture_1x": 0.13,
+        "capture_2x": 0.114,
+        "max_hourly_dd": 0.0312,
+        "net_1x": 0.0308,
+        "net_2x": 0.0272,
+        "sharpe_1x": 1.304,
+        "sharpe_2x": 1.182
+      },
+      "1.0": {
+        "basket_gross": 0.4839,
+        "block_sign": {
+          "block_returns": [
+            -0.009,
+            0.0389
+          ],
+          "blocks": 2,
+          "positive_fraction": 0.5,
+          "worst_block_ret": -0.009
+        },
+        "capture_1x": 0.05,
+        "capture_2x": 0.039,
+        "max_hourly_dd": 0.032,
+        "net_1x": 0.0242,
+        "net_2x": 0.0188,
+        "sharpe_1x": 1.055,
+        "sharpe_2x": 0.875
+      },
+      "2.0": {
+        "basket_gross": 0.9463,
+        "capture_1x": 0.015,
+        "capture_2x": 0.006,
+        "max_hourly_dd": 0.0332,
+        "net_1x": 0.0141,
+        "net_2x": 0.0058,
+        "sharpe_1x": 0.654,
+        "sharpe_2x": 0.395
+      }
+    },
+    "synth_liquidity_refill_bull": {
+      "0.33": {
+        "basket_gross": 0.2855,
+        "capture_1x": 0.081,
+        "capture_2x": 0.072,
+        "max_hourly_dd": 0.0369,
+        "net_1x": 0.0231,
+        "net_2x": 0.0204,
+        "sharpe_1x": 1.013,
+        "sharpe_2x": 0.926
+      },
+      "1.0": {
+        "basket_gross": 0.6671,
+        "block_sign": {
+          "block_returns": [
+            -0.0013,
+            0.044
+          ],
+          "blocks": 2,
+          "positive_fraction": 0.5,
+          "worst_block_ret": -0.0013
+        },
+        "capture_1x": 0.055,
+        "capture_2x": 0.049,
+        "max_hourly_dd": 0.0325,
+        "net_1x": 0.0369,
+        "net_2x": 0.0328,
+        "sharpe_1x": 1.453,
+        "sharpe_2x": 1.326
+      },
+      "2.0": {
+        "basket_gross": 1.4718,
+        "capture_1x": 0.032,
+        "capture_2x": 0.028,
+        "max_hourly_dd": 0.028,
+        "net_1x": 0.0469,
+        "net_2x": 0.0409,
+        "sharpe_1x": 1.76,
+        "sharpe_2x": 1.578
+      }
+    },
+    "synth_v_reversal_rebound": {
+      "0.33": {
+        "basket_gross": 0.2402,
+        "capture_1x": 0.11,
+        "capture_2x": 0.093,
+        "max_hourly_dd": 0.0257,
+        "net_1x": 0.0265,
+        "net_2x": 0.0224,
+        "sharpe_1x": 1.11,
+        "sharpe_2x": 0.977
+      },
+      "1.0": {
+        "basket_gross": 0.4931,
+        "block_sign": {
+          "block_returns": [
+            0.0349,
+            0.0357
+          ],
+          "blocks": 2,
+          "positive_fraction": 1.0,
+          "worst_block_ret": 0.0349
+        },
+        "capture_1x": 0.135,
+        "capture_2x": 0.122,
+        "max_hourly_dd": 0.0261,
+        "net_1x": 0.0665,
+        "net_2x": 0.06,
+        "sharpe_1x": 2.124,
+        "sharpe_2x": 1.947
+      },
+      "2.0": {
+        "basket_gross": 0.9717,
+        "capture_1x": 0.19,
+        "capture_2x": 0.179,
+        "max_hourly_dd": 0.0303,
+        "net_1x": 0.1847,
+        "net_2x": 0.1738,
+        "sharpe_1x": 4.97,
+        "sharpe_2x": 4.709
+      }
+    }
+  },
+  "training": "/home/roberto/.top40v62-stage/training/is-9500c615ac85860dde86e321300096f3866b9c8bb85ebadcf0c560eeba6b159b",
+  "training_sha256": "9500c615ac85860dde86e321300096f3866b9c8bb85ebadcf0c560eeba6b159b"
+}

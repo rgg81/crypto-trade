@@ -1,0 +1,8 @@
+{
+  "family": "trend",
+  "flow_weeks": 26.0,
+  "sqz_cut": 0.16,
+  "stop_mult": 1.8,
+  "tilt_max": 0.45,
+  "vol_target": 0.135
+}
