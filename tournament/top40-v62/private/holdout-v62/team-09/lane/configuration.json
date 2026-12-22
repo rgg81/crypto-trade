@@ -1,0 +1,8 @@
+{
+  "blend": 0.55,
+  "capital_preservation_sleeve": true,
+  "fade_hours": 72,
+  "family": "regime_gated_mean_reversion",
+  "max_gross": 0.72,
+  "vol_target": 0.12
+}
