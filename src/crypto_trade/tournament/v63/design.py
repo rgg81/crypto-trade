@@ -763,6 +763,12 @@ def validate_design(value, *, require_frozen=False):
         previous = None
         for name in ("training", "development", "holdout", "catchup"):
             start, end = interval(calendar[name])
+            if name == "development" and calendar["development"] == calendar["training"]:
+                # V63 wall geography: development may be declared as the visible slice
+                # itself (exact equality with training). The maturity-gap law then applies
+                # from the wall onward; every other pair keeps the strict ordering check.
+                previous = end
+                continue
             if previous is not None and start < previous + pd.Timedelta(
                 days=calendar["maturity_gap_days"]
             ):

@@ -192,16 +192,23 @@ class OrganizerService:
             source, private_root(self.root / "bundles", synthetic=self.synthetic), configuration
         )
         source_id = hashlib.sha256(path.read_bytes()).hexdigest()
-        # NOTE (pass-1 reviewer F4 triage): this development.start-1h fence is the AST-review
-        # symbol universe (names a source must NOT hardcode) — it is NOT a data grant. Lane tape
-        # mounts and every phase run end at calendar boundaries; training reports carry no bar
-        # past calendar.training.end.
+        # NOTE (pass-1 reviewer F4 triage): this wall-anchored fence is the AST-review symbol
+        # universe (names a source must NOT hardcode) — it is NOT a data grant. Lane tape mounts
+        # and every phase run end at calendar boundaries; training reports carry no bar past
+        # calendar.training.end. V63 re-anchors this from development.start to training.end:
+        # under the wall geography development.start IS the generation origin, where
+        # exposed_symbols() collapses to two listings and the fence silently fails open.
         exposed = frozenset(
             self.store.exposed_symbols(
-                pd.Timestamp(self.design["calendar"]["development"]["start"])
+                pd.Timestamp(self.design["calendar"]["training"]["end"])
                 - pd.Timedelta(hours=1)
             )
         )
+        if len(exposed) * 2 < len(self.store.symbols()):
+            raise RuntimeError(
+                f"AST-review universe collapsed to {len(exposed)} of "
+                f"{len(self.store.symbols())} listings: the wall anchor is wrong"
+            )
         findings = source_review(
             path.read_text(), sdk_package=self.worker.sdk_package, asset_names=exposed
         )

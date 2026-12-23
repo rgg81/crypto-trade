@@ -95,9 +95,14 @@ def structural_admission(release_path: Path, team: str, source: Path, configurat
     try:
         exposed = frozenset(
             release.store.exposed_symbols(
-                pd.Timestamp(design["calendar"]["development"]["start"]) - pd.Timedelta(hours=1)
+                pd.Timestamp(design["calendar"]["training"]["end"]) - pd.Timedelta(hours=1)
             )
         )
+        if len(exposed) * 2 < len(release.store.symbols()):
+            raise RuntimeError(
+                f"AST-review universe collapsed to {len(exposed)} of "
+                f"{len(release.store.symbols())} listings: the wall anchor is wrong"
+            )
         findings = source_review(
             source.read_text(), sdk_package=release.worker.sdk_package, asset_names=exposed
         )
@@ -153,8 +158,16 @@ def compute_walk_forward(release_path: Path, report_dir: Path, report: dict, fam
     # named (development Sharpe drifting upward round over round, with most holdout books
     # flipping sign against their development trend).
     visible_end = pd.Timestamp(design["calendar"]["training"]["end"])
-    assert visible_end <= pd.Timestamp(design["calendar"]["development"]["start"]), (
-        "feedback boundary must not cross into the sealed development window"
+    # V63 wall geography: the sealed set is phase-dependent. When development is declared as
+    # the visible slice itself (development == training) it is NOT sealed and the fence is the
+    # wall; a legacy post-wall development window joins the sealed set via its start.
+    _cal = design["calendar"]
+    _sealed_starts = [pd.Timestamp(_cal[name]["start"]) for name in ("holdout", "catchup")]
+    _dev_start = pd.Timestamp(_cal["development"]["start"])
+    if _dev_start >= visible_end:
+        _sealed_starts.append(_dev_start)
+    assert visible_end <= min(_sealed_starts), (
+        "feedback boundary must not cross into any sealed window"
     )
     origin = pd.Timestamp(design["evaluation"]["folds"][0]["start"])
 

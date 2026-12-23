@@ -111,9 +111,15 @@ OUTCOME = re.compile(r"\b\d{1,2}/(?:12|36)\b|\b\d+ of \d+ (?:books|teams|familie
 
 
 def _fence_dates(design_path: Path):
-    """Calendar-relative sealed fences from the frozen design (organizer-side file)."""
+    """Calendar-relative sealed fences from the frozen design (organizer-side file).
+
+    V63 wall geography: the sealed band starts at the WALL (training.end), not at
+    development.start — under V63 development coincides with the visible slice, so its
+    dates are public and a development.start-based fence would flag every lawful kit date.
+    The band (training.end, catchup.end] is what no participant-visible file may name.
+    """
     cal = json.loads(design_path.read_text())["calendar"]
-    return (cal["development"]["start"][:10], cal["training"]["end"][:10],
+    return (cal["training"]["end"][:10], cal["training"]["end"][:10],
             cal["catchup"]["end"][:10])
 
 
@@ -215,7 +221,7 @@ def main() -> int:
             continue
         _scan_text(
             text, str(relative), problems, code=path.suffix == ".py",
-            date_low=(dev_start, catchup_end) if dev_start else None,
+            date_low=(_next_day(dev_start), catchup_end) if dev_start else None,
         )
 
     for fb in args.feedback or []:

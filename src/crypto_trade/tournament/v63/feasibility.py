@@ -344,7 +344,7 @@ def _review_witness(store, design: dict, source: str, configuration: dict) -> li
     try:
         exposed = frozenset(
             store.exposed_symbols(
-                pd.Timestamp(design["calendar"]["development"]["start"])
+                pd.Timestamp(design["calendar"]["training"]["end"])
                 - pd.Timedelta(hours=1)
             )
         )
