@@ -176,3 +176,19 @@ Cut by default: dedicated canary rounds, freeze receipt replays when implementat
 V62 FIELD LAUNCHED (2026-12-21T08:30Z, one hour after Roberto's speed order): run17 LAW CERTIFIED (carry_harvest + template_nrv, commit d992636e). Chain: calibration binding inherited byte-identical (86c99d2a), kit export+audit 33 files PASS, exposures ledger v62 (4 entries incl. I1 dev-window-only declaration), toolchain provisioned ~/.top40v62-stage, release 9a459b1a5f905c5d (design e7af6ffa710ec231, data 3766c1c6) — certificate gate fired live and passed. systemd top40v62-field.service active (taskset CPU15, MemoryHigh 40G, Restart=always), 12 teams x 3 rounds, concurrency 4, NO canary per standing order — round 1 is the live smoke, organizer watching field.log. NOTE: check_edition_v62 synthetic fixture still carries 12x 'auto' roster (B4 raise) — fixed-path skip justified ONLY by the 171-green pytest suite covering the same e2e; FIX THE FIXTURE for the next edition so check-edition stays on the keep-set honestly.
 
 ROSTER LAW (Roberto, 2026-12-21, standing for ALL editions): every team uses the same `auto` router model. No concrete/mixed rosters. Field was stopped mid-r1 (nothing measured/leaked) when the all-auto demand surfaced; design re-frozen uniform-auto; V62-B4 diversity voided; law enforced IN validate_design (frozen roster != all-auto refuses). Commit alongside.
+
+## 2026-12-23 — V63 field-launch readiness (release 163664ed)
+
+Check-edition GREEN on the final tree. Chain: design 5411555f frozen; CPU-identity landmine class purged
+(all v63 rig workers + runner measure_serialized now derive from design.runtime.cpu_ids = CPU17; the fork
+had left CPU15 literals whose guard message even claimed 17); starter template brought under its own law
+(6 tunables -> 5, canary ships SPLIT/SELF_TEST); kit d858ee98 audit PASS (35 files); I1 run 9 LAW
+CERTIFIED with verify_certificate ok:True on impl 11cad7cc (passing witnesses carry_harvest,
+momentum_tilt, template_nrv — three independent families; breakout_rider stays a legal-but-silent
+archetype witness on this tape); release 163664ed (data 3766c1c6). Unit top40v63-field.service staged
+INACTIVE: CPU17, --concurrency 4, 12 teams x 3 rounds x 5400s, all-auto roster per standing law.
+Accepted residue: kit namespace tokens t62sdk/LIMITS_V62 are identifiers only — no outcomes, numbers,
+or prior-edition results surface; renaming would force recertification for cosmetics.
+Lesson kept: a namespace fork must sweep literal identities (CPUs, caps, dates, sample lanes), not just
+module names — three separate launch-blocking ghosts came from exactly that (design CPU pin, policy/
+synthetic/release/workspace/runner CPU15, template param cap).
