@@ -602,17 +602,20 @@ def test_write_feedback_allows_own_team_id_and_blocks_foreign(tmp_path):
 
 
 def test_feedback_seal_strips_dev_values_and_dates_keeps_gate_names(tmp_path):
-    """L-F1/L-F2 pin: the lane artifact is the TRAINING projection + gate names only.
+    """L-F1/L-F2 pin, re-pointed to the V63 wall geometry: the lane artifact is the
+    TRAINING projection + gate names only.
 
-    Development-span values, dates and window stamps must be absent from every lane-written
-    byte; the NAMES of binding gates must survive the seal (a stripped-clean silence would send
-    the team into the next round blind, which is the other failure mode).
+    Under the wall geography the development block spans the VISIBLE slice, yet it stays
+    organizer-side (process gate, no lane disclosure); sealed-window dates (anything past
+    training.end = the wall) must be absent from every lane-written byte; the NAMES of
+    binding gates must survive the seal (a stripped-clean silence would send the team into
+    the next round blind, which is the other failure mode).
     """
     ar = _load("tools/simple/after_round_v63.py", "ar4")
     summary = dict(
         identity="abc", invalid_reason=None, numerical_status="failed", period="p",
         full_path={"net_sharpe": 0.8, "annualized_volatility_fraction": 0.2},
-        development={"net_sharpe": 1.4, "start": "2024-07-15T00:00:00Z"},
+        development={"net_sharpe": 1.4, "start": "2021-10-04T00:00:00Z"},
         folds={"rows": [{"fold": "fold-1", "net_sharpe": 0.9, "net_return": 0.02,
                          "maximum_daily_drawdown": 0.03, "market_beta": 0.1,
                          "minimum_effective_breadth": 15.0, "worst_day_return": -0.01,
@@ -621,14 +624,17 @@ def test_feedback_seal_strips_dev_values_and_dates_keeps_gate_names(tmp_path):
         views={"cost-2.0": {"folds": {"rows": []}, "development": {"net_sharpe": 1.1}}},
         failures=["sign_test:2/4<0.60", "development"],
     )
-    ar.configure_seal_bounds({"calendar": {"training": {"end": "2024-07-08T00:00:00Z"},
-                                           "development": {"start": "2024-07-15T00:00:00Z"}}})
+    ar.configure_seal_bounds({"calendar": {"training": {"end": "2023-06-26T00:00:00Z"},
+                                           "development": {"start": "2021-10-04T00:00:00Z"},
+                                           "holdout": {"start": "2023-07-03T00:00:00Z"},
+                                           "catchup": {"start": "2025-07-07T00:00:00Z"}}})
     (tmp_path / "lane").mkdir()
     dest, _ = ar.write_feedback(tmp_path, "team-07", 1, summary, period="p",
                                 measured_at="2026-12-17T00:00:00Z",
                                 structural=dict(passed=True, failures=[]))
     blob = dest.read_text() + (tmp_path / "lane" / "feedback.md").read_text()
-    assert "2024-07-15" not in blob, "sealed development span named in lane"
+    assert "2023-07-03" not in blob, "sealed holdout span named in lane"
+    assert "2025-07-07" not in blob, "sealed catchup span named in lane"
     assert "1.40" not in blob, "development Sharpe value leaked to lane"
     assert "block_sign_reliability" in blob, "binding gate name was over-sealed"
     assert "development_ladder_gate" in blob
