@@ -803,7 +803,14 @@ def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
         _adv_claimed = (block.get("generalization") or {}).get("advisory_checks")
         _bound_adv: set[str] = set()
         _wall_geo = bool(_cal.get("development")) and _cal.get("development") == _cal.get("training")
-        _dev_end = _epoch(((block.get("phases") or {}).get("development") or {}).get("end_exclusive"))
+        # The replay window's end: the artifact-level period is exactly the `end` the live
+        # grader graded against; fall back to the development phase block's own period.
+        # ('end_exclusive' in these receipts is a BOOLEAN flag, not a date.)
+        _dev_end = _epoch((artifact.get("period") or {}).get("end"))
+        if _dev_end is None:
+            _dev_end = _epoch(
+                (((block.get("phases") or {}).get("development") or {}).get("period") or {}).get("end")
+            )
         _wall_end = _epoch((_cal.get("training") or {}).get("end"))
         _never_crosses = _dev_end is not None and _wall_end is not None and _dev_end <= _wall_end
         if _adv_claimed and not isinstance(_adv_claimed, dict):

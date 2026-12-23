@@ -1081,13 +1081,14 @@ def _advisory_probe_artifact(*, stamp, nets, sharpe_by_fold=None, dev_end="2023-
         }
     return {
         "numerical_status": "passed",
+        "period": {"start": "2021-10-04T00:00:00Z", "end": dev_end},
         "scenarios": {
             "cost-1.0": {
                 "cost_multiplier": 1.0,
                 "account_halted": False,
                 "account_ruined": False,
                 "operational_halt": False,
-                "phases": {"development": {"end_exclusive": dev_end, "gates": {"status": "passed"}}},
+                "phases": {"development": {"period": {"end": dev_end}, "end_exclusive": True, "gates": {"status": "passed"}}},
                 "folds": folds,
                 "generalization": {
                     "status": "passed",
