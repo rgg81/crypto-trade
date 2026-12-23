@@ -187,7 +187,8 @@ def _ens_candidates():
 
 def _ens_returns(n=600):
     rng = np.random.default_rng(31)
-    idx = pd.date_range("2024-01-01", periods=n, freq="D", tz="UTC")
+    # V63 wall geography: fixtures ride the visible slice (wall at 2023-06-26).
+    idx = pd.date_range("2022-01-03", periods=n, freq="D", tz="UTC")
     s1 = pd.Series(rng.normal(0.0004, 0.004, n), index=idx)
     return {"team-01": s1, "team-06": s1 * 0.9 + pd.Series(rng.normal(0, 0.0005, n), index=idx)}
 
@@ -212,7 +213,7 @@ def test_two_families_form_blind_stage2_in_draft_design():
     d = _design()
     assert d["generalization"]["stage2_ensemble"]["min_families"] == 2
     rng = np.random.default_rng(32)
-    idx = pd.date_range("2024-01-01", periods=600, freq="D", tz="UTC")
+    idx = pd.date_range("2022-01-03", periods=600, freq="D", tz="UTC")
     s1 = pd.Series(rng.normal(0.0004, 0.004, 600), index=idx)
     s2 = pd.Series(rng.normal(0.0004, 0.004, 600), index=idx)
     cands = _ens_candidates() + [

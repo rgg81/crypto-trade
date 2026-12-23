@@ -898,7 +898,15 @@ def _report_run(run, design, origin, end, initial, *, training_only=False):
             require_point=gate["minimum_net_sharpe"] is not None,
             minimum_net_sharpe=gate["minimum_net_sharpe"],
         )
-        checks[name] = phase_report["gates"]["status"] == "passed"
+        if name == "development" and calendar.get("development") == calendar.get("training"):
+            # V63 wall geography: the IS verdict is process-only. The visible-slice
+            # performance gate is abolished at the phase level — discipline rides the
+            # per-fold gates (cost/activity/risk, crisis and bear resilience, account
+            # safety), which are unaffected. The phase report stays recorded organizer-
+            # side as evidence; it simply carries no authority.
+            phase_report["gate_policy"] = "process_only_visible_slice"
+        else:
+            checks[name] = phase_report["gates"]["status"] == "passed"
         if name == "holdout":
             consistency = holdout_consistency(
                 daily,

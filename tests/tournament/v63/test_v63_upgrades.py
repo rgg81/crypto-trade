@@ -613,13 +613,18 @@ def _feas_design():
 
 def _feas_basket():
     rng = np.random.default_rng(611)
-    # Development phase is 2024-07-15 -> 2025-06-30 (349 days = 3 full 91d blocks + 76d tail).
-    chop_up = rng.normal(0.00023, 0.012, 91)     # block1: ~+3%   -> chop
-    rally = rng.normal(0.0025, 0.015, 91)        # block2: ~+25%  -> rally
-    crash = rng.normal(-0.0056, 0.020, 91)       # block3: ~-39%  -> crash
-    chop_tail = rng.normal(0.0002, 0.010, 76)    # block4: partial recovery -> chop
-    basket = _equity_from_returns(np.concatenate([chop_up, rally, crash, chop_tail]),
-                                  start="2024-07-15")
+    # V63 wall geography: development is the visible slice 2021-10-04 -> 2023-06-26
+    # (630 days = 6 full 91d blocks + 84d tail).
+    parts = [
+        rng.normal(0.00023, 0.012, 91),   # block1: chop
+        rng.normal(0.0025, 0.015, 91),    # block2: rally
+        rng.normal(-0.0056, 0.020, 91),   # block3: crash
+        rng.normal(0.0002, 0.010, 91),    # block4: chop
+        rng.normal(0.0025, 0.015, 91),    # block5: rally
+        rng.normal(-0.0056, 0.020, 91),   # block6: crash
+        rng.normal(0.0002, 0.010, 84),    # tail: chop
+    ]
+    basket = _equity_from_returns(np.concatenate(parts), start="2021-10-04")
     return basket
 
 
@@ -629,7 +634,8 @@ def test_v63_feasibility_regime_windows_are_classifier_honest():
     bsk = basket.loc[(basket.index >= design["calendar"]["development"]["start"])
                      & (basket.index < design["calendar"]["development"]["end"])]
     windows = regime_evaluation.classify_from_design(bsk / bsk.iloc[0], design)
-    assert [w.regime for w in windows] == ["chop", "rally", "crash", "chop"]
+    assert [w.regime for w in windows] == [
+        "chop", "rally", "crash", "chop", "rally", "crash", "chop"]
 
 
 def test_v63_feasibility_carry_subsidy_is_deleted_law():
@@ -647,7 +653,8 @@ def test_v63_witness_sources_pass_participant_ast_review():
     class _Store:
         symbols = ("AAAUSDT", "BBBUSDT")
 
-    design = {"calendar": {"development": {"start": "2024-07-15T00:00:00+00:00"}}}
+    design = {"calendar": {"development": {"start": "2024-07-15T00:00:00+00:00"},
+                           "training": {"end": "2023-06-26T00:00:00+00:00"}}}
     for name, wit in F.WITNESS_SOURCES.items():
         findings = F._review_witness(
             _Store(), design, F.WITNESS_SOURCE, dict(wit["configuration"])
@@ -728,14 +735,14 @@ def test_v63_certificate_cost_aware_positive_fold_floor():
     assert th["minimum_positive_fold_fraction_stress"] == 0.5
 
     def scen(mult, positives):
-        nets = [0.010 if (i + 1) in positives else -0.010 for i in range(8)]
+        nets = [0.010 if (i + 1) in positives else -0.010 for i in range(5)]
         folds = {
             f"fold-{i + 1}": {
                 "gates": {"status": "passed"},
                 "net_return": nets[i],
                 "maximum_hourly_drawdown": 0.05,
             }
-            for i in range(8)
+            for i in range(5)
         }
         return {
             "cost_multiplier": mult,
@@ -752,18 +759,18 @@ def test_v63_certificate_cost_aware_positive_fold_floor():
     def artifact(scenarios):
         return {"numerical_status": "passed", "scenarios": scenarios}
 
-    # 5/8 positive at 1x (crisis folds 1-3 negative, each -1.0% inside budgets, set -2.97%).
-    five_of_eight = {2, 3, 4}
-    ok1 = scen(1.0, {i for i in range(1, 9)} - five_of_eight)
+    # 4/5 positive at 1x (crisis fold-2 negative, -1.0% inside budgets, set within budget).
+    ok1 = scen(1.0, {1, 3, 4, 5})
     assert F._derive_artifact_verdict(artifact({"cost-1.0": ok1}), design) is True
-    # 4/8 positive at 2x: passes the stress floor (and set budget -2.97% on folds 1-3).
-    ok2 = scen(2.0, {4, 5, 7, 8})
+    # 3/5 positive at 2x: passes the stress floor (both crisis folds negative: -2.0% set,
+    # inside the 3% crisis-set budget).
+    ok2 = scen(2.0, {1, 3, 5})
     assert F._derive_artifact_verdict(artifact({"cost-1.0": ok1, "cost-2.0": ok2}), design) is True
-    # 3/8 positive at 2x: below even the stress floor.
-    bad2 = scen(2.0, {5, 7, 8})
+    # 2/5 positive at 2x: below even the stress floor.
+    bad2 = scen(2.0, {1, 3})
     assert F._derive_artifact_verdict(artifact({"cost-1.0": ok1, "cost-2.0": bad2}), design) is False
-    # 4/8 at 1x: the stress floor never leaks into the base-cost scenario.
-    bad1 = scen(1.0, {4, 6, 7, 8})
+    # 3/5 at 1x: the stress floor never leaks into the base-cost scenario (3/5 = 0.60 < 0.625).
+    bad1 = scen(1.0, {1, 3, 5})
     assert F._derive_artifact_verdict(artifact({"cost-1.0": bad1}), design) is False
 
 

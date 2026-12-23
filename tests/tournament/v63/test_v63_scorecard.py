@@ -114,8 +114,11 @@ def _cal_dates(cal, name):
 def test_design_frozen_calendar_and_scorecard_gates():
     validated = D.validate_design(_frozen_design(), require_frozen=False)
     cal = validated["calendar"]
-    assert _cal_dates(cal, "training") == ("2021-10-04", "2024-07-08")
-    assert _cal_dates(cal, "holdout")[0] == "2025-07-21"
+    assert _cal_dates(cal, "training") == ("2021-10-04", "2023-06-26")
+    assert _cal_dates(cal, "development") == _cal_dates(cal, "training"), (
+        "V63 wall geography: development IS the visible slice")
+    assert _cal_dates(cal, "holdout") == ("2023-07-03", "2025-06-30")
+    assert _cal_dates(cal, "catchup")[0] == "2025-07-07"
     assert _cal_dates(cal, "catchup")[1] == "2026-11-24"
     for name in ("development", "holdout", "catchup"):
         gate = validated["evaluation"]["phase_gates"][name]
@@ -124,8 +127,8 @@ def test_design_frozen_calendar_and_scorecard_gates():
         assert gate["require_inference"] is False
         assert gate["sign_test"]["block_weeks"] == 13
     th = validated["evaluation"]["thresholds"]
-    assert th["crisis_fold_ids"] == ["fold-1", "fold-2", "fold-3"]
-    assert float(th["crisis_fold_maximum_drawdown"]) <= 0.10
+    assert th["crisis_fold_ids"] == ["fold-2", "fold-4"]  # V63: Terra-collapse, FTT-collapse
+    assert th["bear_fold_ids"] == ["fold-1", "fold-2", "fold-3", "fold-4"]  # the 2022 downtrend    assert float(th["crisis_fold_maximum_drawdown"]) <= 0.10
     assert Counter(a["model"] for a in validated["roster"]["assignments"]) == Counter(
         {"auto": 12}
     ), "organizer law: every team runs the uniform 'auto' route"
@@ -483,9 +486,9 @@ def test_rally_exempt_spares_participation_but_not_the_hard_loss_ban():
 def test_design_account_policy_optional_and_validated():
     raw = _frozen_design()
     assert raw["evaluation"]["account_policy"]["reset_per_phase"] is True
-    assert set(raw["evaluation"]["account_policy"]["phases"]) == {
-        "development", "holdout", "catchup"
-    }
+    # V63 wall geography: no reset is declared at the tape origin (it could never fire), so
+    # the phases list names the sealed boundaries only.
+    assert set(raw["evaluation"]["account_policy"]["phases"]) == {"holdout", "catchup"}
     raw = _frozen_design()
     raw["evaluation"]["account_policy"]["phases"] = ["holdout", "premarket"]
     with pytest.raises(ValueError, match="non-empty list of measured phases"):

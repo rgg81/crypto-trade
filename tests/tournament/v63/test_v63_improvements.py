@@ -615,7 +615,8 @@ def test_v63_c3_clean_signal_basis_makes_stage2_reachable():
     design = json.loads((ROOT / "tournament/top40-v63/design.json").read_text())
     assert design["generalization"]["stage2_ensemble"]["leg_basis"] == "clean_signal"
     rng = np.random.default_rng(19)
-    idx = pd.date_range("2024-01-01", periods=600, freq="D", tz="UTC")
+    # V63 wall geography: legs ride the visible slice (wall at 2023-06-26).
+    idx = pd.date_range("2022-01-03", periods=600, freq="D", tz="UTC")
     series = {
         f"team-0{i}": pd.Series(rng.normal(0.0004, 0.004, 600), index=idx) for i in (1, 2, 3)
     }
@@ -667,6 +668,8 @@ def test_v63_b3_generic_symmetric_stresses_are_transforms_not_shapes():
         np.cumsum(rng.normal(0.0, 0.01, size=(H, S)), axis=0)
     )
 
+    # comparison window is design-independent (the tape is synthetic); it must overlap the
+    # fixture's funding history, so it stays late on the tape.
     w0 = pd.Timestamp("2023-10-09T00:00:00Z")
     w1 = pd.Timestamp("2024-07-08T00:00:00Z")
     i0 = int(base.hours.searchsorted(w0))

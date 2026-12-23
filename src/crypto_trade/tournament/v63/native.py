@@ -841,17 +841,17 @@ class ResearchCoordinator(Lifecycle):
             qualified.append(dict(identity=identity, sharpe_lower_bound=lower, drawdown=drawdown))
         if not qualified:
             return None
-        selected = min(
-            qualified,
-            key=lambda row: (-row["sharpe_lower_bound"], row["drawdown"], row["identity"]),
-        )
+        # V63 wall geography: within one round's deadline, retention is the deterministic
+        # non-performance rule — lowest candidate identity (a content digest). Sharpe is
+        # recorded as organizer-side evidence but carries no selection authority.
+        selected = min(qualified, key=lambda row: row["identity"])
         relative = f"deadline-selections/{team}/{self.service.number}.json"
         selection = dict(
             schema="top40-v63-natural-deadline-selection-v1",
             binding=organizer.context,
             team=team,
             round=self.service.number,
-            criterion="maximum_worst_cost_development_sharpe_lower_bound_then_drawdown_then_id",
+            criterion="process_pass_last_round_then_lowest_identity_sharpe_reported_only",
             qualified=qualified,
             selected=selected["identity"],
             adaptive_research_extended=False,

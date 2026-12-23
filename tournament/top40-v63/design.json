@@ -2,25 +2,25 @@
   "calendar": {
     "catchup": {
       "end": "2026-11-24T00:00:00Z",
-      "start": "2026-07-27T00:00:00Z"
+      "start": "2025-07-07T00:00:00Z"
     },
     "development": {
-      "end": "2025-06-30T00:00:00Z",
-      "start": "2024-07-15T00:00:00Z"
+      "end": "2023-06-26T00:00:00Z",
+      "start": "2021-10-04T00:00:00Z"
     },
     "holdout": {
-      "end": "2026-07-20T00:00:00Z",
-      "start": "2025-07-21T00:00:00Z"
+      "end": "2025-06-30T00:00:00Z",
+      "start": "2023-07-03T00:00:00Z"
     },
     "label_horizon_days": 7,
     "maturity_gap_days": 7,
     "reuse_disclosure": {
-      "organizer_note": "The organizer chooses ONE fixed data division reused by every edition of this lineage (training/development 2021-10-04->2025-06-30; holdout 2025-07-21->2026-07-20; catchup 2026-07-27->2026-11-24 on generation 3766c1c6...). Previous editions opened the sealed phases, so organizer-side outcomes on this tape are known; the evidence class is capped at retrospective_screening and no report may call these windows unseen confirmation. Participant blindness is untouched: every V63 lane starts fresh, sees only its own training mount, and never sees sealed bars or any prior edition's grades on them. The value of the fixed division is cross-edition comparability and a stable, known-hard benchmark (the 2025-26 rally wall) that each generation of books must clear blind.",
+      "organizer_note": "V63 wall geography: the organizer keeps ONE fixed division, but its shape changed at this edition. The visible slice runs 2021-10-04 to the published wall at 2023-06-26; development IS the visible slice (round feedback exists only strictly before the wall, and no organizer-computed performance beyond it is disclosed before the reveal). The sealed primary gate is a 24-month holdout 2023-07-03->2025-06-30 (104 weeks, 8x13 blocks), with catchup 2025-07-07->2026-11-24 on generation 3766c1c6... as second confirmation and the only forward-growing tape. Previous editions opened the post-2024 windows, so organizer-side outcomes on this tape are known: the evidence class stays retrospective_screening and no report may call these windows unseen confirmation. Participant blindness is untouched: every lane starts fresh, sees only its own mount up to the wall, and never sees sealed bars or any prior edition\u2019s grades on them. Cross-edition comparability breaks at V63: this edition is the new baseline for the wall geography.",
       "policy": "fixed_cross_edition_benchmark",
       "since_edition": "top40-v55"
     },
     "training": {
-      "end": "2024-07-08T00:00:00Z",
+      "end": "2023-06-26T00:00:00Z",
       "start": "2021-10-04T00:00:00Z"
     }
   },
@@ -48,7 +48,6 @@
   "evaluation": {
     "account_policy": {
       "phases": [
-        "development",
         "holdout",
         "catchup"
       ],
@@ -56,60 +55,39 @@
     },
     "folds": [
       {
-        "end": "2022-10-10T00:00:00Z",
-        "fit_end": "2022-07-04T00:00:00Z",
+        "end": "2022-04-04T00:00:00Z",
+        "fit_end": "2021-12-27T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-1",
-        "start": "2022-07-11T00:00:00Z"
+        "start": "2022-01-03T00:00:00Z"
       },
       {
-        "end": "2023-01-09T00:00:00Z",
-        "fit_end": "2022-10-03T00:00:00Z",
+        "end": "2022-07-04T00:00:00Z",
+        "fit_end": "2022-03-28T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-2",
-        "start": "2022-10-10T00:00:00Z"
+        "start": "2022-04-04T00:00:00Z"
       },
       {
-        "end": "2023-04-10T00:00:00Z",
-        "fit_end": "2023-01-02T00:00:00Z",
+        "end": "2022-10-03T00:00:00Z",
+        "fit_end": "2022-06-27T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-3",
-        "start": "2023-01-09T00:00:00Z"
+        "start": "2022-07-04T00:00:00Z"
       },
       {
-        "end": "2023-07-10T00:00:00Z",
-        "fit_end": "2023-04-03T00:00:00Z",
+        "end": "2023-01-02T00:00:00Z",
+        "fit_end": "2022-09-26T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-4",
-        "start": "2023-04-10T00:00:00Z"
+        "start": "2022-10-03T00:00:00Z"
       },
       {
-        "end": "2023-10-09T00:00:00Z",
-        "fit_end": "2023-07-03T00:00:00Z",
+        "end": "2023-04-03T00:00:00Z",
+        "fit_end": "2022-12-26T00:00:00Z",
         "fit_start": "2021-10-04T00:00:00Z",
         "id": "fold-5",
-        "start": "2023-07-10T00:00:00Z"
-      },
-      {
-        "end": "2024-01-08T00:00:00Z",
-        "fit_end": "2023-10-02T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-6",
-        "start": "2023-10-09T00:00:00Z"
-      },
-      {
-        "end": "2024-04-08T00:00:00Z",
-        "fit_end": "2024-01-01T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-7",
-        "start": "2024-01-08T00:00:00Z"
-      },
-      {
-        "end": "2024-07-08T00:00:00Z",
-        "fit_end": "2024-04-01T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-8",
-        "start": "2024-04-08T00:00:00Z"
+        "start": "2023-01-02T00:00:00Z"
       }
     ],
     "grouped_mean_inference": {
@@ -119,7 +97,7 @@
     },
     "holdout_consistency": {
       "block_weeks": 13,
-      "blocks": 4,
+      "blocks": 8,
       "minimum_block_net_return": -0.1,
       "minimum_remainder_net_return": 0.0
     },
@@ -248,7 +226,7 @@
           "executor": "top40-v63-coherent-stress-v1",
           "exit_gap_log": -0.12,
           "selection": {
-            "end": "2024-07-08T00:00:00Z",
+            "end": "2023-06-26T00:00:00Z",
             "method": "first_causal_nonzero_holding",
             "start": "2022-07-11T04:00:00Z",
             "tie_break": "symbol_ascending"
@@ -266,7 +244,7 @@
           "fault": "missing_bars",
           "hours": 8,
           "selection": {
-            "end": "2024-07-08T00:00:00Z",
+            "end": "2023-06-26T00:00:00Z",
             "method": "first_causal_nonzero_holding",
             "start": "2022-07-11T04:00:00Z",
             "tie_break": "symbol_ascending"
@@ -296,12 +274,12 @@
       "bear_fold_ids": [
         "fold-1",
         "fold-2",
-        "fold-3"
+        "fold-3",
+        "fold-4"
       ],
       "crisis_fold_ids": [
-        "fold-1",
         "fold-2",
-        "fold-3"
+        "fold-4"
       ],
       "crisis_fold_maximum_drawdown": 0.1,
       "crisis_fold_maximum_loss": 0.0225,
@@ -330,57 +308,36 @@
     "authorized_periods": [
       {
         "period": {
-          "end": "2022-10-10T00:00:00Z",
-          "start": "2022-07-11T00:00:00Z"
+          "end": "2022-04-04T00:00:00Z",
+          "start": "2022-01-03T00:00:00Z"
         },
         "stage": "training"
       },
       {
         "period": {
-          "end": "2023-01-09T00:00:00Z",
-          "start": "2022-10-10T00:00:00Z"
+          "end": "2022-07-04T00:00:00Z",
+          "start": "2022-04-04T00:00:00Z"
         },
         "stage": "training"
       },
       {
         "period": {
-          "end": "2023-04-10T00:00:00Z",
-          "start": "2023-01-09T00:00:00Z"
+          "end": "2022-10-03T00:00:00Z",
+          "start": "2022-07-04T00:00:00Z"
         },
         "stage": "training"
       },
       {
         "period": {
-          "end": "2023-07-10T00:00:00Z",
-          "start": "2023-04-10T00:00:00Z"
+          "end": "2023-01-02T00:00:00Z",
+          "start": "2022-10-03T00:00:00Z"
         },
         "stage": "training"
       },
       {
         "period": {
-          "end": "2023-10-09T00:00:00Z",
-          "start": "2023-07-10T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2024-01-08T00:00:00Z",
-          "start": "2023-10-09T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2024-04-08T00:00:00Z",
-          "start": "2024-01-08T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2024-07-08T00:00:00Z",
-          "start": "2024-04-08T00:00:00Z"
+          "end": "2023-04-03T00:00:00Z",
+          "start": "2023-01-02T00:00:00Z"
         },
         "stage": "training"
       }
@@ -499,7 +456,7 @@
       "rationale": "V63-A6: the V61 sealed/research split was label-level theatre over mounted tape (addendum F4.2). All eight predeclared folds are the validation layer; team feedback shows every fold leg; the deep-dive ranker scores the minimax (worst fold mean Sharpe across cost scenarios). No hidden selection surface exists.",
       "schema": "top40-v63-fold-layers-v2"
     },
-    "frozen_at": "2026-12-17T19:42:14Z",
+    "frozen_at": "2026-12-23T00:00:00Z",
     "frozen_by": "organizer-v63-pre-launch",
     "materiality": {
       "cost_multiplier": 1.0,
@@ -663,7 +620,7 @@
       "regime_gated_mean_reversion": "market_neutral",
       "trend": "directional"
     },
-    "frozen_at": "2026-12-19T12:49:00Z",
+    "frozen_at": "2026-12-23T00:00:00Z",
     "frozen_by": "organizer-v63-adversarial-refreeze",
     "risk_budget": {
       "beta_ceiling": 0.5,

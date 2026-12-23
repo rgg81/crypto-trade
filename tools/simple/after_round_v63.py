@@ -671,10 +671,12 @@ def write_feedback(
         interpretation=(
             "Measured by the host from the files you left in the lane at the end of the round. "
             "This is the same engine and the same gates as every other measurement; nothing in "
-            "this record is a self-reported number. V63 feedback law: training folds, walk-forward "
-            "on the training tape and synthetic stresses are fully transparent; the development "
-            "ladder stays organizer-side — you receive its verdict and the NAMES of the gates "
-            "that bind you, never its values or dates. Holdout and catch-up remain strictly sealed."
+            "this record is a self-reported number. V63 wall law: organizer feedback exists only "
+            "strictly before the published wall, and the visible slice IS your development span — "
+            "every number you see here is pre-wall. Beyond the wall there is a long sealed gate "
+            "and a catch-up tape; neither will be measured, ranked, or disclosed to you before "
+            "the reveal. Generalizing past the wall is your responsibility, not the organizer's: "
+            "design your own out-of-sample discipline and pre-register it in the lane."
         ),
         measured_your_files=measured_your_files,
     )
@@ -747,9 +749,10 @@ def render(payload):
         "## Training-fold aggregates (the visible exam)",
         "",
         f"folds positive      {ts.get('folds_positive_1x')}/{ts.get('folds_total')} 1x, "
-        f"{ts.get('folds_positive_2x')}/{ts.get('folds_total')} 2x   (needs >= 5/8 at both)",
+        f"{ts.get('folds_positive_2x')}/{ts.get('folds_total')} 2x   (needs >= "
+        f"{-(-625 * (ts.get('folds_total') or 0) // 1000)}/{ts.get('folds_total')} at both)",
         f"worst fold Sharpe   {num(ts.get('worst_fold_sharpe_1x'))} / 2x "
-        f"{num(ts.get('worst_fold_sharpe_2x'))}   (minimax-ranked)",
+        f"{num(ts.get('worst_fold_sharpe_2x'))}   (reported; no cross-team dev ranking)",
         f"median fold Sharpe  {num(ts.get('median_fold_sharpe_1x'))}",
         f"max fold daily DD   {num(ts.get('max_fold_daily_dd_pct'), 100.0)}%   (crisis budget 10%)",
         f"max fold |beta|     {num(ts.get('max_fold_abs_beta'))}   (limit <= 0.50)",
@@ -767,8 +770,8 @@ def render(payload):
     folds2_map = {r["fold"]: r for r in folds2}
     if folds:
         lines.append(
-            "## Training folds — complete transparent set (V63-A6: every leg shown; the deep-dive "
-            "ranker scores the MINIMAX across all folds, and the >= 5/8 positive gate binds)"
+            "## Training folds — complete transparent set (V63-A6: every leg shown; the positive-"
+            "fold gate binds at the published fraction of all legs — legs are not used to rank teams)"
         )
         lines.append("")
         lines.append("fold     1x_ret    1x_Sh   2x_ret    2x_Sh")
@@ -941,10 +944,12 @@ def render(payload):
             "",
             "Passing the book gates is necessary, NOT sufficient to win.",
             "At the end of the tournament the organizer runs the pooled signal test against a risk-matched",
-            "control (must show statistically significant >= 2%/yr excess across >= 5/8 folds) AND evaluates",
-            "all-weather generalization across unseen holdout and catch-up regimes (ranked by worst-regime",
-            "Sharpe minus forward-decay penalty). Spend the next round strengthening economic signal edge,",
-            "improving your weakest regime above, and proving stability under doubled costs and parameter perturbations.",
+            "control (must show statistically significant >= 2%/yr excess across the fold fraction that",
+            "binds this edition) AND evaluates all-weather generalization across the sealed gate beyond",
+            "the wall and the catch-up tape. Every book that clears the process gates faces that gate",
+            "blind — there is no development-score ranking to climb. Spend the next round strengthening",
+            "economic signal edge, improving your weakest regime above, and proving stability under",
+            "doubled costs and parameter perturbations.",
             "",
         ]
 

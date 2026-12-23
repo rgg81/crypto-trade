@@ -24,7 +24,9 @@ from measure_v63 import summarise  # noqa: E402
 from crypto_trade.tournament.v63.reporting import measurement_semantics  # noqa: E402
 
 GATES = dict(
-    development_sharpe=0.50,
+    # V63 wall geography: the development-Sharpe hurdle is abolished. The visible slice is the
+    # only span feedback ever came from, and ranking or gating on it optimized exactly what
+    # later failed unseen (prior-edition reflection). Book gates below are risk-shape only.
     drawdown=0.12,
     underwater_hours=13140,
     positive_folds=0.625,
@@ -57,8 +59,6 @@ def verdict(row):
     """Eligible on the book's own gates. The signal test is a separate, later measurement."""
     full, development, folds = row.get("full_path") or {}, row.get("development") or {}, row.get("folds") or {}
     if row.get("numerical_status") != "passed":
-        return "failed"
-    if (development.get("net_sharpe") or -9) < GATES["development_sharpe"]:
         return "failed"
     if (full.get("account_drawdown") or 9) > GATES["drawdown"]:
         return "failed"

@@ -480,8 +480,10 @@ def _structurally_clean(rep: dict) -> bool:
 
 
 def select_candidates(release: Path, *, include_failed: bool = False) -> list[tuple[str, int]]:
-    """Each team's best round: gate-passing books beat failing ones; among failures,
-    structurally-clean rounds beat broken ones (V63-A4); robustness score breaks ties."""
+    """Each team's one round: gate-passing books beat failing ones; among failures,
+    structurally-clean rounds beat broken ones (V63-A4); the LATEST such round wins.
+    V63 wall geography: performance no longer ranks candidates — the visible-slice score is
+    what teams were optimized against by construction, so tie-breaks are round order."""
     from crypto_trade.tournament.v63.release import load_release
 
     _design_full = load_release(release).design
@@ -516,15 +518,10 @@ def select_candidates(release: Path, *, include_failed: bool = False) -> list[tu
         struct_ok = _structurally_clean(rep)
         meta_p = path.parent / "v63_meta.json"
         meta = json.loads(meta_p.read_text()) if meta_p.is_file() else None
-        score = is_robustness_score(rep, meta)
-        _s1 = fold_layers.layer_summary(rep, _design_full, cost="cost-1.0", layer="all")
-        _s2 = fold_layers.layer_summary(rep, _design_full, cost="cost-2.0", layer="all")
-        _m = [v.get("mean_sharpe") for v in (_s1, _s2) if v.get("mean_sharpe") is not None]
-        minimax_score = min(_m) if _m else score
         rank = (
             1 if passed else 0,
             1 if struct_ok else 0,
-            minimax_score if minimax_score is not None else score,
+            int(number),
         )
         if team not in chosen or rank > chosen[team][0]:
             chosen[team] = (rank, int(number))

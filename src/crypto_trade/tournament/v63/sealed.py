@@ -17,7 +17,7 @@ from .release import _authority, load_release
 
 
 def _selection_score(report):
-    """Rank declared net Sharpe lower bounds, retaining uncertainty and drawdown as evidence."""
+    """Legacy-geography ranking key (pre-wall editions). V63 selection never calls this."""
     bounds, drawdowns = [], []
     for scenario in report["scenarios"].values():
         periods = [scenario["phases"]["development"]]
@@ -118,10 +118,13 @@ def freeze_field(service):
             numerical = verify_report(numerical_path, binding=assessment["binding"])
             if numerical["identity"] != assessment["main_numerical"]:
                 raise ValueError("selected development account differs from its measured evidence")
-            score, drawdown = _selection_score(numerical)
+            drawdown = _selection_score(numerical)[1]
+            # V63 wall geography: candidates are chosen by a deterministic NON-PERFORMANCE
+            # rule — the team's LAST passing round, oldest identity first inside it. Ranking
+            # by visible-slice Sharpe is exactly the dev-optimization channel the law abolishes.
             eligible.append(
                 (
-                    (-score, drawdown, row["identity"], row["round"]),
+                    (-int(row["round"]), row["identity"], drawdown),
                     dict(
                         team=team,
                         round=row["round"],

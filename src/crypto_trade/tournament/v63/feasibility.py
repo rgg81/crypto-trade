@@ -641,9 +641,14 @@ def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
             return False
         if block.get("account_halted") or block.get("account_ruined") or block.get("operational_halt"):
             return False
-        phase_gate = ((block.get("phases") or {}).get("development") or {}).get("gates") or {}
-        if phase_gate.get("status") != "passed":
-            return False
+        # V63 wall geography: with development == training the phase gate is process-only
+        # in the grader, so the certificate mirror must not demand it either — otherwise a
+        # lawful witness fails re-derivation that the live grader passed.
+        _cal = design.get("calendar") or {}
+        if _cal.get("development") != _cal.get("training"):
+            phase_gate = ((block.get("phases") or {}).get("development") or {}).get("gates") or {}
+            if phase_gate.get("status") != "passed":
+                return False
         folds = block.get("folds") or {}
         if not set(declared) <= set(folds):
             return False
