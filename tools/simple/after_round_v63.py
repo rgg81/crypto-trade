@@ -451,6 +451,62 @@ def compute_plateau(
             return dict(error=f"plateau audit exception: {type(exc).__name__}: {exc}")
 
 
+def compute_selftest(
+    release_path: Path,
+    lane_dir: Path,
+    training_mount: Path | None = None,
+) -> dict | None:
+    # V63 wall law: organizer replay of the lane's declared SPLIT/SELF_TEST artifacts with the
+    # kit engine. Same invocation shape as compute_plateau; a lane without the artifacts fails
+    # the replay with an explicit error, which the grading gate treats as a violation.
+    from crypto_trade.tournament.v63.release import load_release
+
+    release = load_release(release_path)
+    kit_dir = Path(release.artifacts["kit"]["path"]).resolve().parent
+    lab_script = kit_dir / "stress_lab.py"
+    if not lab_script.is_file():
+        return None
+    t_root = training_mount
+    if t_root is None:
+        stage_train = Path.home() / ".top40v63-stage" / "training"
+        cands = sorted(stage_train.glob("is-*"))
+        t_root = cands[0] if cands else None
+    if t_root is None or not Path(t_root).is_dir():
+        return None
+    with tempfile.TemporaryDirectory(prefix="v63-selftest-") as tmp:
+        out_json = Path(tmp) / "selftest.json"
+        env = {
+            **os.environ,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+            "VECLIB_MAXIMUM_THREADS": "1",
+            "PYTHONPATH": str(kit_dir),
+            "T14_TRAINING_DATA": str(Path(t_root).resolve()),
+        }
+        cmd = [
+            sys.executable,
+            str(lab_script),
+            str(Path(lane_dir).resolve()),
+            "--training",
+            str(Path(t_root).resolve()),
+            "--selftest",
+            "--json",
+            str(out_json),
+        ]
+        try:
+            proc = subprocess.run(
+                cmd, env=env, capture_output=True, text=True, timeout=1800, check=False
+            )
+            if out_json.is_file():
+                return json.loads(out_json.read_text())
+            return dict(error=f"selftest replay failed (rc={proc.returncode})")
+        except Exception as exc:
+            return dict(error=f"selftest replay exception: {type(exc).__name__}: {exc}")
+
+
 def _numeric_param_paths_for_budget(lane_dir: Path) -> list[str]:
     # Cheap param census so the plateau timeout budget scales with the book.
     cfg = Path(lane_dir) / "configuration.json"
@@ -759,7 +815,9 @@ def write_feedback(
             "every number you see here is pre-wall. Beyond the wall there is a long sealed gate "
             "and a catch-up tape; neither will be measured, ranked, or disclosed to you before "
             "the reveal. Generalizing past the wall is your responsibility, not the organizer's: "
-            "design your own out-of-sample discipline and pre-register it in the lane."
+            "pre-register your own out-of-sample discipline in the lane (SPLIT.json + "
+            "SELF_TEST.json) — the organizer replays it with the kit engine and grades the "
+            "integrity delta every round."
         ),
         measured_your_files=measured_your_files,
     )
@@ -1188,6 +1246,38 @@ def main(argv):
                 for b in (plateau_block.get("brittle_params") or [])[:10]
             ]
             structural["passed"] = False
+    # V63 wall law: pre-registered self-test is binding — absence or a claim-vs-replay
+    # mismatch above tolerance is an integrity violation (fabrication channel, fail hard).
+    selftest_full = compute_selftest(
+        release_path,
+        found["lane"],
+        training_mount=Path(args.training) if args.training else None,
+    )
+    selftest_full = _host_neutral(selftest_full) if selftest_full is not None else None
+    if isinstance(structural, dict):
+        structural = dict(structural)
+        if selftest_full is None:
+            raise RuntimeError(
+                "V63 self-test law: the replay could not run (missing kit or training mount) "
+                "— refusing to grade the round"
+            )
+        if selftest_full.get("error"):
+            structural["failures"] = list(structural.get("failures") or []) + [
+                "self_test_artifacts_invalid"
+            ]
+            structural["passed"] = False
+        else:
+            _delta = selftest_full.get("integrity_delta")
+            if _delta is None:
+                structural["failures"] = list(structural.get("failures") or []) + [
+                    "self_test_claim_missing"
+                ]
+                structural["passed"] = False
+            elif float(_delta) > 0.05:
+                structural["failures"] = list(structural.get("failures") or []) + [
+                    "self_test_mismatch"
+                ]
+                structural["passed"] = False
     # Persist V63 metadata beside report.json so final reports & pre-holdout selection read structural + WF + synthetic crises.
     meta_sidecar = out / "v63_meta.json"
     meta_sidecar.write_text(
@@ -1200,6 +1290,7 @@ def main(argv):
                 diagnostics=diagnostics,
                 synthetic_crises=synthetic_crises,
                 plateau=plateau_full,
+                selftest=selftest_full,
                 measured_at=measured_at,
             ),
             indent=2,

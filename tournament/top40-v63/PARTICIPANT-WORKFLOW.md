@@ -2,13 +2,13 @@
 
 1. **Start from your lane**:
    - Round 1: copy `/work/kit/templates/strategy.py` and `/work/kit/templates/configuration.json` into `/work/lane/`.
-   - Rounds 2–3: inspect `/work/lane/previous-round/feedback.md` first — pay close attention to **2x-cost fold performance**, **bear-fold resilience (`fold-1..fold-3`)**, **`|net|` and `|net|/gross`**, **walk-forward regime feedback**, and your **round-over-round risk delta** (never inflate volatility/drawdown to chase a single window!).
+   - Rounds 2–3: inspect `/work/lane/previous-round/feedback.md` first — pay close attention to **2x-cost fold performance**, **bear-fold resilience (`fold-1..fold-4`)**, **`|net|` and `|net|/gross`**, **walk-forward regime feedback**, and your **round-over-round risk delta** (never inflate volatility/drawdown to chase a single window!).
 2. **Design for all-weather survival BEFORE tuning**:
    - Stay strictly inside your assigned strategy family and `<= 5` tunable parameters.
    - Build both layers of risk control into your baseline from Minute 1:
      - Layer 1: volatility-adaptive position stops (`stop_from_vol(..., limits=ctx.limits)` within `[0.03, 0.18]`).
      - Layer 2: `drawdown_risk_scale(ctx.account)` + `dual_window_vol(...)` + `enforce_exposure_limits(..., ctx.limits)` (plus optional `factor_health_scale(...)` and `crash_de_risk_scale(...)` for regime breaks and crash spikes).
-   - **Test unseen market conditions, not just the historical 2022–2024 tape!** The training window contains mostly recovery/rally quarters; run the shipped **Market-Condition & Crisis Stress Lab** early and often:
+   - **Test unseen market conditions, not just the historical tape!** The visible slice (2021-10..2023-06) is dominated by the 2021-Q4 top and the 2022 bear/collapse year — the sealed gate beyond the wall is an entirely different regime mix, so a book tuned to the visible slice's regimes will not transfer. Run the shipped **Market-Condition & Crisis Stress Lab** early and often:
      ```bash
      python /work/kit/stress_lab.py /work/lane --fast
      python /work/kit/stress_lab.py /work/lane --full --plateau
@@ -22,7 +22,7 @@
      ```
    - `check_lane.py` verifies AST hygiene, parameter count (`<= 5`), family match, `|net| <= 0.45`, `|net|/gross <= 0.50`, stop bounds `[0.03, 0.18]`, effective breadth `>= 12`, and a 2-shock local stress canary.
 4. **Spend the remaining clock on future-proof robustness, not curve-fitting**:
-   - Fix any `FAIL`/`WARN` stress scenarios across all five classes — event shocks, regime-length tapes (prolonged bear, grinding altcoin winter, carry unwind, mirrored bear), path structure (whipsaw, chop, liquidity crunch, dominance rotation), market microstructure, and generic scale/sign transforms (funding compressed to 20% in both signs, dispersion halved/doubled around a preserved expected return, correlation forced toward a single common factor) — and eliminate any brittle parameter flagged by `--plateau` (`+-20%` perturbation). A book that only defends (flat during rallies) or only survives 1.0x severity will rank poorly.
+   - Fix any `FAIL`/`WARN` stress scenarios across all five classes — event shocks, regime-length tapes (prolonged bear, grinding altcoin winter, carry unwind, mirrored bear), path structure (whipsaw, chop, liquidity crunch, dominance rotation), market microstructure, and generic scale/sign transforms (funding compressed to 20% in both signs, dispersion halved/doubled around a preserved expected return, correlation forced toward a single common factor) — and eliminate any brittle parameter flagged by `--plateau` (`+-20%` perturbation) — the plateau test is BINDING at the host. A book that only defends (flat during rallies) or only survives 1.0x severity fails process discipline.
    - Re-run `check_lane.py` and `stress_lab.py --full --plateau --severity 1.5` after your final edit so your lane is clean and crisis-tested across the severity ladder when the round closes. `check_lane.py` covers the structural rules you must satisfy but is NOT the whole grader — passing it never guarantees the ladder verdict.
 
 5. **V63 frontier testing (mandatory before committing)**:
@@ -39,7 +39,20 @@
    - Mechanism (P2): your family's declared mechanism will be certified against your realized P&L
      attribution (funding share / dispersion tercile / persistent-move share / rally share). Design
      so the mechanism you claim is the mechanism that PAYS.
-   - Folds are fully transparent (P1/A6): all eight predeclared training folds are the validation
-     layer and every fold leg shows in your feedback; the development ladder itself stays sealed
-     (verdict + gate names only), so treat any development-span number you do not see as absent,
-     not as zero.
+   - Folds are fully transparent (P1/A6): all five predeclared training folds are the validation
+     layer and every fold leg shows in your feedback. There is no development ladder: the IS
+     verdict is process/discipline only, and every number past the wall stays sealed until the
+     final reveal — build your own validation split instead (next step).
+6. **Pre-register your self-test (mandatory lane artifacts)**:
+   - Copy `/work/kit/templates/split.json` and `/work/kit/templates/self_test.json` into your lane as `SPLIT.json` / `SELF_TEST.json`.
+   - Write `/work/lane/SPLIT.json`: `{"train_start": "...", "train_end": "...",
+     "test_start": "...", "test_end": "..."}` — a test window strictly inside the visible slice
+     (ending on or before the wall) that your final parameters never saw during tuning.
+   - Write `/work/lane/SELF_TEST.json`: `{"net_sharpe": <your methodology's claimed test-window
+     net Sharpe>, "train_sharpe": <optional>, "test_start": "...", "test_end": "...",
+     "method": "<one line: how you produced the claim>"}`.
+   - Verify the claim yourself before submitting:
+     `python /work/kit/stress_lab.py /work/lane --selftest`
+     The organizer replays the same windows with the kit engine. Claim-vs-replay mismatch
+     (integrity) and claim-vs-sealed-window gap (optimism) are graded at reveal; an
+     unreproducible claim fails the round. Declare a split you can defend.

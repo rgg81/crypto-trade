@@ -1975,6 +1975,58 @@ def rally_curve_report(
     return out
 
 
+def selftest_report(lane_dir: str | Path, *, training_root: str | Path | None = None) -> dict:
+    # V63 wall law: the organizer (and the team, preemptively) replays the lane's DECLARED
+    # generalization split with this lab's own engine, so the self-test claim is checkable
+    # without executing any team-authored test code. SPLIT.json names a test window strictly
+    # inside the visible slice; SELF_TEST.json carries the team's claimed net_sharpe for it.
+    lane = Path(lane_dir).resolve()
+    strategy_path = lane / "strategy.py"
+    config_path = lane / "configuration.json"
+    split_path = lane / "SPLIT.json"
+    claim_path = lane / "SELF_TEST.json"
+    if not strategy_path.is_file() or not config_path.is_file():
+        return dict(error="missing strategy.py or configuration.json")
+    if not split_path.is_file():
+        return dict(error="missing SPLIT.json")
+    try:
+        split = json.loads(split_path.read_text())
+        s0 = pd.Timestamp(split["test_start"])
+        s1 = pd.Timestamp(split["test_end"])
+    except Exception as exc:
+        return dict(error=f"unreadable SPLIT.json: {type(exc).__name__}: {exc}")
+    if s1 <= s0:
+        return dict(error="SPLIT.json test_end must follow test_start")
+    config = json.loads(config_path.read_text())
+    mod = _load_strategy_module(strategy_path)
+    tape = load_training_tape(training_root)
+    tape_start = pd.Timestamp(tape.hours[0])
+    tape_end = pd.Timestamp(tape.hours[-1]) + pd.Timedelta(hours=1)
+    if s0 < tape_start or s1 > tape_end:
+        return dict(error="declared split lies outside the mounted visible slice")
+    r1 = simulate_tape(tape, mod, config, start=s0, end=s1, cost_multiplier=1.0)
+    r2 = simulate_tape(tape, mod, config, start=s0, end=s1, cost_multiplier=2.0)
+    r1.pop("_daily_ret", None)
+    r2.pop("_daily_ret", None)
+    claimed: float | None = None
+    if claim_path.is_file():
+        try:
+            claimed = float(json.loads(claim_path.read_text())["net_sharpe"])
+        except Exception:
+            claimed = None
+    replay_1x = float(r1.get("sharpe", -9.0))
+    return dict(
+        schema="top40-v63-selftest-replay-v1",
+        split=dict(test_start=str(s0)[:10], test_end=str(s1)[:10]),
+        replay_sharpe_1x=round(replay_1x, 3),
+        replay_sharpe_2x=round(float(r2.get("sharpe", -9.0)), 3),
+        replay_max_dd=r1.get("max_hourly_dd"),
+        replay_ann_turnover=r1.get("ann_turnover"),
+        claimed_net_sharpe=claimed,
+        integrity_delta=None if claimed is None else round(abs(claimed - replay_1x), 4),
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lane", type=Path, nargs="?", default=Path("."))
@@ -1986,6 +2038,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--plateau", action="store_true", help="run +-20% parameter plateau stability audit")
     group.add_argument("--plateau-only", action="store_true",
                        help="parameter plateau stability audit only (no crisis/historical sims)")
+    group.add_argument("--selftest", action="store_true",
+                       help="replay the lane's declared SPLIT.json test window (self-test honesty audit)")
     parser.add_argument("--scenario", action="append", default=None, help="specific synthetic scenario(s)")
     parser.add_argument("--severity", action="append", type=float, default=None,
                         help="severity ladder rung (repeatable, e.g. --severity 1 --severity 1.5 --severity 2)")
@@ -2001,6 +2055,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--capacity", action="store_true",
                         help="P4: add capacity curve (participation-cap halvings 1.0/0.5/0.25)")
     args = parser.parse_args(argv)
+
+    if args.selftest:
+        rep = selftest_report(args.lane, training_root=args.training)
+        print(json.dumps(rep, indent=2, sort_keys=True, default=str))
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            args.json.write_text(json.dumps(rep, indent=2, sort_keys=True, default=str) + "\n")
+        return 1 if rep.get("error") else 0
 
     if args.adversarial > 0:
         rep = adversarial_margin(

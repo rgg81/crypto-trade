@@ -906,3 +906,51 @@ def test_kit_audit_catches_bare_edition_token_and_sealed_span_dates():
     m._scan_text('{"visible_end": "2025-01-06", "measured_at": "2026-12-17"}', "fb.json", fb,
                  code=False, date_low=("2024-07-09", "2026-11-24"))
     assert any("2025-01-06" in p for p in fb) and not any("2026-12-17" in p for p in fb), fb
+
+
+# ---------------------------------------------------------------------------
+# V63 wall law: the pre-registered self-test is a binding lane contract.
+# ---------------------------------------------------------------------------
+
+
+def test_selftest_law_check_lane_requires_preregistered_artifacts():
+    from crypto_trade.tournament.v63.export import CHECK_LANE_SCRIPT
+
+    assert "missing SPLIT.json" in CHECK_LANE_SCRIPT
+    assert "missing SELF_TEST.json" in CHECK_LANE_SCRIPT
+    assert "crosses the published wall" in CHECK_LANE_SCRIPT
+    # the fence must read the wall from the shipped RULES.json, not a hardcoded date
+    assert 'docs" / "RULES.json' in CHECK_LANE_SCRIPT or "docs/RULES.json" in CHECK_LANE_SCRIPT
+
+
+def test_selftest_law_kit_ships_split_templates():
+    from crypto_trade.tournament.v63.export import _template_files
+
+    design = json.loads((ROOT / "tournament/top40-v63/design.json").read_text())
+    files = _template_files(design["evidence_policy"])
+    assert "templates/split.json" in files and "templates/self_test.json" in files
+    split = json.loads(files["templates/split.json"])
+    wall = design["calendar"]["training"]["end"][:10]
+    assert split["test_end"][:10] <= wall
+    assert split["test_start"] < split["test_end"]
+
+
+def test_selftest_replay_fails_loud_without_artifacts(tmp_path):
+    from crypto_trade.tournament.v63 import stress_lab
+
+    empty = tmp_path / "lane-empty"
+    empty.mkdir()
+    assert stress_lab.selftest_report(empty)["error"]
+
+    lane = tmp_path / "lane"
+    lane.mkdir()
+    (lane / "strategy.py").write_text("def build_strategy(config):\n    return None\n")
+    (lane / "configuration.json").write_text("{}")
+    rep = stress_lab.selftest_report(lane)
+    assert "SPLIT.json" in rep["error"]
+
+    (lane / "SPLIT.json").write_text(
+        json.dumps(dict(test_start="2023-06-01", test_end="2023-01-01"))
+    )
+    rep = stress_lab.selftest_report(lane)
+    assert "test_end must follow test_start" in rep["error"]

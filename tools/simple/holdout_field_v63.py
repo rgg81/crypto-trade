@@ -613,11 +613,31 @@ def main(argv):
         if dev_sharpe is None:
             dev_sharpe = (scenario1.get("phases") or {}).get("development", {}).get("net_sharpe")
 
+        # V63 wall law: replayed self-test — integrity (claim vs kit-engine replay of the
+        # declared pre-wall split) and optimism (claimed test Sharpe minus sealed phase Sharpe,
+        # the generalization gap the teams were solely responsible for). Organizer-side evidence.
+        _selftest = None
+        _st_meta = is_release_path / "simple" / f"{team}-r{number}" / "v63_meta.json"
+        if _st_meta.is_file():
+            try:
+                _selftest = (json.loads(_st_meta.read_text()) or {}).get("selftest")
+            except Exception:
+                _selftest = None
+        if not isinstance(_selftest, dict):
+            _selftest = None
+        _opt = None
+        if _selftest and _selftest.get("replay_sharpe_1x") is not None \
+                and phase1.get("net_sharpe") is not None:
+            _opt = round(float(phase1["net_sharpe"]) - float(_selftest["replay_sharpe_1x"]), 3)
         record = dict(
             team=team,
             round=number,
             family=family,
             is_passed=is_passed,
+            selftest_claim=(_selftest or {}).get("claimed_net_sharpe"),
+            selftest_replay=(_selftest or {}).get("replay_sharpe_1x"),
+            integrity_delta=(_selftest or {}).get("integrity_delta"),
+            optimism_gap=_opt,
             signal_verdict=(deep_map.get(team) or {}).get("verdict"),
             stresses_passed=(deep_map.get(team) or {}).get("stresses_passed"),
             development_sharpe=dev_sharpe,

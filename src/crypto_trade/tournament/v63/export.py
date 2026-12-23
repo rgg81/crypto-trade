@@ -308,6 +308,38 @@ def _template_files(policy):
     files["templates/registration.json"] = (
         json.dumps(registration, indent=2, sort_keys=True, allow_nan=False) + "\n"
     )
+    # V63 wall law: scaffolding for the mandatory pre-registered self-test. Teams copy these
+    # into /work/lane as SPLIT.json and SELF_TEST.json and fill in their declared windows and
+    # claimed result; the organizer replays both windows with stress_lab.py --selftest.
+    files["templates/split.json"] = (
+        json.dumps(
+            {
+                "train_start": "2021-10-04T00:00:00Z",
+                "train_end": "2023-01-02T00:00:00Z",
+                "test_start": "2023-01-02T00:00:00Z",
+                "test_end": "2023-06-26T00:00:00Z",
+            },
+            indent=2,
+            sort_keys=True,
+            allow_nan=False,
+        )
+        + "\n"
+    )
+    files["templates/self_test.json"] = (
+        json.dumps(
+            {
+                "net_sharpe": 0.0,
+                "train_sharpe": None,
+                "test_start": "2023-01-02T00:00:00Z",
+                "test_end": "2023-06-26T00:00:00Z",
+                "method": "REPLACE: one line describing how this claim was produced",
+            },
+            indent=2,
+            sort_keys=True,
+            allow_nan=False,
+        )
+        + "\n"
+    )
     files["templates/comparators.json"] = (
         json.dumps(comparators, indent=2, sort_keys=True, allow_nan=False) + "\n"
     )
@@ -639,6 +671,51 @@ def main() -> int:
     if not isinstance(config, dict):
         print("FAIL: configuration.json must be a JSON object")
         return 1
+
+    # V63 wall law: a pre-registered self-test is REQUIRED, and it must sit strictly inside
+    # the visible slice. The team declares its own generalization split (SPLIT.json), claims
+    # the test-window result (SELF_TEST.json), and the organizer REPLAYS both windows with the
+    # kit engine (stress_lab.py --selftest). Claim-vs-replay mismatch is a fabrication fail.
+    rules_path = Path(__file__).resolve().parent / "docs" / "RULES.json"
+    wall = start_visible = None
+    try:
+        _rules = json.loads(rules_path.read_text())
+        _tr = _rules.get("training") or (_rules.get("calendar") or {}).get("training") or {}
+        wall = str(_tr.get("end"))[:10] or None
+        start_visible = str(_tr.get("start"))[:10] or None
+    except Exception:
+        pass
+    split_p = lane / "SPLIT.json"
+    claim_p = lane / "SELF_TEST.json"
+    _split_end = None
+    if not split_p.is_file():
+        problems.append("missing SPLIT.json (pre-registered generalization split, V63 law)")
+    else:
+        try:
+            _split = json.loads(split_p.read_text())
+            _ts, _split_end = str(_split["test_start"])[:10], str(_split["test_end"])[:10]
+            if _split_end <= _ts:
+                problems.append("SPLIT.json test_end must follow test_start")
+            if wall and _split_end > wall:
+                problems.append("SPLIT.json test window crosses the published wall")
+            if start_visible and _ts < start_visible:
+                problems.append("SPLIT.json test window starts before the visible slice")
+        except Exception as exc:
+            problems.append(f"SPLIT.json unreadable: {exc}")
+    if not claim_p.is_file():
+        problems.append("missing SELF_TEST.json (claimed net_sharpe for the declared split; "
+                        "the organizer replays it — verify with stress_lab.py --selftest)")
+    else:
+        try:
+            _claim = json.loads(claim_p.read_text())
+            _v = float(_claim["net_sharpe"])
+            if not math.isfinite(_v) or abs(_v) > 20.0:
+                problems.append("SELF_TEST.json net_sharpe is not a plausible number")
+            _ce = str(_claim.get("test_end"))[:10]
+            if _split_end and _ce and _ce != _split_end:
+                problems.append("SELF_TEST.json test_end does not match SPLIT.json")
+        except Exception as exc:
+            problems.append(f"SELF_TEST.json unreadable: {exc}")
 
     n_params = count_tunable(config)
     if n_params > args.max_params:

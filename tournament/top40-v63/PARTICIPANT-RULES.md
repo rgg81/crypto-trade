@@ -2,6 +2,32 @@
 
 Every submission in Top 40 V63 is judged at **both `1x` and `2x` trading costs** (`5 bps` fee + `2.5 bps` slippage base, 3-hour execution delay, actual funding settlements, impact surcharges). A book must survive the **worst cost view** (`2x`) and generalize across **crash, rally, and chop** regimes.
 
+## 0. The Wall — V63 feedback geography (read this first)
+
+The tape you receive is cut at a **published wall date** (`2023-06-26`, the end of the training
+window in `docs/RULES.json`). Everything at or beyond the wall is SEALED until the final reveal:
+the primary gate is the **104-week holdout window immediately past the wall**, plus a catchup
+confirmation window. Consequences you must design for:
+
+1. **Feedback is pre-wall only.** Every round's host feedback (curves, folds, crises, plateau,
+   gate names) is computed exclusively from your own lane on the visible slice. No organizer
+   number, rank, or verdict from beyond the wall exists during the field — not for you, not for
+   anyone. There is nothing to memorize and nothing to fish for.
+2. **The IS verdict is a process gate, not a performance ranking.** Rounds grade structure,
+   discipline, risk gates, fold consistency, crisis/plateau survival and your replayed self-test.
+   They do NOT rank books by visible-slice Sharpe, and no visible-slice Sharpe enters selection.
+   Every structurally-admitted, process-passing book goes to the sealed gate (deterministic
+   tie-breaks: last passing round, then lane identity).
+3. **You own your own validation — pre-registered.** Every lane MUST ship `SPLIT.json` (a test
+   window strictly inside the visible slice, with a train window before it) and `SELF_TEST.json`
+   (the net Sharpe your own methodology claims on that test window, plus its date span). The
+   organizer REPLAYS both windows with the kit engine and grades the **integrity delta**
+   (claim vs replay) and, at reveal, the **optimism gap** (your pre-wall claim vs sealed-window
+   performance). A claim the replay cannot reproduce is a fabrication failure, not a metric.
+   Verify before submitting: `python /work/kit/stress_lab.py /work/lane --selftest`.
+4. **The plateau test is binding.** Parameter perturbations (`--plateau`, +-20%) that flip your
+   verdict fail structural admission — brittle books never reach the gate.
+
 ## 1. Structural Admission Gates (Checked Every Round)
 1. **Assigned Strategy Family**: `configuration.json` MUST declare `"family"` matching your team's assigned family from:
    - `trend` — DIRECTIONAL sleeve
@@ -30,13 +56,13 @@ Every submission in Top 40 V63 is judged at **both `1x` and `2x` trading costs**
   - **Layer 1 (position stop losses)**: every position stop MUST lie inside `ctx.limits` (**`[0.03, 0.18]`**, i.e., `3%` to `18%`). Use `stop_from_vol(daily_vol, multiple, limits=ctx.limits)` rather than flat maximum stops.
   - **Layer 2 (portfolio drawdown throttle)**: use `drawdown_risk_scale(ctx.account, soft_dd=0.04, hard_dd=0.09, min_scale=0.20)` and `dual_window_vol(returns, weights)` from `t62sdk` so exposure contracts smoothly before drawdowns ever threaten the caps.
 - **Drawdown & Tail Caps**:
-  - Full-path max hourly drawdown `<= 12.0%` (hard account halt governor at `15.0%`). The governor is **per measured phase**: at each phase boundary (development/holdout/catchup start) the account risk overlay restarts — the halt flag clears, the high-water re-anchors to the boundary equity, and the desk carries its book into the new phase. A halt earned inside one phase cannot zero a later phase; it does fail the phase where it happened.
+  - Full-path max hourly drawdown `<= 12.0%` (hard account halt governor at `15.0%`). The governor is **per measured phase**: at each sealed phase boundary (holdout/catchup start) the account risk overlay restarts — the halt flag clears, the high-water re-anchors to the boundary equity, and the desk carries its book into the new phase. A halt earned inside one phase cannot zero a later phase; it does fail the phase where it happened.
   - Crash-regime max drawdown `<= 10.0%`
   - Worst single-day loss `<= 4.0%` (`-0.04`)
   - Underwater duration `<= 13,140` hours; active hour fraction `>= 10%`; turnover `<= 104x/yr`; fill costs `<= 5%/yr`; invalid decision share `<= 1%`.
-- **Crisis-Fold Resilience Floor (IS, no averaging)**: `fold-1`, `fold-2`, and `fold-3` are designated crisis folds. Each one individually must pass its structural gates, keep max hourly drawdown `<= 10.0%`, and stay inside the crisis loss budget (fold net return `>= -2.25%`), AND the three crisis folds COMPOUNDED must stay inside `crisis_set_maximum_loss` (`-3%`) — a book that dribbles losses through every collapse fold is not resilient either; calm folds can no longer average a crisis collapse away, and bleeding inside a collapse is a failure even when the basket bled far more. Profitability still binds fold-by-fold through the positive-fold fraction (`>= 62.5%` at base costs, `>= 50%` under the doubled-cost stress scenario — every fold must still clear ALL risk gates at every cost), the block sign test, and a mean net Sharpe `>= 0.0` across bear-designated folds. Fold windows inside the designated crisis set are judged by the crisis survival law above (that is their law, per this edition); bear-Sharpe binds bear-designated folds outside the crisis set.
-- **Overall Fold Gates**: chronological training folds positive `>= 5/8` (`62.5%`) at base costs and `>= 4/8` (`50%`) under the doubled-cost stress scenario; every fold passes its full risk gates at both costs regardless.
-- **Phase Decision Model (V63: regime-relative scorecard, not an absolute Sharpe floor)**: `development`, `holdout`, and `catchup` are judged against the equal-weight basket path the window actually delivered — see Section 3 — plus a cadence-honest block sign test: at least `60%` of consecutive 13-week blocks in the phase must be net positive. There is no point-Sharpe hurdle and no confidence-interval hurdle on these short windows; structural safety gates (drawdown, worst day, costs, breadth, beta, invalid decisions) apply unchanged. Profit concentration (share of positive block return coming from the single best block) is scored continuously, not failed as a binary gate.
+- **Crisis-Fold Resilience Floor (IS, no averaging)**: `fold-2` and `fold-4` are designated crisis folds (Terra/LUNA collapse, FTX collapse). Each one individually must pass its structural gates, keep max hourly drawdown `<= 10.0%`, and stay inside the crisis loss budget (fold net return `>= -2.25%`), AND both crisis folds COMPOUNDED must stay inside `crisis_set_maximum_loss` (`-3%`) — a book that dribbles losses through every collapse fold is not resilient either; calm folds can no longer average a crisis collapse away, and bleeding inside a collapse is a failure even when the basket bled far more. Profitability still binds fold-by-fold through the positive-fold fraction (`>= 62.5%` at base costs, `>= 50%` under the doubled-cost stress scenario — every fold must still clear ALL risk gates at every cost), the block sign test, and a mean net Sharpe `>= 0.0` across bear-designated folds. Fold windows inside the designated crisis set are judged by the crisis survival law above (that is their law, per this edition); bear-Sharpe binds bear-designated folds outside the crisis set.
+- **Overall Fold Gates**: chronological training folds positive `>= 4/5` (`62.5%`) at base costs and `>= 3/5` (`50%`) under the doubled-cost stress scenario; every fold passes its full risk gates at both costs regardless.
+- **Phase Decision Model (V63: regime-relative scorecard, not an absolute Sharpe floor)**: `holdout` and `catchup` — the sealed windows — are judged against the equal-weight basket path the window actually delivered — see Section 3 — plus a cadence-honest block sign test: at least `60%` of consecutive 13-week blocks in the phase must be net positive. There is no point-Sharpe hurdle and no confidence-interval hurdle on these short windows; structural safety gates (drawdown, worst day, costs, breadth, beta, invalid decisions) apply unchanged. Profit concentration (share of positive block return coming from the single best block) is scored continuously, not failed as a binary gate.
 
 ## 3. All-Weather Regime Gates (Crash / Rally / Chop) — THE decision model
 Regimes are classified on 13-week basket blocks (`crash`: net `<= -15%` or drawdown `>= 35%` while net `< 0`; `rally`: net `>= +20%`; `chop`: intermediate sideways quarters). V63 grades these obligations jointly (aggregated), NOT as per-window unanimity:
@@ -48,7 +74,7 @@ Regimes are classified on 13-week basket blocks (`crash`: net `<= -15%` or drawd
 
 ## 4. Certification, Stress Testing & Generalization Ranking
 - **Mandatory 8-Shock Stress Suite**: Finalists must survive all 8 coherent shocks (`directional_gap`, `trend_reversal_whipsaw`, `correlation_concentration`, `adverse_funding`, `execution_liquidity`, `lifecycle_universe_exit`, `missing_stale_information`, `joint_shock_restart`) with drawdown/loss `<= 15%`.
-- **Unseen-Scenario Crisis Resilience (Local + Host Round Feedback)**: Every round's host feedback reports your strategy's performance across 19 deterministic synthetic unseen market conditions in five classes, built strictly from training data: event shocks (`synth_flash_crash_cascade`, `synth_single_name_implosion`, `synth_multi_name_cascade`, `synth_delisting_and_stale`, `synth_funding_squeeze`, `synth_real_episode_splice`), regime-length tapes (`synth_prolonged_bear`, `synth_grinding_altcoin_winter`, `synth_carry_unwind_stagflation`, `synth_mirrored_bear_tape`, `synth_deadcat_grind`), path structure (`synth_whipsaw_v_reversal`, `synth_extended_chop`, `synth_dominance_rotation`), market microstructure (`synth_liquidity_crunch_3x`), and generic scale/sign transforms (`synth_funding_compression`, `synth_correlation_spike`, `synth_vol_scaling_half`, `synth_vol_scaling_double`) — the last class is pure scale/rescaling of the tape (funding compressed to 20% in both signs; dispersion halved and doubled around a preserved expected return; correlation forced toward one common factor), so an edge that only pays under ONE volatility or funding regime is exposed there. V63 changes two things teams must design for: (1) victims, onsets and anchors are RE-DRAWN per team and per round, so surviving one memorized tape is not enough — the shape of the stress, not its identity, must be handled; (2) from round 3 each tape is run at a severity ladder (`1.0x` and `1.5x`), and the degradation slope across rungs feeds pre-holdout ranking — a book that collapses as conditions deepen loses rank even if it survives unit severity. Use `/work/kit/stress_lab.py --full --plateau` (and `--severity 1.5 --draw N`) during research; pre-holdout selection penalizes failed crises, steep severity degradation, and regime-length tape fragility.
+- **Unseen-Scenario Crisis Resilience (Local + Host Round Feedback)**: Every round's host feedback reports your strategy's performance across 19 deterministic synthetic unseen market conditions in five classes, built strictly from training data: event shocks (`synth_flash_crash_cascade`, `synth_single_name_implosion`, `synth_multi_name_cascade`, `synth_delisting_and_stale`, `synth_funding_squeeze`, `synth_real_episode_splice`), regime-length tapes (`synth_prolonged_bear`, `synth_grinding_altcoin_winter`, `synth_carry_unwind_stagflation`, `synth_mirrored_bear_tape`, `synth_deadcat_grind`), path structure (`synth_whipsaw_v_reversal`, `synth_extended_chop`, `synth_dominance_rotation`), market microstructure (`synth_liquidity_crunch_3x`), and generic scale/sign transforms (`synth_funding_compression`, `synth_correlation_spike`, `synth_vol_scaling_half`, `synth_vol_scaling_double`) — the last class is pure scale/rescaling of the tape (funding compressed to 20% in both signs; dispersion halved and doubled around a preserved expected return; correlation forced toward one common factor), so an edge that only pays under ONE volatility or funding regime is exposed there. V63 changes two things teams must design for: (1) victims, onsets and anchors are RE-DRAWN per team and per round, so surviving one memorized tape is not enough — the shape of the stress, not its identity, must be handled; (2) from round 3 each tape is run at a severity ladder (`1.0x` and `1.5x`), and the degradation slope across rungs feeds the process verdict — a book that collapses as conditions deepen fails crisis discipline even if it survives unit severity. Use `/work/kit/stress_lab.py --full --plateau` (and `--severity 1.5 --draw N`) during research. Remember: there is no performance ranking to game — crisis, plateau and self-test failures simply bar you from the sealed gate.
 - **Mandatory Powered Signal Test**: Certification requires a field-adjusted (`alpha / 12`) `24`-block beta-neutralized alpha lower bound `> 0`, annualized risk-adjusted alpha `>= 2%/yr`, non-negative overall book return, AND non-negative alpha in down-market blocks.
 - **Preflight**: Run BOTH `python /work/kit/check_lane.py /work/lane --family <your_family>` AND `python /work/kit/stress_lab.py /work/lane --full --plateau` before concluding every round.
 
@@ -57,12 +83,11 @@ The following law set is frozen BEFORE the field and is not tuned to rescue any 
 Development in prior editions showed that crisis-survival alone does not generalize; the laws
 below state what V63 requires, evaluated only against YOUR OWN lane's published curves.
 
-- **P1 Transparent fold validation**: there are no hidden folds. All eight predeclared training
+- **P1 Transparent fold validation**: there are no hidden folds. All five predeclared training
   folds ARE the validation layer; after-round feedback shows every fold leg (walk-forward,
-  per-fold rows, gate failures). The deep-dive ranker scores the MINIMAX across all folds — the
-  worst fold's mean Sharpe across the 1x/2x cost scenarios binds, plus the spread. Robustness on
-  the worst visible quarter is what gets ranked: there is no secret exam to memorize — the exam is
-  the whole visible calendar and you must survive its worst quarter.
+  per-fold rows, gate failures). Fold scores never rank or select you: they are process gates
+  (positive-fold fraction, per-fold risk gates). The exam is not the visible calendar's Sharpe —
+  it is the sealed 104-week window past the wall, which no feedback ever touches.
 - **P2 Mechanism registry**: every family maps to a declared economic mechanism with falsifiable
   attribution predictions (funding share, dispersion tercile, persistent-move share, rally share).
   At evaluation the organizer splits your realized P&L by funding sign, dispersion, liquidity and
