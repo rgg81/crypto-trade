@@ -11,9 +11,12 @@ forward numbers are withheld (``evidence_class = "refused"``).
 Paper authority permits NO real orders and NO live capital. Historical and forward evidence are
 strictly separated.
 
-    python tools/paper_v62.py prepare --release <release> --desks team-03,team-05,team-06,ensemble-03-05-06
-    python tools/paper_v62.py cycle   --root state/top40v62/paper [--desk team-03] [--proxy http://127.0.0.1:8000]
+    python tools/paper_v62.py prepare --release <reveal-root> --desks team-05
+    python tools/paper_v62.py cycle   --root state/top40v62/paper [--desk team-05] [--proxy http://127.0.0.1:8000]
     python tools/paper_v62.py status  --root state/top40v62/paper
+
+Promotion basis: organizer discretion (Roberto, 2026-12-22) — NON-QUALIFYING desk.
+team-05 r2 never passed the V62 ladder; forward tape never counts as ladder evidence.
 """
 
 from __future__ import annotations
