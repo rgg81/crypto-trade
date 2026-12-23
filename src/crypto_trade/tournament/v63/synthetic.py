@@ -249,7 +249,7 @@ def rehearse(out, *, phase="development"):
         python=ROOT / ".venv/bin/python",
         sdk_parent=out / "kit",
         sandbox="bwrap",
-        cpus=(15,),
+        cpus=tuple(design["runtime"]["cpu_ids"]),
         sdk_package="t62sdk",
         configuration=worker_config,
     )

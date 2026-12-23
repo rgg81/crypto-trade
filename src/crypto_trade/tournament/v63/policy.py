@@ -93,9 +93,12 @@ def engine_policy(design, *, team=None):
         ),
         host=dataclasses.replace(
             RETAINED_PROTOCOL.host,
-            organizer_cpus=(15,),
+            # CPU identity comes from the frozen design (V63 organizer core = runtime.cpu_ids),
+            # never from a forked literal: V62's CPU15 bled through the fork and broke every
+            # tool that runs pinned to the edition's own core.
+            organizer_cpus=tuple(design["runtime"]["cpu_ids"]),
             organizer_max_cpus=1,
-            team_cpu_sets=((15,),),
+            team_cpu_sets=(tuple(design["runtime"]["cpu_ids"]),),
             team_memory_max=f"{execution['strategy_runtime']['max_memory_mb']}M",
             team_cpu_quota="100%",
         ),

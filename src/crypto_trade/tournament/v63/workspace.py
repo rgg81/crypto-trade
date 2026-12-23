@@ -84,7 +84,7 @@ def prepare_stage(
     spec = jail.JailSpec(
         team,
         stage,
-        (15,),
+        tuple(policy.host.organizer_cpus),
         policy.host.team_memory_max,
         policy.host.team_cpu_quota,
         binds=(
@@ -108,8 +108,8 @@ def verify_stage(spec, *, design, number, synthetic=False):
     design = validate_design(design)
     if spec.team not in {entry["team"] for entry in design["roster"]["assignments"]}:
         raise ValueError("stage team not in V14 roster")
-    if spec.cpus != (15,):
-        raise ValueError("V63 stages require CPU 17 only")
+    if spec.cpus != tuple(design["runtime"]["cpu_ids"]):
+        raise ValueError("V63 stages must run on the design runtime CPUs only")
     # Compare memory as string format (systemd format: "8192M")
     expected_memory = f"{design['execution']['strategy_runtime']['max_memory_mb']}M"
     if spec.memory_max != expected_memory:

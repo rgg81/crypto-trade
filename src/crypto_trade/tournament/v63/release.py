@@ -144,7 +144,7 @@ class PreparedRelease:
             python=python,
             sdk_parent=kit,
             sandbox="plain" if self.synthetic else "bwrap",
-            cpus=(15,),
+            cpus=tuple(self.design["runtime"]["cpu_ids"]),
             sdk_package="t62sdk",
         )
 

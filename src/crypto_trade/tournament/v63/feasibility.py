@@ -492,7 +492,7 @@ def feasibility_report(
     *,
     phases: tuple = ("development",),
     work_root=None,
-    cpus: tuple = (15,),
+    cpus: tuple | None = None,
     evaluate=None,
 ) -> dict:
     """I1 certificate for a design, by ENGINE REPLAY of legal witnesses. Read-only vs the store.
@@ -503,6 +503,9 @@ def feasibility_report(
     must be the freeze-draft (state="frozen"): the actual-executed path validates the frozen law,
     and the certificate digest binding then covers exactly the design that will be released.
     """
+
+    if cpus is None:
+        cpus = tuple(design["runtime"]["cpu_ids"])
     unknown = [p for p in phases if p not in design["calendar"] or p == "training"]
     if unknown:
         raise ValueError(f"phases outside the frozen evaluation calendar: {unknown}")
