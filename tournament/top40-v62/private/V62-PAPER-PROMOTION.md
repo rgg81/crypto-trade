@@ -45,3 +45,24 @@ unselected future data, not a coronation.
 Paper only. No `launch.json`, no orders, no capital. This desk adds no qualification to any book and
 changes no V62 ladder classification: 2 IS passes, 0 holdout passes, **0 ladder-qualified desks**;
 team-05's desk is a *research observation*, labelled so in every receipt.
+
+## Cycle-1 parity fault — resolved 2026-12-23
+
+Cycle `20261223T085652Z` returned `parity=FAIL` (uniform 0.844977 book scaling from the first
+development week). Root cause (adversarially verified, bit-exact): the desk fork omitted the
+**V62-A5 per-phase account-overlay reset** that the harness injects into `EngineConfig`
+(`qualification.py:432-449`); the desk's drawdown throttle therefore carried across phase
+boundaries, while the frozen catchup reports restart the overlay at each phase. The frozen
+evidence itself was re-proven byte-identical after a stage rebuild (report hash equal, all
+checkpoints equal), so the fault was purely in desk replay wiring — not data, not the bundle.
+
+Fix `80d32a99` mirrors the harness injection. Verification cycle `20261223T100000Z`:
+`parity=PASS | weeks 229/229 | fills 7749/7749 identical | equity identical | seam checkpoint
+identical` → forward marks from this cycle onward are valid: `fwd=705h ret=+0.90% dd=5.93%`,
+`2x +0.71%`, decisions 4, positions 23. Cycle-1's forward marks stay void.
+
+Timer `top40v62-paper.timer` activated 2026-12-23 (hourly `:43` UTC, fleet-unique minute).
+Cleanup note: `~/.top40v62-stage` was deleted in the same-day disk cleanup and rebuilt
+deterministically — `toolchain.json` restored byte-identical to the release-bound
+`9de32b4ab7c7…` and the training mount to the original sealed identity `is-9500c615…`;
+no released number changed.
