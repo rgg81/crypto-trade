@@ -448,14 +448,24 @@ def evaluate_numerical(
         )
     checkpoints = sorted(
         {
-            interval(calendar[key])[0]
-            for key in ("development", "holdout", "catchup")
-            if interval(calendar[key])[0] <= end
-        }
-        | {
-            interval(calendar[key])[1]
-            for key in ("training", "development", "holdout", "catchup")
-            if interval(calendar[key])[1] <= end
+            stamp
+            for stamp in (
+                {
+                    interval(calendar[key])[0]
+                    for key in ("development", "holdout", "catchup")
+                    if interval(calendar[key])[0] <= end
+                }
+                | {
+                    interval(calendar[key])[1]
+                    for key in ("training", "development", "holdout", "catchup")
+                    if interval(calendar[key])[1] <= end
+                }
+            )
+            # V63 wall geography: under the wall division development.start IS the generation
+            # origin, which lies BEFORE the fold-origin replay window. A seam the run can never
+            # reach is not an expected checkpoint; clamp the seam set to the replayed window
+            # (legacy post-wall calendars are unaffected: their seams all sit inside it).
+            if origin <= stamp <= end
         }
     )
     run_args = dict(
