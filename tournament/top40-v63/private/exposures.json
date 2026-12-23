@@ -1,0 +1,21 @@
+{
+ "schema": "top40-v63-exposures-v1",
+ "entries": [
+  {
+   "description": "Historical Binance USD-M generation consumed by every retrospective edition through 2026-11-24 (top40-v52 end-to-end; top40-v54 holdout+catchup reveal 2026-12-15; top40-v55/v56/v57 same division; top40-v58 full ladder closed 2026-12-18, 0/12 qualified, windows organizer-opened; top40-v61 closed 2026-12-20, 0/12 ladder, deep-dive 1/12; top40-v62 formal field closed 2026-12-22: 36/36 IS rounds, 2 IS passes, 0/2 formal holdout, plus a full-field diagnostic reveal 2026-12-23 measuring ALL twelve books on the old holdout 2025-07-21..2026-07-20 and catchup 2026-07-27..2026-11-24 (organizer-only; never fed back to lanes). V63 inherits the FIXED cross-edition benchmark under its own NEW wall geography (design.json calendar.reuse_disclosure, policy fixed_cross_edition_benchmark): visible slice 2021-10-04..2023-06-26 (development == training; feedback pre-wall only), sealed gate holdout 2023-07-03..2025-06-30, catchup 2025-07-07..2026-11-24. Critical disclosure: the gate's first ~13 months (2023-07-03..2024-07-08) were the TRAINING span of every prior edition (V52..V62 training ended 2024-07-08), so those bars are familiar history to the same twelve teams even though V63 lanes never mount sealed bytes. Evidence class is code-capped at retrospective_screening while this disclosure stands; no V63 report may present sealed-window results as unseen fresh confirmation. Forward paper remains the certification tier.",
+   "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+   "period": {
+    "start": "2021-10-04T00:00:00Z",
+    "end": "2026-11-24T00:00:00Z"
+   }
+  },
+  {
+   "description": "V63 organizer toolchain: ~/.top40v63-stage provisioned 2026-12-23 under CPU17 single-thread identity; pinned native CLI 0.177.4; sealed generation read by reference from ~/crypto-trade-data (zero edition-owned market bytes).",
+   "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+   "period": {
+    "start": "2021-10-04T00:00:00Z",
+    "end": "2026-11-24T00:00:00Z"
+   }
+  }
+ ]
+}

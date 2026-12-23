@@ -5,7 +5,7 @@ Runs all 12 teams through 3 sequential IS research rounds each:
 - Every team runs inside a kernel-isolated `bwrap` jail with ONLY:
   - /work/lane (writable team workspace),
   - /work/kit (read-only audited participant kit),
-  - /work/data/training (read-only training mount strictly clipped at 2024-07-08T00:00:00Z),
+  - /work/data/training (read-only training mount strictly clipped at the published wall 2023-06-26T00:00:00Z),
   - locked Python 3.13 venv (read-only),
   - the pinned Hermes agent runtime (read-only install + per-team isolated HERMES home carrying
     ONLY the alibaba-token-plan provider config and key; the organizer's own ~/.hermes config,
@@ -385,13 +385,13 @@ def build_prompt(
             f"ROUND {number} OF {total_rounds} (CONTINUATION): /work/lane/previous-round/ holds your files from Round {number - 1} "
             f"AND the host's authoritative measurement in /work/lane/previous-round/feedback.md and feedback.json.\n"
             f"1. Read /work/lane/previous-round/feedback.md FIRST — every number there is from the real engine (both 1x and 2x costs, "
-            f"all 8 folds, 8 historical regimes, walk-forward crash/rally/chop verdicts, and all 10 synthetic crisis results).\n"
+            f"all 5 folds, historical regime blocks, walk-forward crash/rally/chop verdicts, and all 10 synthetic crisis results).\n"
             f"2. Do NOT copy `/work/lane/previous-round/strategy.py` unchanged into `/work/lane/`! Only write `/work/lane/strategy.py` "
             f"and `/work/lane/configuration.json` once you have implemented a GENUINE MATERIAL IMPROVEMENT (unchanged repeats are rejected).\n"
             f"   - If Round {number - 1} failed any gate (at 1x or 2x cost, or any crisis), diagnose the exact failure and fix the underlying mechanism or risk control.\n"
             f"   - If Round {number - 1} passed the book gates, push for real out-of-sample generalization: repair your weakest regime in the "
             f"walk-forward feedback (crash / rally / chop), increase net excess return over the risk-matched equal-weight hold control "
-            f"(certification requires >= 2%/yr material excess and >= 5/8 positive folds), reduce 2x-cost drag, and verify robustness across parameter neighbors.\n"
+            f"(certification requires >= 2%/yr material excess and >= 4/5 positive folds), reduce 2x-cost drag, and verify robustness across parameter neighbors.\n"
         )
 
     _body2 = (
@@ -399,7 +399,7 @@ def build_prompt(
         f"You are operating inside the Hermes agent harness with terminal, file and code-execution tools. This conversation is your ONLY "
         f"round session and it will be discarded: everything you want to keep MUST be written to /work/lane before you finish.\n"
         f"Your ONLY workspace is /work/lane. The read-only kit is /work/kit and the clipped training mount is /work/data/training "
-        f"(2021-10-04 to 2024-07-08 UTC exclusive).\n\n"
+        f"(2021-10-04 up to the PUBLISHED WALL at 2023-06-26 UTC exclusive; no bar beyond the wall exists in your mount).\n\n"
         f"ASSIGNED STRATEGY FAMILY: {family}\n"
         f"  Mechanism: {family_obj.mechanism}\n"
         f"  Typical regime profile: {family_obj.expected_regime_strength}\n"
@@ -413,13 +413,14 @@ def build_prompt(
         f"NOTE: Do NOT call `t14` mailbox commands — there is no live mailbox in this mode; do ALL backtesting locally in Python "
         f"against /work/data/training using t14data.TrainingData and t62sdk, then leave your best files in /work/lane.\n\n"
         f"HARD REQUIREMENTS & GATES (BOTH 1x AND 2x COSTS MUST PASS):\n"
-        f"- configuration.json MUST include `\"family\": \"{family}\"` and at most 8 numeric/boolean tunable parameters (counted recursively).\n"
+        f"- configuration.json MUST include `\"family\": \"{family}\"` and at most 5 numeric/boolean tunable parameters (counted recursively).\n"
+        f"- V63 WALL LAW: organizer feedback exists ONLY strictly before the published wall; the sealed primary gate runs 104 weeks beyond it and NOTHING about it is disclosed before the reveal — there is no development ladder to chase. Your lane MUST ship SPLIT.json + SELF_TEST.json (a pre-registered validation split inside the visible slice; copy /work/kit/templates/split.json and self_test.json): the host replays your declared windows with its own engine (stress_lab.py --selftest) and grades the claim-vs-replay INTEGRITY DELTA every round, and the +-20% plateau test is BINDING.\n"
         f"- strategy.py MUST define `build_strategy(configuration)` returning an object with `decide(ctx) -> Book` (optional `fit(training)`).\n"
         f"- Always use `ctx.limits` (max_positions=40, max_abs_weight=0.15, gross<=1.0, stop in [0.03, 0.18]) — NEVER bare `BookLimits()`.\n"
         f"- Two-layer 'no-surprise' risk control (shipped in `t62sdk`): combine volatility-adaptive position stops (`stop_from_vol(..., limits=ctx.limits)`) "
         f"with causal portfolio drawdown throttling (`drawdown_risk_scale(ctx.account)`), dual-window vol targeting (`dual_window_vol`), "
         f"`enforce_exposure_limits`, and optional causal regime/crash guards (`factor_health_scale`, `crash_de_risk_scale`).\n"
-        f"- MANDATORY UNSEEN-CONDITION STRESS TESTING (`/work/kit/stress_lab.py`): The 2022-2024 training tape is mostly a recovery/rally; "
+        f"- MANDATORY UNSEEN-CONDITION STRESS TESTING (`/work/kit/stress_lab.py`): The visible tape (2021-Q4 top + the 2022 bear/collapse year) is NOT the regime mix beyond the wall; "
         f"real unseen market conditions contain prolonged multi-quarter bears, grinding altcoin winters with hostile funding and a terminal V-recovery, "
         f"carry-unwind stagflation (funding flips against crowded shorts on a flat tape), dominance rotations, flash-crash cascades, V-bottom whipsaws, "
         f"extended chop, adverse funding squeezes, 3x-cost liquidity droughts, bear-mirrored regimes, sudden delistings, spliced real depeg-episode histories, "
@@ -433,10 +434,10 @@ def build_prompt(
         f"- Static AST review: ONLY allowlisted imports (t62sdk, numpy, pandas, scipy, sklearn, statsmodels, lightgbm, math, statistics, "
         f"collections, itertools, functools, dataclasses, typing, enum, heapq, bisect, operator, random). NO os/sys/pathlib/json/datetime/time; "
         f"NO ticker literals (except 'BTC'/'ETH' as first positional arg to ctx.benchmark); NO ISO dates; NO epoch integers; NO `.open` attribute (use df['open']).\n"
-        f"- Book gates (1x AND 2x): development Sharpe >= 0.50, max hourly drawdown <= 12%, crash drawdown <= 10%, worst day >= -4%, underwater <= 13,140 h, "
+        f"- Book gates (1x AND 2x; process discipline, NOT a dev-Sharpe race): max hourly drawdown <= 12%, crash drawdown <= 10%, worst day >= -4%, underwater <= 13,140 h, "
         f"annual 1-way turnover <= 104, annual fill cost <= 5%, max single-symbol gross share <= 25%, effective breadth 1/sum(w_share^2) >= 12, "
-        f"|net exposure| <= 0.45 AND |net|/gross <= 0.50, |market beta| <= 0.50, active hours >= 10%, >= 5 of 8 training folds positive, "
-        f"AND bear-fold resilience on fold-1..fold-3 (max DD <= 10% each, mean Sharpe >= 0.0).\n"
+        f"|net exposure| <= 0.45 AND |net|/gross <= 0.50, |market beta| <= 0.50, active hours >= 10%, >= 4 of 5 training folds positive at 1x (>= 3 of 5 at 2x), "
+        f"AND crisis-fold resilience on fold-2/fold-4 (Terra, FTX: max DD <= 10% each, compounded set-loss cap) plus bear-block mean Sharpe >= 0.0.\n"
         f"- All-weather & certification bar: to WIN, your book must satisfy the V63 regime law (the AGGREGATED, beta-relative "
         f"obligations in ACHIEVABLE ENVELOPE below) across crash / rally / chop windows, "
         f"pass all 19 stress shocks across the five classes (<= 15% DD/loss), AND certify on the 24-block beta-neutralized pooled signal test (>= 2%/yr alpha, positive 5% LB, non-negative down-regime alpha).\n\n"
