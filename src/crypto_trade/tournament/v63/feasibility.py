@@ -194,38 +194,60 @@ def build_strategy(configuration):
                     if float((score > 0.0).mean()) <= 0.35:
                         unit = unit * 0.5
                 elif mode == "breakout":
-                    # V63 I1 run-4 witness: the symmetric squeeze-triggered vol-breakout
-                    # archetype with stop-managed exits — the shape that earned in the 2022
-                    # collapse quarters (breakdown shorts) and the 2023 release (breakout
-                    # longs). Its leg logic is the INVERSE of the carry book's: continuation
-                    # breakdowns ARE the signal; compressed-vol (squeeze-release) entries
-                    # filter the whipsaw chop where naive breakouts bleed turnover; a long
-                    # can only trigger above the N-day high, so knife-catch is excluded by
-                    # construction. Kit-causal data only; shared risk tail below.
+                    # V63 I1 run-5 witness: the Donchian vol-breakout archetype with
+                    # stop-managed exits — the shape that earned in the 2022 collapse quarters
+                    # (breakdown shorts) and the 2023 release (breakout longs). Run-4 defect
+                    # fixed: a squeeze filter evaluated ON the break day rejects everything,
+                    # because breakouts ARE volatility expansion; the squeeze must be measured
+                    # BEFORE the break (compressed coils release hardest). Entry: 40d-high
+                    # close with 7d-ago vol compression; or 40d-low close (continuation
+                    # shorts — the 2022 revenue engine). Knife-catch longs are impossible by
+                    # construction (a long requires a NEW HIGH); melt-chasing shorts are
+                    # capped so the book never shorts vertical squeezes.
                     bd = max(20, int(configuration.get("breakout_days", 40))) * 24
                     sq = max(10, int(configuration.get("squeeze_days", 14))) * 24
-                    if len(close) <= bd + 2:
+                    need = bd + sq + 8
+                    if len(close) <= need:
+                        # The shared header fetches max(lookback,960) hours; a Donchian book
+                        # needs break-window + coil-window bars (+ slack for the shifts).
+                        close = ctx.bars("close", hours=max(lookback, need + 48), symbols=universe)
+                        close = close.dropna(axis=1, how="all")
+                    if len(close) <= need or close.shape[1] < 2:
                         return Book(())
                     prior_high = close.shift(1).rolling(bd, min_periods=bd // 2).max().iloc[-1]
                     prior_low = close.shift(1).rolling(bd, min_periods=bd // 2).min().iloc[-1]
                     last = close.iloc[-1]
                     lr = np.log(close.where(close > 0.0) / close.where(close > 0.0).shift(1))
-                    rv_s = lr.rolling(sq, min_periods=sq).std().iloc[-1]
-                    rv_l = lr.rolling(bd, min_periods=bd).std().iloc[-1]
-                    squeeze = (rv_s / rv_l.where(rv_l > 0.0) < 0.75).fillna(False)
-                    margin_up = (last / prior_high.where(prior_high > 0.0) - 1.0).where(squeeze)
-                    margin_up = margin_up[margin_up > 0.0]
-                    margin_dn = (prior_low.where(prior_low > 0.0) / last - 1.0).where(squeeze)
-                    margin_dn = margin_dn[margin_dn > 0.0]
-                    longs = list(margin_up.sort_values(ascending=False).index[:per_side])
-                    shorts = list(margin_dn.sort_values(ascending=False).index[:per_side])
-                    if len(longs) + len(shorts) < 2:
+                    rv_num = lr.rolling(sq, min_periods=sq).std()
+                    rv_den = lr.rolling(bd, min_periods=bd).std()
+                    rv_ratio = rv_num / rv_den.where(rv_den > 0.0)
+                    coil = (rv_ratio.shift(max(24, sq // 2)).iloc[-1] < 0.85).fillna(False)
+                    r7 = (last / close.iloc[-max(1, min(len(close) - 1, 7 * 24))] - 1.0)
+                    mask_l = (last > prior_high).fillna(False)
+                    longs = list(mask_l[mask_l].index)
+                    if coil.any():
+                        coiled = [s for s in longs if bool(coil.get(s, False))]
+                        longs = coiled or longs
+                    mask_s = (last < prior_low).fillna(False)
+                    shorts = [
+                        s for s in mask_s[mask_s].index
+                        if float(r7.get(s, 0.0)) < 0.45
+                    ]
+                    ranked_l = sorted(
+                        longs, key=lambda s: float(last[s] / max(prior_high[s], 1e-12)),
+                        reverse=True,
+                    )[:per_side]
+                    ranked_s = sorted(
+                        shorts, key=lambda s: float(max(prior_low[s], 1e-12) / last[s]),
+                        reverse=True,
+                    )[:per_side]
+                    if len(ranked_l) + len(ranked_s) < 2:
                         return Book(())
-                    unit = pd.Series(0.0, index=longs + shorts, dtype=float)
-                    if longs:
-                        unit.loc[longs] = 0.5 / float(len(longs))
-                    if shorts:
-                        unit.loc[shorts] = -0.5 / float(len(shorts))
+                    unit = pd.Series(0.0, index=ranked_l + ranked_s, dtype=float)
+                    if ranked_l:
+                        unit.loc[ranked_l] = 0.5 / float(len(ranked_l))
+                    if ranked_s:
+                        unit.loc[ranked_s] = -0.5 / float(len(ranked_s))
                 else:  # "tilt": the legal shape of a trend sleeve — the kit SDK projects any
                     # book without an opposite leg to zero, so every state is a hedged tilt whose
                     # SIGN follows the regime. Breadth (share of the universe with positive
