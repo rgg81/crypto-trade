@@ -1067,3 +1067,87 @@ def test_sealed_replays_keep_fold_cadence_binding():
     v = fz._scenario_verdict(scenario, "holdout")
     assert "positive_fold_fraction" in v["generalization_failed_checks"]
     assert v["generalization_status"] == "failed"
+
+
+def _advisory_probe_artifact(*, stamp, nets, sharpe_by_fold=None, dev_end="2023-06-26T00:00:00Z"):
+    """Build a minimal receipt body whose verdict must re-derive under the spine law."""
+    folds = {}
+    for fid, net in nets.items():
+        folds[fid] = {
+            "gates": {"status": "passed"},
+            "net_return": net,
+            "net_sharpe": (sharpe_by_fold or {}).get(fid, 0.5),
+            "maximum_hourly_drawdown": 0.03,
+        }
+    return {
+        "numerical_status": "passed",
+        "scenarios": {
+            "cost-1.0": {
+                "cost_multiplier": 1.0,
+                "account_halted": False,
+                "account_ruined": False,
+                "operational_halt": False,
+                "phases": {"development": {"end_exclusive": dev_end, "gates": {"status": "passed"}}},
+                "folds": folds,
+                "generalization": {
+                    "status": "passed",
+                    "checks": {
+                        "positive_fold_fraction": not (stamp.get("positive_fold_fraction") is False),
+                        "bear_fold_resilience": not (stamp.get("bear_fold_resilience") is False),
+                        "all_fold_risk_activity_costs": True,
+                        "crisis_fold_resilience": True,
+                        "full_account_safety": True,
+                        **({"extra_binding_check": stamp["extra"]} if "extra" in stamp else {}),
+                    },
+                    **({"advisory_checks": dict(stamp)} if stamp else {}),
+                },
+            }
+        },
+    }
+
+
+def test_certificate_verifier_rederives_advisory_and_reforges_forgery():
+    """The verifier re-derives the spine demotion from live design + receipt numbers. A stamp
+    that lies, covers an unknown key, sits on a sealed-crossing window, or exists under a
+    legacy calendar must void the derivation; an honest stamp inside scope must pass."""
+    import copy
+    import json
+    from pathlib import Path as _P
+    from crypto_trade.tournament.v63 import feasibility as fz
+
+    design = json.loads((_P(__file__).parents[3] / "tournament" / "top40-v63" / "design.json").read_text())
+    declared = [f["id"] for f in design["evaluation"]["folds"]]
+    # 2/5 positive folds -> cadence fails (needs 4/5); bear folds (non-crisis) mean-sharpe < 0
+    nets = {fid: (0.01 if i % 2 == 0 else -0.01) for i, fid in enumerate(declared)}
+    sharpe = {fid: (-0.5 if fid in ("fold-1", "fold-3") else 0.5) for fid in declared}
+    honest = _advisory_probe_artifact(
+        stamp={"positive_fold_fraction": False, "bear_fold_resilience": False},
+        nets=nets, sharpe_by_fold=sharpe,
+    )
+    assert fz._derive_artifact_verdict(honest, design) is True
+    # lying stamp: claims the cadence check FAILED when recomputation says it passed
+    lying_nets = {fid: 0.02 for fid in declared}
+    lying = _advisory_probe_artifact(
+        stamp={"positive_fold_fraction": False, "bear_fold_resilience": False},
+        nets=lying_nets, sharpe_by_fold={"fold-1": 1.0, "fold-3": 1.0},
+    )
+    assert fz._derive_artifact_verdict(lying, design) is False
+    # overreach: advisory may not cover any other key
+    over = _advisory_probe_artifact(
+        stamp={"positive_fold_fraction": False, "bear_fold_resilience": False, "extra": False},
+        nets=nets, sharpe_by_fold=sharpe,
+    )
+    assert fz._derive_artifact_verdict(over, design) is False
+    # out of scope: window crosses the wall
+    crossed = _advisory_probe_artifact(
+        stamp={"positive_fold_fraction": False, "bear_fold_resilience": False},
+        nets=nets, sharpe_by_fold=sharpe, dev_end="2025-01-06T00:00:00Z",
+    )
+    assert fz._derive_artifact_verdict(crossed, design) is False
+    # legacy calendar (development != training): stamp void, cadence binds again
+    legacy = copy.deepcopy(design)
+    legacy["calendar"]["development"] = {"start": "2021-10-04T00:00:00Z", "end": "2022-10-03T00:00:00Z"}
+    assert fz._derive_artifact_verdict(honest, legacy) is False
+    # and with NO stamp at all on a failing cadence, the check stays binding on wall geography too
+    unstamped = _advisory_probe_artifact(stamp={}, nets=nets, sharpe_by_fold=sharpe)
+    assert fz._derive_artifact_verdict(unstamped, design) is False

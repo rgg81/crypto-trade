@@ -703,6 +703,28 @@ def _finite(v):
     return f if f == f and f not in (float("inf"), float("-inf")) else None
 
 
+def _epoch(value) -> float | None:
+    """ISO-8601 string/.Timestamp -> epoch seconds; None on anything unparseable.
+
+    V63 spine advisory re-derivation compares the receipt's own window end to the live
+    training.end. Mixed 'Z'/'+00:00' spellings make lexicographic comparison unsafe, so both
+    sides are parsed. Unparseable => None => the demotion cannot apply (fail-closed: the two
+    absolute-profit fold checks stay FULLY binding).
+    """
+    if value is None:
+        return None
+    try:
+        import datetime as _dt
+
+        text = str(value).strip().replace("Z", "+00:00")
+        stamp = _dt.datetime.fromisoformat(text)
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=_dt.timezone.utc)
+        return stamp.timestamp()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
     """Independent re-derivation of a witness's pass verdict from the receipt BODY only.
 
@@ -719,6 +741,14 @@ def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
         bleeds -1.49% in every collapse fold is not resilient — no averaging escape, both
         ways);
       - positive-fold fraction recomputed from the receipt's own fold nets, not trusted.
+
+    V63 SPINE (wall geography): two absolute-profit fold checks — positive-fold cadence and
+    the bear-fold mean-Sharpe/DD wall — carry no authority on a replay window that never
+    crosses the wall. The verifier does NOT trust the receipt's advisory stamp: it RE-DERIVES
+    the demotion from the live design (development == training) and the receipt's own window
+    (development-phase end_exclusive <= live training.end), then RE-CHECKS each advisory value
+    against recomputed fold numbers. A stamp that lies, overreaches, or tries to demote another
+    key fails re-derivation. On legacy calendars or sealed-crossing windows the stamp is void.
     """
     if artifact.get("numerical_status") != "passed":
         return False
@@ -764,7 +794,53 @@ def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
         # exactly like the grader that produced the receipt.
         _blk_mult = _finite(block.get("cost_multiplier")) or 1.0
         _blk_floor = min_pos_frac_stress if _blk_mult > 1.0 + 1e-9 else min_pos_frac
-        if _blk_floor is not None:
+        # --- V63 SPINE: re-derived advisory demotion (never trusted from the stamp alone) ---
+        # The two absolute-profit fold checks bind only where the replay crosses the wall. The
+        # scope comes from the LIVE design + the receipt's own window; each claimed advisory
+        # value is RECOMPUTED from the receipt's fold numbers. Out-of-scope stamps, unknown
+        # keys, or lying values fail the whole derivation (fail-closed: an unusable window
+        # keeps the checks fully binding).
+        _adv_claimed = (block.get("generalization") or {}).get("advisory_checks")
+        _bound_adv: set[str] = set()
+        _wall_geo = bool(_cal.get("development")) and _cal.get("development") == _cal.get("training")
+        _dev_end = _epoch(((block.get("phases") or {}).get("development") or {}).get("end_exclusive"))
+        _wall_end = _epoch((_cal.get("training") or {}).get("end"))
+        _never_crosses = _dev_end is not None and _wall_end is not None and _dev_end <= _wall_end
+        if _adv_claimed and not isinstance(_adv_claimed, dict):
+            return False
+        if _adv_claimed and not (_wall_geo and _never_crosses):
+            return False  # a stamp outside the spine's scope is a tampering signal
+        for _k, _v in (_adv_claimed or {}).items():
+            if _k == "positive_fold_fraction":
+                if _blk_floor is None:
+                    return False
+                _recomputed = (positive / max(1, len(net_values))) + 1e-12 >= float(_blk_floor)
+            elif _k == "bear_fold_resilience":
+                _bear_ids = [
+                    fid for fid in (thresholds.get("bear_fold_ids") or [])
+                    if fid not in set(crisis_ids)
+                ]
+                _bs = [(folds.get(fid) or {}) for fid in _bear_ids]
+                if _bs:
+                    _dds = [_finite(b.get("maximum_hourly_drawdown")) for b in _bs]
+                    _shs = [_finite(b.get("net_sharpe")) for b in _bs]
+                    if any(d is None for d in _dds) or any(s is None for s in _shs):
+                        _recomputed = False
+                    else:
+                        _recomputed = bool(
+                            all(d <= float(thresholds.get("maximum_bear_fold_drawdown", 0.10))
+                                for d in _dds)
+                            and (sum(_shs) / len(_shs))
+                            >= float(thresholds.get("minimum_bear_fold_mean_sharpe", 0.0))
+                        )
+                else:
+                    _recomputed = True
+            else:
+                return False  # advisory may never cover another key
+            if bool(_v) != bool(_recomputed):
+                return False
+            _bound_adv.add(_k)
+        if _blk_floor is not None and "positive_fold_fraction" not in _bound_adv:
             if (positive / max(1, len(net_values))) + 1e-12 < float(_blk_floor):
                 return False
         if crisis_ids:
@@ -783,11 +859,14 @@ def _derive_artifact_verdict(artifact: dict, design: dict) -> bool:
                 prod *= 1.0 + float(net)
             if prod - 1.0 < -set_f:
                 return False
-        # generalization.checks must be all-True booleans, never truthy strings (pass-2 F3).
+        # generalization.checks must be all-True booleans, never truthy strings (pass-2 F3) —
+        # except the spine-demoted keys whose recomputed values were verified above.
         gchecks = (block.get("generalization") or {}).get("checks")
         if not isinstance(gchecks, dict) or not gchecks or not all(
-            v is True for v in gchecks.values()
+            v is True for k, v in gchecks.items() if k not in _bound_adv
         ):
+            return False
+        if not set(_bound_adv) <= set(gchecks):
             return False
     return True
 

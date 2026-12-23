@@ -444,10 +444,10 @@ def _build_scenario_core(
     raw_lr = np.zeros((H, S), dtype=np.float64)
     raw_lr[1:] = np.nan_to_num(log_c[1:] - log_c[:-1], nan=0.0, posinf=0.0, neginf=0.0)
 
-    # Use training Mondays from 2023-01-09..2024-07-08 (warmed up with >= 1 year of prior history)
+    # Use training Mondays, warmed up with >= 1 year of prior history.
     # V63: anchors are tape-relative, never calendar literals. End = last bar + 1h; the
     # 39w/26w/20w lookbacks start from the end, keeping >= 1 year of warm-up in front of them.
-    # On a legacy tape ending 2024-07-08 these resolve to the historical values bit-for-bit.
+    # On any edition's tape these resolve to that tape's own Mondays bit-for-bit.
     end_ts = pd.Timestamp(base.hours[-1]) + pd.Timedelta(hours=1)
     start_39w = end_ts - pd.Timedelta(weeks=39)
     start_26w = end_ts - pd.Timedelta(weeks=26)
