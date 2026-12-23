@@ -1000,3 +1000,70 @@ def test_feasibility_mirror_obeys_process_only_authority():
     assert fz.witness_passed(scen_map(bound), numerical_status="passed")["passed"] is False
     # and the grader's own summary still overrides when it says failed
     assert fz.witness_passed(scen_map(free), numerical_status="failed")["passed"] is False
+
+
+def test_dev_slice_absolute_profit_fold_checks_are_advisory_under_wall():
+    """V63 SPINE: on a replay that never crosses the wall, the two absolute-profit fold
+    checks (positive-fold cadence, bear-fold mean-Sharpe) are process-inconsistent
+    residuals of the abolished dev-performance gate. The field grader must record them
+    as advisory and exclude them from the generalization status; sealed-crossing replays
+    keep them fully binding. This asserts the law in both grader and certificate mirror.
+    """
+    from crypto_trade.tournament.v63 import qualification as _q
+    qual = Path(_q.__file__).read_text()
+    # demotion is conditioned on wall geography AND a never-crossing window, not a threshold
+    assert 'calendar.get("development") == calendar.get("training") and end <= _wall' in qual
+    assert '"positive_fold_fraction", "bear_fold_resilience"' in qual
+    assert "advisory_checks" in qual
+    # the recomputed status in the refresh pass must honor the demotion
+    assert "if k not in _adv" in qual
+
+    from crypto_trade.tournament.v63 import feasibility as fz
+
+    scenario = {
+        "folds": {"fold-1": {"gates": {"status": "passed"}}},
+        "phases": {
+            "development": {
+                "gates": {"status": "failed", "failures": ["sign_test"], "checks": {}},
+                "gate_policy": "process_only_visible_slice",
+                "net_return": 0.05, "net_sharpe": 1.0,
+                "maximum_hourly_drawdown": 0.04, "worst_day_return": -0.01,
+                "maximum_absolute_net_exposure": 0.2, "market_beta": 0.0,
+            }
+        },
+        "generalization": {
+            "status": "passed",
+            "checks": {"positive_fold_fraction": False, "bear_fold_resilience": False,
+                       "all_fold_risk_activity_costs": True, "crisis_fold_resilience": True},
+            "advisory_checks": {"positive_fold_fraction": False, "bear_fold_resilience": False},
+        },
+    }
+    v = fz._scenario_verdict(scenario, "development")
+    assert v["generalization_status"] == "passed"
+    assert v["generalization_failed_checks"] == []
+
+
+def test_sealed_replays_keep_fold_cadence_binding():
+    """The demotion is scoped to never-cross-wall replays: on a sealed-window report
+    with no advisory stamp the same failing cadence check must still be listed as a
+    binding failure by the certificate mirror."""
+    from crypto_trade.tournament.v63 import feasibility as fz
+
+    scenario = {
+        "folds": {"fold-1": {"gates": {"status": "passed"}}},
+        "phases": {
+            "holdout": {
+                "gates": {"status": "passed", "failures": [], "checks": {}},
+                "net_return": 0.05, "net_sharpe": 1.0,
+                "maximum_hourly_drawdown": 0.04, "worst_day_return": -0.01,
+                "maximum_absolute_net_exposure": 0.2, "market_beta": 0.0,
+            }
+        },
+        "generalization": {
+            "status": "failed",
+            "checks": {"positive_fold_fraction": False, "all_fold_risk_activity_costs": True},
+        },
+    }
+    v = fz._scenario_verdict(scenario, "holdout")
+    assert "positive_fold_fraction" in v["generalization_failed_checks"]
+    assert v["generalization_status"] == "failed"

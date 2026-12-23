@@ -840,8 +840,13 @@ def _refresh_post_beta_checks(report, thresholds, *, full=None):
                 checks["crisis_fold_resilience"] = bool(crisis_blocks) and all(
                     _ok(b) for b in crisis_blocks
                 ) and (prod - 1.0) >= -crisis_set_loss
+    # V63 spine: a demoted check (advisory on never-cross-wall replays) must stay demoted when
+    # the summary is recomputed here, or the refresh would resurrect abolished authority.
+    _adv = set(generalization.get("advisory_checks") or {})
     generalization["status"] = (
-        "passed" if checks and all(v is True for v in checks.values()) else "failed"
+        "passed"
+        if checks and all(v is True for k, v in checks.items() if k not in _adv)
+        else "failed"
     )
 
 
@@ -1029,6 +1034,20 @@ def _report_run(run, design, origin, end, initial, *, training_only=False):
         full_path, evaluation["thresholds"], require_point=False, require_inference=False
     )
     checks["full_account_safety"] = full_path["gates"]["status"] == "passed"
+    # V63 SPINE: under wall geography the visible slice is graded for PROCESS and DISCIPLINE
+    # only ("IS rounds are process/discipline gates, not dev-Sharpe ranking"). The two
+    # absolute-profit fold checks — positive-fold cadence and the bear-fold mean-Sharpe floor —
+    # carry no authority on a replay whose window never crosses the wall. They stay RECORDED
+    # (evidence) and are listed in advisory_checks; they keep FULL binding force on every
+    # replay that does cross it (holdout/catchup/gate contracts). No threshold changes; this
+    # completes the wall-law core, which abolished the phase-level dev gate but left these two
+    # performance checks silently re-binding at the fold level.
+    _wall = interval(calendar["training"])[1]
+    _advisory: dict[str, bool] = {}
+    if calendar.get("development") == calendar.get("training") and end <= _wall:
+        for _k in ("positive_fold_fraction", "bear_fold_resilience"):
+            if _k in checks:
+                _advisory[_k] = bool(checks[_k])
     return dict(
         phases=phases,
         bridges=bridges,
@@ -1044,8 +1063,15 @@ def _report_run(run, design, origin, end, initial, *, training_only=False):
             None
             if training_only
             else dict(
-                status="passed" if all(checks.values()) else "failed",
+                status=(
+                    "passed"
+                    if checks and all(
+                        v for k, v in checks.items() if k not in _advisory
+                    )
+                    else "failed"
+                ),
                 checks=checks,
+                advisory_checks=_advisory or None,
                 qualifying_fold_fraction=positive,
             )
         ),

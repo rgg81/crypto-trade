@@ -383,11 +383,14 @@ def _scenario_verdict(scenario: dict, phase: str) -> dict:
         # is part of the certificate law. The subset read of runs 6-8 let witnesses pass the
         # certificate while numerical_status said FAILED on the same receipts.
         generalization_status=(scenario.get("generalization") or {}).get("status", "missing"),
-        # Pass-2 F1 (observability): name the generalization checks that bind, not just the bit.
+        # Pass-2 F1 (observability): name the generalization checks that BIND, not just the bit.
+        # V63 spine: checks the field itself demotes to advisory on never-cross-wall replays
+        # (absolute-profit fold checks under wall geography) do not bind the certificate.
         generalization_failed_checks=[
             k
             for k, v in ((scenario.get("generalization") or {}).get("checks") or {}).items()
             if v is not True
+            and k not in ((scenario.get("generalization") or {}).get("advisory_checks") or {})
         ],
         scorecard_status="passed" if checks.get("regime_scorecard") else "failed",
         sign_status="passed" if checks.get("block_sign_reliability") else "failed",
