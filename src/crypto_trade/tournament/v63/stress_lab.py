@@ -445,10 +445,13 @@ def _build_scenario_core(
     raw_lr[1:] = np.nan_to_num(log_c[1:] - log_c[:-1], nan=0.0, posinf=0.0, neginf=0.0)
 
     # Use training Mondays from 2023-01-09..2024-07-08 (warmed up with >= 1 year of prior history)
-    end_ts = pd.Timestamp("2024-07-08T00:00:00Z")
-    start_39w = pd.Timestamp("2023-10-09T00:00:00Z")
-    start_26w = pd.Timestamp("2024-01-08T00:00:00Z")
-    start_20w = pd.Timestamp("2024-02-19T00:00:00Z")
+    # V63: anchors are tape-relative, never calendar literals. End = last bar + 1h; the
+    # 39w/26w/20w lookbacks start from the end, keeping >= 1 year of warm-up in front of them.
+    # On a legacy tape ending 2024-07-08 these resolve to the historical values bit-for-bit.
+    end_ts = pd.Timestamp(base.hours[-1]) + pd.Timedelta(hours=1)
+    start_39w = end_ts - pd.Timedelta(weeks=39)
+    start_26w = end_ts - pd.Timedelta(weeks=26)
+    start_20w = end_ts - pd.Timedelta(weeks=20)
 
     opts: dict = dict(cost_multiplier=1.0, delay_hours=3, volume_multiplier=1.0)
     # Stable per-scenario stream (crc32, not hash(): process-randomized hashing silently made
@@ -1353,9 +1356,12 @@ def simulate_tape(
 
     # Per-fold breakdown if full 8-fold training window
     folds_out = []
-    if start <= pd.Timestamp("2022-07-11T00:00:00Z") and end >= pd.Timestamp("2024-07-08T00:00:00Z"):
-        f0 = pd.Timestamp("2022-07-11T00:00:00Z")
-        for k in range(8):
+    # V63: the 13-week breakdown is relative to the simulated window itself, so it follows the
+    # wall on any tape instead of a hard-coded episode calendar.
+    _n_blocks = int((end - start).days // 91)
+    if _n_blocks >= 2:
+        f0 = start
+        for k in range(_n_blocks):
             fs = f0 + pd.Timedelta(days=91 * k)
             fe = f0 + pd.Timedelta(days=91 * (k + 1))
             fd = daily_ret.loc[(daily_ret.index >= fs) & (daily_ret.index < fe)]
@@ -1552,13 +1558,16 @@ def run_stress_lab(
     mod = _load_strategy_module(strategy_path)
     tape = load_training_tape(training_root)
 
-    is_start = pd.Timestamp("2022-07-11T00:00:00Z")
-    is_end = pd.Timestamp("2024-07-08T00:00:00Z")
+    # V63 wall geography: the lab's IS window is the mounted tape itself — the whole visible
+    # slice, nothing past the wall (the harness clips the mount exactly at the wall).
+    is_start = pd.Timestamp(tape.hours[0])
+    is_end = pd.Timestamp(tape.hours[-1]) + pd.Timedelta(hours=1)
 
     report: dict = dict(
         schema="top40-v63-stress-lab-v2",
         lane=str(lane),
         mode=mode,
+        is_window=f"{str(is_start)[:10]}..{str(is_end)[:10]}",
         training_cut=str(is_end),
         historical={},
         crises={},
@@ -1584,9 +1593,15 @@ def run_stress_lab(
             ann_excess = float((al.iloc[:, 0] - al.iloc[:, 1] * scale).mean() * 365.0)
         h1["ew_vol_matched_ann_excess"] = round(ann_excess, 4)
 
-        bear_sh_1x = float(np.mean([f["sharpe"] for f in h1["folds"][:3]])) if len(h1["folds"]) >= 3 else 0.0
-        bear_sh_2x = float(np.mean([f["sharpe"] for f in h2["folds"][:3]])) if len(h2["folds"]) >= 3 else 0.0
-        bear_dd_2x = float(max(f["max_dd"] for f in h2["folds"][:3])) if len(h2["folds"]) >= 3 else 0.0
+        # V63 wall geography: the bear regime spans the first four 13-week blocks (the 2022
+        # downtrend under the new fold plan), not three.
+        _bear_n = 4
+        bear_sh_1x = (float(np.mean([f["sharpe"] for f in h1["folds"][:_bear_n]]))
+                      if len(h1["folds"]) >= _bear_n else 0.0)
+        bear_sh_2x = (float(np.mean([f["sharpe"] for f in h2["folds"][:_bear_n]]))
+                      if len(h2["folds"]) >= _bear_n else 0.0)
+        bear_dd_2x = (float(max(f["max_dd"] for f in h2["folds"][:_bear_n]))
+                      if len(h2["folds"]) >= _bear_n else 0.0)
         h1["bear_fold_mean_sharpe"] = round(bear_sh_1x, 3)
         h2["bear_fold_mean_sharpe"] = round(bear_sh_2x, 3)
         h2["bear_fold_max_dd"] = round(bear_dd_2x, 4)
@@ -1630,6 +1645,8 @@ def run_stress_lab(
     else:
         chosen_crises = list(CRISIS_SCENARIOS)
     chosen_crises = [n for n in chosen_crises if n not in RALLY_SET]
+    if mode == "plateau_only":
+        chosen_crises = []
     if scenarios is not None:
         chosen_rallies = [n for n in scenarios if n in RALLY_SET]
     elif mode in ("fast", "full"):
@@ -1872,12 +1889,12 @@ def format_report(rep: dict) -> str:
         h1, h2 = hist["cost_1x"], hist["cost_2x"]
         lines += [
             "",
-            "1. Historical 8-Fold IS Walk-Forward (2022-07-11 .. 2024-07-08, clipped training only):",
+            f"1. Historical IS Walk-Forward ({rep.get('is_window', 'clipped training')}, clipped training only):",
             f"   1x cost: Sh={h1['sharpe']:+.2f} ret={h1['net_return']*100:+.1f}% vol={h1['ann_vol']*100:.1f}% "
             f"DD={h1['max_hourly_dd']*100:.2f}% worstDay={h1['worst_day']*100:+.2f}% beta={h1['beta']:+.2f} "
-            f"folds+={h1['positive_folds']}/8 bearSh={h1['bear_fold_mean_sharpe']:+.2f} EW_excess={h1['ew_vol_matched_ann_excess']*100:+.1f}%/yr",
+            f"folds+={h1['positive_folds']}/{len(h1['folds'])} bearSh={h1['bear_fold_mean_sharpe']:+.2f} EW_excess={h1['ew_vol_matched_ann_excess']*100:+.1f}%/yr",
             f"   2x cost: Sh={h2['sharpe']:+.2f} ret={h2['net_return']*100:+.1f}% DD={h2['max_hourly_dd']*100:.2f}% "
-            f"turn={h2['ann_turnover']:.1f}x fill={h2['ann_fill_cost']*100:.2f}%/yr folds+={h2['positive_folds']}/8 "
+            f"turn={h2['ann_turnover']:.1f}x fill={h2['ann_fill_cost']*100:.2f}%/yr folds+={h2['positive_folds']}/{len(h2['folds'])} "
             f"bearSh={h2['bear_fold_mean_sharpe']:+.2f} bearDD={h2['bear_fold_max_dd']*100:.2f}%",
             f"   Exposure: max|net|={h1['max_abs_net']:.2f} max|net|/g={h1['max_net_ratio']:.2f} "
             f"minBreadth={h1['min_breadth']:.1f} maxShare={h1['max_share']:.2f} stops={h1['stop_hits']} halted={h1['halted']}",
@@ -1967,6 +1984,8 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--full", action="store_true", help="IS 1x/2x + all 10 unseen crisis scenarios")
     group.add_argument("--crisis-only", action="store_true", help="all 10 unseen crisis scenarios only")
     parser.add_argument("--plateau", action="store_true", help="run +-20% parameter plateau stability audit")
+    group.add_argument("--plateau-only", action="store_true",
+                       help="parameter plateau stability audit only (no crisis/historical sims)")
     parser.add_argument("--scenario", action="append", default=None, help="specific synthetic scenario(s)")
     parser.add_argument("--severity", action="append", type=float, default=None,
                         help="severity ladder rung (repeatable, e.g. --severity 1 --severity 1.5 --severity 2)")
@@ -2012,12 +2031,13 @@ def main(argv: list[str] | None = None) -> int:
             args.json.write_text(json.dumps(rep, indent=2, sort_keys=True, default=str) + "\n")
         return 1 if rep.get("error") else 0
 
-    mode = "full" if args.full else ("crisis_only" if args.crisis_only else "fast")
+    mode = ("full" if args.full else ("crisis_only" if args.crisis_only
+              else ("plateau_only" if args.plateau_only else "fast")))
     rep = run_stress_lab(
         args.lane,
         training_root=args.training,
         mode=mode,
-        plateau=args.plateau,
+        plateau=args.plateau or args.plateau_only,
         scenarios=args.scenario,
         severities=tuple(args.severity) if args.severity else (1.0,),
         draw=args.draw,

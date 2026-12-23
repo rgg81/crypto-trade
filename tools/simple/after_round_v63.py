@@ -391,6 +391,89 @@ def compute_synthetic_crises(
             return dict(error=f"stress_lab exception: {type(exc).__name__}: {exc}")
 
 
+def compute_plateau(
+    release_path: Path,
+    lane_dir: Path,
+    training_mount: Path | None = None,
+) -> dict | None:
+    # V63 spine: the +-20% parameter-neighborhood plateau is BINDING, organizer-replayed.
+    # Mirrors the stress_lab invocation pattern of compute_synthetic_crises but runs the
+    # plateau-only mode (1 base + 2 sims per numeric parameter at 2x costs). A brittle book
+    # (any neighbor losing more than the lab's relative drop budget from a healthy base) fails
+    # structural admission; an unrunnable audit fails tight, like every other obligation.
+    from crypto_trade.tournament.v63.release import load_release
+
+    release = load_release(release_path)
+    kit_dir = Path(release.artifacts["kit"]["path"]).resolve().parent
+    lab_script = kit_dir / "stress_lab.py"
+    if not lab_script.is_file():
+        return None
+    t_root = training_mount
+    if t_root is None:
+        stage_train = Path.home() / ".top40v63-stage" / "training"
+        cands = sorted(stage_train.glob("is-*"))
+        t_root = cands[0] if cands else None
+    if t_root is None or not Path(t_root).is_dir():
+        return None
+    with tempfile.TemporaryDirectory(prefix="v63-plateau-") as tmp:
+        out_json = Path(tmp) / "plateau.json"
+        env = {
+            **os.environ,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+            "VECLIB_MAXIMUM_THREADS": "1",
+            "PYTHONPATH": str(kit_dir),
+            "T14_TRAINING_DATA": str(Path(t_root).resolve()),
+        }
+        cmd = [
+            sys.executable,
+            str(lab_script),
+            str(Path(lane_dir).resolve()),
+            "--training",
+            str(Path(t_root).resolve()),
+            "--plateau-only",
+            "--json",
+            str(out_json),
+        ]
+        n_params = max(1, len(_numeric_param_paths_for_budget(lane_dir)))
+        budget = max(600, 240 * (2 * n_params + 1))
+        try:
+            proc = subprocess.run(
+                cmd, env=env, capture_output=True, text=True, timeout=budget, check=False
+            )
+            if out_json.is_file():
+                return json.loads(out_json.read_text())
+            return dict(error=f"plateau audit failed (rc={proc.returncode})")
+        except Exception as exc:
+            return dict(error=f"plateau audit exception: {type(exc).__name__}: {exc}")
+
+
+def _numeric_param_paths_for_budget(lane_dir: Path) -> list[str]:
+    # Cheap param census so the plateau timeout budget scales with the book.
+    cfg = Path(lane_dir) / "configuration.json"
+    try:
+        raw = json.loads(cfg.read_text())
+    except Exception:
+        return ["?"]
+
+    def walk(node, prefix=""):
+        found: list[str] = []
+        if isinstance(node, dict):
+            for k, v in node.items():
+                found += walk(v, f"{prefix}.{k}" if prefix else str(k))
+        elif isinstance(node, (list, tuple)):
+            for i, v in enumerate(node):
+                found += walk(v, f"{prefix}.{i}")
+        elif isinstance(node, (int, float)) and not isinstance(node, bool):
+            found.append(prefix)
+        return found
+
+    return walk(raw) or ["?"]
+
+
 def repeated_book(stage, identity):
     """The identity of the previous round's book, when this round resubmitted it unchanged."""
     previous = Path(stage) / "lane" / "previous-round" / "feedback.json"
@@ -1078,6 +1161,33 @@ def main(argv):
     # pass-5 F1: strip host filesystem identity from the organizer-side stress report before it
     # can enter any participant-visible payload (second layer: _LEAK_PATH guard at write sites).
     synthetic_crises = _host_neutral(synthetic_crises)
+    # V63 spine: binding plateau — organizer replay, gate-name-only disclosure to the lane.
+    plateau_full = compute_plateau(
+        release_path,
+        found["lane"],
+        training_mount=Path(args.training) if args.training else None,
+    )
+    plateau_full = _host_neutral(plateau_full) if plateau_full is not None else None
+    if isinstance(structural, dict):
+        structural = dict(structural)
+        plateau_block = (plateau_full or {}).get("plateau") or {}
+        if plateau_full is None:
+            # V63: every book must be plateau-audited. A silent skip is a defect, not a pass.
+            raise RuntimeError(
+                "V63 binding-plateau law: the plateau audit could not run (missing kit or "
+                "training mount) — refusing to grade the round"
+            )
+        if plateau_full.get("error"):
+            structural["failures"] = list(structural.get("failures") or []) + [
+                "plateau_test_unrunnable"
+            ]
+            structural["passed"] = False
+        elif not plateau_block.get("stable", True):
+            structural["failures"] = list(structural.get("failures") or []) + [
+                f"plateau_brittle:{str(b).split('=', 1)[0]}"
+                for b in (plateau_block.get("brittle_params") or [])[:10]
+            ]
+            structural["passed"] = False
     # Persist V63 metadata beside report.json so final reports & pre-holdout selection read structural + WF + synthetic crises.
     meta_sidecar = out / "v63_meta.json"
     meta_sidecar.write_text(
@@ -1089,6 +1199,7 @@ def main(argv):
                 walk_forward=walk_forward,
                 diagnostics=diagnostics,
                 synthetic_crises=synthetic_crises,
+                plateau=plateau_full,
                 measured_at=measured_at,
             ),
             indent=2,
