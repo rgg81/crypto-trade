@@ -960,3 +960,43 @@ def test_selftest_replay_fails_loud_without_artifacts(tmp_path):
     )
     rep = stress_lab.selftest_report(lane)
     assert "test_end must follow test_start" in rep["error"]
+
+
+def test_feasibility_mirror_obeys_process_only_authority():
+    """I1 must never re-impose a phase-gate authority the field grader abolished.
+
+    The certificate is a MIRROR of the field law: when the grader stamps a development
+    block gate_policy=process_only_visible_slice (V63 wall geography), a failed phase
+    gate there is recorded as diagnostics but carries no pass/fail weight. When the
+    policy is absent (legacy calendars / sealed phases) the gate binds as before.
+    """
+    from crypto_trade.tournament.v63 import feasibility as fz
+
+    def scenario(gate_policy):
+        block = {
+            "gates": {"status": "failed", "failures": ["sign_test:3/6<0.60"], "checks": {}},
+            "net_return": 0.05, "net_sharpe": 1.0, "maximum_hourly_drawdown": 0.04,
+            "worst_day_return": -0.01, "maximum_absolute_net_exposure": 0.2,
+            "market_beta": 0.0,
+        }
+        if gate_policy:
+            block["gate_policy"] = gate_policy
+        return {
+            "folds": {"fold-1": {"gates": {"status": "passed"}}},
+            "phases": {"development": block},
+            "generalization": {"status": "passed", "checks": {"positive_fold_fraction": True}},
+        }
+
+    bound = fz._scenario_verdict(scenario(None), "development")
+    assert bound["phase_gate_binding"] is True
+    free = fz._scenario_verdict(scenario("process_only_visible_slice"), "development")
+    assert free["phase_gate_binding"] is False
+    assert free["phase_gate_status"] == "failed"  # recorded as diagnostics
+
+    def scen_map(v):
+        return {"cost-1.0": dict(v, account_alive=True)}
+
+    assert fz.witness_passed(scen_map(free), numerical_status="passed")["passed"] is True
+    assert fz.witness_passed(scen_map(bound), numerical_status="passed")["passed"] is False
+    # and the grader's own summary still overrides when it says failed
+    assert fz.witness_passed(scen_map(free), numerical_status="failed")["passed"] is False
