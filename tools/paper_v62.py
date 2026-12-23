@@ -458,6 +458,26 @@ def cycle(args) -> int:
             store_dir = moved
             appended = True
         store = CausalStore.open(store_dir)
+        # V62-A5 parity law (mirrors qualification.py:432-449): the harness injects per-phase
+        # account overlay resets into EngineConfig; the desk fork originally omitted this, so the
+        # drawdown throttle carried across phase boundaries (cycle 20261223T085652Z parity FAIL:
+        # uniform 0.844977 book scaling from the first development week = residual holdout dd scale).
+        from crypto_trade.tournament.v62.design import interval as _interval
+
+        account_policy = design["evaluation"].get("account_policy") or {}
+        if account_policy.get("reset_per_phase"):
+            config = dataclasses.replace(
+                config,
+                account_reset_times=tuple(
+                    sorted(
+                        {
+                            _interval(design["calendar"][key])[0].isoformat()
+                            for key in account_policy["phases"]
+                            if _interval(design["calendar"][key])[0] <= store.end
+                        }
+                    )
+                ),
+            )
 
         results = []
         for directory in desks:
