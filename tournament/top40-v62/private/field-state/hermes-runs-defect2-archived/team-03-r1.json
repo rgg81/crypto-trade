@@ -1,0 +1,20 @@
+{
+  "attempts": 2,
+  "completed_at": "2026-12-21T17:13:46Z",
+  "cpu": 2,
+  "effort": "max",
+  "family": "carry",
+  "measure_returncode": 1,
+  "measure_seconds": 24.4,
+  "model": "auto",
+  "provider": "alibaba",
+  "quota_waits": 0,
+  "research_seconds": 1542.8,
+  "round": 1,
+  "schema": "top40-v62-hermes-round-v1",
+  "stage": "/home/roberto/.top40v62-stage/hermes-42ebee91-team-03-r1",
+  "structural_failures": [],
+  "structural_ok": true,
+  "team": "team-03",
+  "transport": "hermes"
+}

@@ -1,0 +1,49 @@
+[2026-12-21T17:19:09Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+=== V62 BLIND ALL-AUTO (HERMES + STRESS-LAB) TOURNAMENT START 2026-12-21T17:19:09Z ===
+  release:     /home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v62/state/top40v62/422b1507a226ecec718dd60f6be8a9a424a76357528af3300d9415f57b8f510e/42ebee91c83545009e08a9eb79a33aa77e7a64cb5944bc5dd390c0d0da9acca8
+  identity:    42ebee91c83545009e08a9eb79a33aa77e7a64cb5944bc5dd390c0d0da9acca8
+  teams:       12 (team-01, team-02, team-03, team-04, team-05, team-06, team-07, team-08, team-09, team-10, team-11, team-12)
+  models:      {'auto': 12}
+  transport:   hermes (pinned Hermes CLI, per-team isolated HERMES home)
+  rounds:      3 x 5400s
+  concurrency: 4
+  kit:         /home/roberto/.top40v62-stage/kits/a02ce190cff345b00297857ccfc60275d00f6fba7e5af178619b7d21ed6713f4
+  training:    /home/roberto/.top40v62-stage/training/is-9500c615ac85860dde86e321300096f3866b9c8bb85ebadcf0c560eeba6b159b
+
+[2026-12-21T17:19:09Z] START team-01 r1/3 [trend] model=auto(max) cpu=0
+[2026-12-21T17:19:09Z] START team-02 r1/3 [neutral_relative_value] model=auto(max) cpu=1
+[2026-12-21T17:19:09Z] START team-04 r1/3 [regime_gated_mean_reversion] model=auto(max) cpu=3
+[2026-12-21T17:19:09Z] START team-03 r1/3 [carry] model=auto(max) cpu=2
+[2026-12-21T17:45:08Z] DONE  team-01 r1/3 [trend | auto] status=failed Sh=+0.41 dev=+0.47 wf_all_pass=False worst_reg=chop crises=3/10(fail=1) research=16.3m measure=577s
+[2026-12-21T17:45:08Z] START team-01 r2/3 [trend] model=auto(max) cpu=0
+[2026-12-21T18:28:58Z] DONE  team-02 r1/3 [neutral_relative_value | auto] status=failed Sh=+0.39 dev=-0.76 wf_all_pass=False worst_reg=rally crises=9/10(fail=0) research=66.0m measure=228s
+[2026-12-21T18:28:58Z] START team-02 r2/3 [neutral_relative_value] model=auto(max) cpu=1
+[2026-12-21T18:35:10Z] DONE  team-04 r1/3 [regime_gated_mean_reversion | auto] status=failed Sh=+1.39 dev=+1.41 wf_all_pass=True worst_reg=chop crises=4/10(fail=1) research=71.3m measure=281s
+[2026-12-21T18:35:10Z] START team-04 r2/3 [regime_gated_mean_reversion] model=auto(max) cpu=3
+[2026-12-21T18:40:17Z] DONE  team-01 r2/3 [trend | auto] status=failed Sh=+0.06 dev=+0.42 wf_all_pass=False worst_reg=chop crises=8/10(fail=1) research=48.1m measure=307s
+[2026-12-21T18:40:17Z] START team-01 r3/3 [trend] model=auto(max) cpu=0
+[2026-12-21T18:46:32Z] DONE  team-03 r1/3 [carry | auto] status=failed Sh=-0.02 dev=+0.19 wf_all_pass=False worst_reg=rally crises=10/10(fail=0) research=76.4m measure=375s
+[2026-12-21T18:46:32Z] START team-03 r2/3 [carry] model=auto(max) cpu=2
+[2026-12-21T19:22:43Z] DONE  team-01 r3/3 [trend | auto] status=failed Sh=-0.58 dev=-0.34 wf_all_pass=False worst_reg=chop crises=9/10(fail=0) research=38.3m measure=246s
+[2026-12-21T19:22:43Z] START team-05 r1/3 [convex_vol_breakout] model=auto(max) cpu=4
+[2026-12-21T19:46:13Z] DONE  team-03 r2/3 [carry | auto] status=failed Sh=+0.89 dev=+0.55 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=53.4m measure=375s
+[2026-12-21T19:46:13Z] START team-03 r3/3 [carry] model=auto(max) cpu=2
+[2026-12-21T19:51:39Z] DONE  team-02 r2/3 [neutral_relative_value | auto] status=failed Sh=+1.70 dev=+2.03 wf_all_pass=False worst_reg=chop crises=9/10(fail=1) research=72.3m measure=326s
+[2026-12-21T19:51:39Z] START team-02 r3/3 [neutral_relative_value] model=auto(max) cpu=1
+[2026-12-21T19:54:12Z] DONE  team-04 r2/3 [regime_gated_mean_reversion | auto] status=failed Sh=+0.90 dev=-0.64 wf_all_pass=True worst_reg=rally crises=10/10(fail=0) research=72.6m measure=154s
+[2026-12-21T19:54:12Z] START team-04 r3/3 [regime_gated_mean_reversion] model=auto(max) cpu=3
+[2026-12-21T20:23:29Z] DONE  team-03 r3/3 [carry | auto] status=passed Sh=+1.16 dev=+0.88 wf_all_pass=True worst_reg=rally crises=10/10(fail=0) research=30.8m measure=390s
+[2026-12-21T20:23:29Z] START team-06 r1/3 [trend] model=auto(max) cpu=5
+[2026-12-21T20:41:30Z] team-05 r1 attempt 1 needs repair (rc=0, dt=4723s): ["source_review: Finding(kind='asset-literal', line=376, detail='BTCUSDT')"]
+[2026-12-21T20:54:23Z] DONE  team-04 r3/3 [regime_gated_mean_reversion | auto] status=failed Sh=+0.88 dev=-0.78 wf_all_pass=True worst_reg=chop crises=8/10(fail=0) research=55.2m measure=294s
+[2026-12-21T20:54:23Z] START team-07 r1/3 [neutral_relative_value] model=auto(max) cpu=6
+[2026-12-21T20:55:42Z] FAST-FAIL team-07 r1: hermes exited rc=1 after 79s with no submission (consecutive fast-fails: 1)
+[2026-12-21T20:55:42Z] START team-07 r2/3 [neutral_relative_value] model=auto(max) cpu=6
+[2026-12-21T20:56:55Z] FAST-FAIL team-07 r2: hermes exited rc=1 after 73s with no submission (consecutive fast-fails: 2)
+[2026-12-21T20:56:55Z] *** GATEWAY BREAKER OPEN: 2 fast-fails — the field is stopped for diagnosis (measured rounds are intact; resume with a re-run after fixing) ***
+[2026-12-21T20:56:55Z] team-07 r3 SKIPPED — field stopped by the gateway breaker
+[2026-12-21T20:56:55Z] team-08 r1 SKIPPED — field stopped by the gateway breaker
+[2026-12-21T20:56:55Z] team-09 r1 SKIPPED — field stopped by the gateway breaker
+[2026-12-21T20:56:55Z] team-10 r1 SKIPPED — field stopped by the gateway breaker
+[2026-12-21T20:56:55Z] team-11 r1 SKIPPED — field stopped by the gateway breaker
+[2026-12-21T20:56:55Z] team-12 r1 SKIPPED — field stopped by the gateway breaker

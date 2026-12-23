@@ -1,0 +1,26 @@
+[2026-12-21T16:47:33Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+=== V62 BLIND ALL-AUTO (HERMES + STRESS-LAB) TOURNAMENT START 2026-12-21T16:47:33Z ===
+  release:     /home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v62/state/top40v62/422b1507a226ecec718dd60f6be8a9a424a76357528af3300d9415f57b8f510e/42ebee91c83545009e08a9eb79a33aa77e7a64cb5944bc5dd390c0d0da9acca8
+  identity:    42ebee91c83545009e08a9eb79a33aa77e7a64cb5944bc5dd390c0d0da9acca8
+  teams:       12 (team-01, team-02, team-03, team-04, team-05, team-06, team-07, team-08, team-09, team-10, team-11, team-12)
+  models:      {'auto': 12}
+  transport:   hermes (pinned Hermes CLI, per-team isolated HERMES home)
+  rounds:      3 x 5400s
+  concurrency: 4
+  kit:         /home/roberto/.top40v62-stage/kits/a02ce190cff345b00297857ccfc60275d00f6fba7e5af178619b7d21ed6713f4
+  training:    /home/roberto/.top40v62-stage/training/is-9500c615ac85860dde86e321300096f3866b9c8bb85ebadcf0c560eeba6b159b
+
+[2026-12-21T16:47:33Z] START team-02 r1/3 [neutral_relative_value] model=auto(max) cpu=1
+[2026-12-21T16:47:33Z] START team-01 r1/3 [trend] model=auto(max) cpu=0
+[2026-12-21T16:47:33Z] START team-03 r1/3 [carry] model=auto(max) cpu=2
+[2026-12-21T16:47:33Z] START team-04 r1/3 [regime_gated_mean_reversion] model=auto(max) cpu=3
+[2026-12-21T16:56:31Z] team-04 r1 attempt 1 needs repair (rc=1, dt=539s): ['missing /work/lane/strategy.py']
+[2026-12-21T16:56:31Z] team-03 r1 attempt 1 needs repair (rc=1, dt=539s): ['missing /work/lane/strategy.py']
+[2026-12-21T16:56:35Z] team-01 r1 attempt 1 needs repair (rc=1, dt=538s): ['parameter_budget: 6 tunable parameters exceed the cap of 5'][2026-12-21T16:56:35Z] team-02 r1 attempt 1 needs repair (rc=1, dt=539s): ['parameter_budget: 6 tunable parameters exceed the cap of 5', "family_declaration: team-02 is assigned 'neutral_relative_value' but declared 'trend'"]
+
+[2026-12-21T17:13:19Z] DONE  team-01 r1/3 [trend | auto] status=None Sh=n/a dev=n/a wf_all_pass=None worst_reg=None crises=None/None(fail=None) research=25.2m measure=25s
+[2026-12-21T17:13:19Z] START team-01 r2/3 [trend] model=auto(max) cpu=0
+[2026-12-21T17:13:46Z] DONE  team-03 r1/3 [carry | auto] status=None Sh=n/a dev=n/a wf_all_pass=None worst_reg=None crises=None/None(fail=None) research=25.7m measure=24s
+[2026-12-21T17:13:46Z] START team-03 r2/3 [carry] model=auto(max) cpu=2
+[2026-12-21T17:15:01Z] DONE  team-02 r1/3 [neutral_relative_value | auto] status=None Sh=n/a dev=n/a wf_all_pass=None worst_reg=None crises=None/None(fail=None) research=26.9m measure=21s
+[2026-12-21T17:15:01Z] START team-02 r2/3 [neutral_relative_value] model=auto(max) cpu=1
