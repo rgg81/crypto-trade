@@ -424,3 +424,62 @@ For V63, in priority order:
    PASS field that walks reveal→selection (the V61-era deep_dive bug only ran when books passed).
 6. Check `burned_windows.json` before freezing: V62 consumed the 2025-07→2026-07 holdout for its
    books; V63 needs a plan for what sealed span remains.
+
+## V63 SPINE — feedback geography and the extended sealed gate (agreed by the organizer, 2026-12-23)
+
+Diagnosis that drives this: across V55–V62, organizer-run development feedback produced books tuned
+to the yardstick, not the market — V62 proved dev rank ≈ uninformative about sealed performance
+(dev +0.27 → unseen +3.20 best in field; the two formal IS passers scored −1.03 and +0.14 holdout).
+V63 therefore moves the wall, not the goalposts.
+
+### Geography (replaces the fixed division since v55; this is a deliberate, dated break)
+- **Team-visible slice**: 2021-10-04 → WALL. The wall is a published date, never a secret; teams
+  know exactly where their evidence ends and the test begins.
+- **Wall (proposal, to freeze)**: 2023-06-30. Visible history ≈ 21 months, still spanning the 2021
+  collapse, the 2022 Terra/FTT chain and the 2023 chop — three distinct regimes.
+- **Primary sealed gate**: 2023-07-01 → 2025-06-30 (24 months). Reports: pooled Sharpe, per-regime
+  alpha vs the basket, cost×1 and cost×2 as co-primaries. Length halves the SE vs a 12-month gate
+  (≈1.0 → ≈0.7 annualized-Sharpe units) — still probabilistic; say so in every report.
+- **Catchup confirmation**: 2025-07-01 → 2026-11-24 plus future hours appended additively. Ladder
+  law unchanged: IS → gate → catchup → paper; no direct-to-paper; reveal-all stays organizer-only
+  diagnostic and never feeds back to teams.
+- These spans were organizer-opened in earlier editions; evidence class stays capped at
+  retrospective_screening. Participant blindness is what the wall restores. Update
+  `burned_windows.json` and `reuse_disclosure` at freeze.
+
+### Feedback law (the core change)
+1. Teams may receive organizer feedback ONLY on the visible slice: own-lane curve (deterministic,
+   identical to their own runs — its real job is bug-catching), process verdicts, and a regime
+   coverage note (which visible-slice states their book never earned from).
+2. **No organizer-computed number on any bar at or after the wall reaches a team before the reveal**
+   — not a score, rank, percentile, hint, or aggregate. The gate lies entirely in territory where no
+   organizer feedback has ever been generated; that is what makes the 2-year extension pure.
+3. Rounds stay 3 × 5400 s; they are blind-refit opportunities, not tuning against a disclosed metric.
+4. Performance past the wall is 100% the teams' responsibility, stated verbatim in the kit: the
+   organizer's yardstick exists only after your data ends; anything you cannot validate before the
+   wall, you own.
+
+### IS becomes a process/discipline gate (no dev-Sharpe ranking)
+- Preflight, signal test on visible slice, cost/turnover/activity discipline: unchanged mechanics.
+- Plateau/stability goes from advisory to BINDING: a parameter spike or crisis FAIL is a fail even
+  with a beautiful visible-slice Sharpe (stress_lab already ships).
+- Parameter cap ≤8 (B1 continues). Declared economic prior + falsifier in NOTES.md (continues).
+
+### Pre-registered self-test (audit, not advice)
+- Every bundle ships its own split inside the visible slice (train / validation / pseudo-holdout,
+  dates declared) plus `self_test.py`; the organizer REPLAYS it deterministically.
+- Honesty delta = claimed vs reproduced validation performance. Proposal to freeze: |delta| beyond
+  tolerance → FAIL; moderate divergence → penalty in the reveal report. Generalization discipline
+  becomes a graded deliverable, not a slogan.
+
+### Pending at freeze (organizer's personal decisions)
+- Exact wall date; honesty-delta severity (fail vs penalty vs both-tier); whether the visible slice
+  keeps the 2021-10-04 origin; confirm gate/catchup boundaries against universe coverage of the
+  sealed generation before pinning.
+- Roster law unchanged: every team `auto`. Budget law unchanged. Shared data by reference unchanged.
+
+### Costs accepted
+- Cross-edition gate comparability breaks at V63: it becomes the new baseline for V64+.
+- Expect a worse-looking field (no feedback loop to rescue broken books); read V63 as the clean
+  baseline of what blind, self-audited research produces — that is the experiment.
+
