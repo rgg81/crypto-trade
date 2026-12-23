@@ -127,18 +127,29 @@ def build_strategy(configuration):
                 rate = rate[[s for s in rate.index if s in close.columns]]
                 if len(rate) < 2 * per_side:
                     return Book(())
+                # V63 I1 run-2: a harvest leg must not stand in front of the knife or the
+                # melt-up. Names down >30% over 7d stay OUT of the long leg (freefall
+                # reversion knifes through a Terra-type fold); names up >45% over 7d stay OUT
+                # of the short leg (crowded-short squeezes run the harvest over into the tape,
+                # the post-FTX shape). The veto only applies while it preserves the book.
+                ref = close.iloc[-max(1, min(len(close) - 1, 7 * 24))]
+                r7 = (close.iloc[-1] / ref.where(ref > 0.0) - 1.0).reindex(rate.index)
+                keep = ((r7 > -0.30) & (r7 < 0.45)).fillna(False)
+                if int(keep.sum()) >= 2 * per_side:
+                    rate = rate[keep]
                 ranked = rate.sort_values(ascending=False)
                 shorts = sorted(ranked.index[:per_side])
                 longs = sorted(ranked.index[-per_side:])
-                # Funding-regime lean: a deeply negative cross-sectional mean funding marks a
-                # liquidation cascade — the highest-funding names are crowded longs about to be
-                # force-sold. A harvest sleeve blind to that regime dies in collapse folds. The
-                # lean keeps BOTH legs alive (never a naked book) and tilts the harvest into the
-                # cascade instead of fighting it. The lean is aggressive on purpose: at true
-                # cascade depth the collapse side is the crowded trade, and a half-measure tilt
-                # still bleeds through the fold.
+                # Funding-regime lean: DEEPLY NEGATIVE mean funding marks crowded shorts paying
+                # to stay short — the squeeze shape (March-2022 bounce, post-FTX melt) — so the
+                # lean goes LONG-heavy there, not deeper into the crowd. DEEPLY POSITIVE funding
+                # marks crowded longs about to be force-sold — lean short. Both tails keep BOTH
+                # legs alive (never a naked book); the lean only tilts the harvest against the
+                # crowd that is about to be unwound.
                 fmean = float(rate.mean())
-                if fmean < -0.00025 or fmean > 0.00020:
+                if fmean < -0.00025:
+                    w_long, w_short = 0.65, 0.35
+                elif fmean > 0.00020:
                     w_long, w_short = 0.35, 0.65
                 else:
                     w_long, w_short = 0.50, 0.50
