@@ -116,6 +116,11 @@ def main(argv=None) -> int:
         (lane_dir / "strategy.py").write_text((kit_dir / "templates/strategy.py").read_text())
         cfg = json.loads((kit_dir / "templates/configuration.json").read_text())
         (lane_dir / "configuration.json").write_text(json.dumps(cfg, indent=2))
+        # V63 self-test law: the starter lane must ship SPLIT.json + SELF_TEST.json exactly as
+        # the kit templates declare them, or the canary proves a lane that could never pass
+        # after-round structural admission.
+        (lane_dir / "SPLIT.json").write_text((kit_dir / "templates/split.json").read_text())
+        (lane_dir / "SELF_TEST.json").write_text((kit_dir / "templates/self_test.json").read_text())
 
         # Build a 20-symbol synthetic clipped IS mount so check_lane.py runs live Books + 2-shock canary
         import os
