@@ -711,8 +711,10 @@ def measure_serialized(
         "NUMEXPR_NUM_THREADS": "1",
         "VECLIB_MAXIMUM_THREADS": "1",
     }
+    from crypto_trade.tournament.v63.release import load_release
+    _cpus = ",".join(str(c) for c in load_release(release_path).design["runtime"]["cpu_ids"])
     cmd = [
-        "taskset", "-c", "15",
+        "taskset", "-c", _cpus,
         str(ROOT / ".venv/bin/python"),
         str(ROOT / "tools/simple/after_round_v63.py"),
         "--release", str(release_path),
