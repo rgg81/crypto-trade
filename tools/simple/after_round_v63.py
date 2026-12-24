@@ -98,10 +98,19 @@ def structural_admission(release_path: Path, team: str, source: Path, configurat
                 pd.Timestamp(design["calendar"]["training"]["end"]) - pd.Timedelta(hours=1)
             )
         )
-        if len(exposed) * 2 < len(release.store.symbols()):
+        # Collapse guard for the wall anchor. The denominator must be the NEARBY live tape, not
+        # the whole 2021-2026 generation: a wall at 2023-06 legitimately sees far fewer listings
+        # than the store has ever carried (collapsed coins delist). A wrong anchor (generation
+        # start, far future, pre-history) instead collapses versus six months earlier.
+        _nearby = frozenset(
+            release.store.exposed_symbols(
+                pd.Timestamp(design["calendar"]["training"]["end"]) - pd.Timedelta(days=180)
+            )
+        )
+        if len(exposed) < 20 or len(exposed) * 5 < len(_nearby) * 3:
             raise RuntimeError(
-                f"AST-review universe collapsed to {len(exposed)} of "
-                f"{len(release.store.symbols())} listings: the wall anchor is wrong"
+                f"AST-review universe collapsed at the wall anchor: {len(exposed)} exposed vs "
+                f"{len(_nearby)} live six months earlier ({len(release.store.symbols)} ever listed)"
             )
         findings = source_review(
             source.read_text(), sdk_package=release.worker.sdk_package, asset_names=exposed
