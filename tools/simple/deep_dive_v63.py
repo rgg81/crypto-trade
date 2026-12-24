@@ -255,7 +255,7 @@ def evaluate_candidate(
     out = release_path / "deep-dive" / f"{team}-r{number}" / "control"
     control_report = out / "report.json"
     if not control_report.is_file():
-        measure(str(release_path), control_lane, out, phase="development", stresses=False)
+        measure(str(release_path), control_lane, out, phase="development", stresses=False, family=assigned_family)
     control_file = control_report
 
     book_daily = daily(report_dir / "cost-1.0" / "daily_returns.csv.gz")
@@ -277,7 +277,7 @@ def evaluate_candidate(
             default_out = (
                 release_path / "deep-dive" / f"{team}-r{number}" / f"control-default-{time.strftime('%H%M%S')}"
             )
-            measure(str(release_path), default_lane, default_out, phase="development", stresses=False)
+            measure(str(release_path), default_lane, default_out, phase="development", stresses=False, family=assigned_family)
             control_file = default_out / "report.json"
             control_daily = daily(default_out / "cost-1.0" / "daily_returns.csv.gz")
             if float(control_daily.std()) == 0.0 or not np.isfinite(control_daily.to_numpy()).all():
@@ -299,7 +299,7 @@ def evaluate_candidate(
         retry_out = (
             release_path / "deep-dive" / f"{team}-r{number}" / f"control-{attempt}-{time.strftime('%H%M%S')}"
         )
-        measure(str(release_path), retry_lane, retry_out, phase="development", stresses=False)
+        measure(str(release_path), retry_lane, retry_out, phase="development", stresses=False, family=assigned_family)
         control_file = retry_out / "report.json"
         control_daily = daily(retry_out / "cost-1.0" / "daily_returns.csv.gz")
 
@@ -400,7 +400,7 @@ def evaluate_candidate(
         if (stress_out / "report.json").is_file():
             s_rep = json.loads((stress_out / "report.json").read_text())
         else:
-            s_rep = measure(str(release_path), stress_lane, stress_out, phase="development", stresses=True)
+            s_rep = measure(str(release_path), stress_lane, stress_out, phase="development", stresses=True, family=assigned_family)
         stresses_block = s_rep.get("stresses") or {}
         stress_summary = {sid: blk.get("status") for sid, blk in stresses_block.items()}
         stresses_passed = bool(stress_summary) and all(v == "passed" for v in stress_summary.values())
