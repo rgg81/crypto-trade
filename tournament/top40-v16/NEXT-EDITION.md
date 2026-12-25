@@ -483,3 +483,83 @@ V63 therefore moves the wall, not the goalposts.
 - Expect a worse-looking field (no feedback loop to rescue broken books); read V63 as the clean
   baseline of what blind, self-audited research produces — that is the experiment.
 
+
+## 5. V63 reflection: the yardstick is honest — three editions, zero survivors (2026-12-25)
+
+V63 ran the wall geography exactly as the spine pre-registered. Evidence, from
+`top40-v63/private/field-closeout/` (field.json + RANKING-FINAL.md + 36 lane feedbacks):
+
+- **IS as process gate worked.** 36/36 measured, 16 passes, 10/12 books qualified; cost discipline
+  was the binding IS failure (9/12 early rounds), teams visibly repaired across blind rounds
+  (team-02 dev Sharpe 0.50 → 0.63 → 0.92-PASS; team-04 fail → fail → PASS). Zero feedback leaks:
+  the wall law held for a full field. The honesty channel bit for real: team-06 claim-vs-replay
+  delta 0.488 (fabrication), team-05 0.051 (borderline) — caught, flagged, never used to pre-judge.
+- **The 104-week sealed gate produced 0/10.** Failure anatomy: 8/10 books failed raw holdout P&L;
+  team-12 passed the full 24-month holdout clean (+1.50 / 2x +1.29) then died in catchup on
+  sign-test 3/6 + account survival (underwater_duration, full_account_safety — 7–8/10 books failed
+  those in the 2025H2–2026 tape); team-02 was the strongest unseen book in program history
+  (+1.67/2x +1.54 holdout, +0.85/2x +0.70 catchup, dd ≤ 5.9%, |β| ≤ 0.09, integrity 0.002) and
+  died **only** on the binding fold-cadence law in both sealed phases.
+- **Dev rank is uninformative about unseen, confirmed on a second, blind field.** Deep-dive minimax
+  #1 (team-04, dev +1.69) ranked mid-whoop at unseen −0.98; minimax #8 (team-02) was best unseen
+  +2.51. V62's discovery was not an artifact of feedback tuning: blind research also cannot rank
+  its way to the future with a 21-month yardstick.
+- **Family signal emerged from blind convergence.** Twelve independent teams, assigned families:
+  `neutral_relative_value` produced the two best unseen books (02: +2.51, 12: +1.04); trend/carry/
+  regime-gated decayed past the wall. The families-as-experiment law (V17 §4.6) is finally paying.
+- **Ensemble stage-2 is dead infrastructure.** Zero certified legs in two editions — the deflated
+  signal test has no power on visible-slice sample sizes; the mechanism only ever refuses.
+
+The through-line across V61/V62/V63: every gate that could be gamed was closed, and the result
+converged to the same number — zero. The tournament now measures honestly; what it has measured,
+three times, is that research under this clock (3 × 5400 s, 21-month visible slice) does not find
+alpha that survives 24 unseen months at 2x costs. **The remaining limit is the research budget and
+the visible history, not the yardstick.**
+
+## 6. V64 SPINE — spend the clock, lengthen the history, pre-register a forward gate (2026-12-25)
+
+Frozen first (do not tune to rescue past failures — V27 lesson, verbatim):
+- Wall geography + feedback law (process-only IS, nothing past the wall reaches a team pre-reveal).
+- Fold-cadence BINDING on sealed replays (team-02 is not rescued).
+- Cost 2x as co-primary; honesty self-test as audit; sealed = one-shot opens, ledgered.
+- Roster law: all teams `auto`. Data by reference; additive appends only.
+
+Changed for V64, in priority order:
+1. **Research clock: rounds 3 → 5** (same 5400 s/round law). V63 evidence shows the repair
+   trajectory (r1→r3 improvement in nearly every qualified book) was truncated by the round cap,
+   not by the budget law. Organizer authorized 2026-12-25.
+2. **Visible history: origin 2021-10-04 → 2020-01-01**, wall slides to keep 104 sealed weeks;
+   gated on a universe-coverage + burn check before freeze (§6.2). A 21-month yardstick cannot rank
+   across regimes; a 42-month one contains 2022 collapse, 2023 chop, 2024 blow-off, 2025H1 crash.
+3. **First fully-forward gate (the deep change).** V63's sealed windows are now burned
+   (`burned_windows.json`). Every retrospective gate measures the past the organizer can already
+   see. V64 pre-registers the **forward confirmation phase**: after IS + a disclosed
+   retrospective screen, qualified books (and the diagnostic desks) run on data that does not
+   exist yet — the ladder gains an evidence class `forward` that no edition has ever held.
+   Interim verdicts at the retrospective screen are screening-class only; the promotion verdict
+   waits for the forward window (field clock + ~12 months). Accepted cost: slower verdicts, fewer
+   editions — the program's real output is generalization evidence, and only a forward window is
+   unambiguous evidence.
+4. **Continuous generalization score beside the binary law.** Pass/fail unchanged; the reveal
+   reports per-book margin on every binding check (how far cadence missed, 2x-adjusted Sharpe
+   net of hurdle, account-survival headroom). Zero-survivor editions then carry information:
+   "02 died at 2/5 folds, 12 at 3/6 sign" is actionable next-edition evidence; a bare 0/10 is not.
+   Never fed to teams pre-reveal — law unchanged.
+5. **Retire ensemble stage-2** by explicit deprecation in the design (keep the code, remove the
+   claim). Two editions of zero certified legs is the answer.
+6. **Landmines codified, not memorized** (all bit V63 live): build tool runs `verify_kit`
+   (done, 375fce99); CI test for calibration producer-source drift; grep-test for CPU/date
+   literals in edition namespaces; **check-edition must exercise the full field grading path**
+   end-to-end on a synthetic lane (V63's check-edition was GREEN while after_round crashed on
+   first real measurement — the field-only code path is the one rehearsal that matters).
+7. Fast-launch law stands (no canary chains; certify once; go).
+
+### 6.2 Pre-freeze checks (blocking)
+- Universe coverage for 2020-01-01 origin (Binance USD-M listings pre-2021-10 are thin; if
+  coverage < 20 symbols at origin, fall back to 2021-01-01 and say so in the design notes).
+- burned_windows audit for every new boundary; seal-ledger entries planned before any replay.
+
+### 6.3 The one-sentence lesson
+V63 proved the tournament can produce honest evidence; three zeros say the bottleneck is now the
+research clock and the past — V64 buys time instead of moving goalposts: more rounds, longer
+history, and the first gate made entirely of data nobody has seen yet.
