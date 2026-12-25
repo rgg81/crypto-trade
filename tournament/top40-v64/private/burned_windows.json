@@ -1,0 +1,91 @@
+{
+  "schema": "top40-v63-burned-windows-v2",
+  "purpose": "Program-level ledger of market ranges that are NOT unseen: opened as sealed windows by prior edition reveals, or under live organizer observation by paper desks. Designs may not seal on any range listed here as if it were fresh.",
+  "burned": [
+    {
+      "name": "holdout",
+      "start": "2025-07-21T00:00:00Z",
+      "end": "2026-07-20T00:00:00Z",
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "burned_by": [
+        "top40-v52",
+        "top40-v54",
+        "top40-v56",
+        "top40-v57"
+      ],
+      "note": "same range opened by three editions; V56 outcomes publicly disclosed 2026-12-17 (v55 held the identical calendar; session reclaimed, open-status unverifiable \u2014 range burned regardless)"
+    },
+    {
+      "name": "catchup",
+      "start": "2026-07-27T00:00:00Z",
+      "end": "2026-11-24T00:00:00Z",
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "burned_by": [
+        "top40-v52",
+        "top40-v54",
+        "top40-v56",
+        "top40-v57"
+      ],
+      "note": "(v55 held the identical calendar; session reclaimed, open-status unverifiable \u2014 range burned regardless)"
+    },
+    {
+      "name": "v63-holdout-104w",
+      "start": "2023-07-03T00:00:00Z",
+      "end": "2025-06-30T00:00:00Z",
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "burned_by": [
+        "top40-v63"
+      ],
+      "note": "sealed primary gate OPENED at the authorized V63 reveal 2026-12-24 (seal-ledger entries 923ddb9e); 0/10 books paper-qualified on it. Burned for every future edition."
+    },
+    {
+      "name": "v63-catchup-reveal",
+      "start": "2025-07-07T00:00:00Z",
+      "end": "2026-11-24T00:00:00Z",
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "burned_by": [
+        "top40-v62",
+        "top40-v63"
+      ],
+      "note": "catchup phase opened at the authorized V62 reveal-all (2026-12-22) and the V63 reveal (2026-12-24/25); registry previously carried only the 2025-07-21-onward slice from v52-v57 \u2014 the 2025-07-07 start is the full opened span."
+    }
+  ],
+  "organizer_observed_not_sealed": [
+    {
+      "name": "v54-paper-forward",
+      "start": "2026-11-24T00:00:00Z",
+      "end": null,
+      "note": "paper desks watched daily by the organizer; avoid as sealed material",
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0"
+    },
+    {
+      "name": "v56-paper-forward",
+      "start": "2026-11-24T00:00:00Z",
+      "end": null,
+      "note": "paper desks watched daily by the organizer; avoid as sealed material",
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0"
+    },
+    {
+      "name": "v57-paper-forward",
+      "start": "2026-11-24T00:00:00Z",
+      "end": null,
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "note": "top40v57-paper.timer live; same observed seam as v56"
+    },
+    {
+      "name": "v62-paper-forward-team05",
+      "start": "2026-11-24T00:00:00Z",
+      "end": null,
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "note": "top40-v62 team-05 desk live on forward tape; organizer sees cycle receipts; activated 2026-12-23."
+    },
+    {
+      "name": "v63-paper-forward-team02",
+      "start": "2026-11-24T00:00:00Z",
+      "end": null,
+      "generation": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+      "note": "top40-v63 team-02 desk live on forward tape; organizer sees cycle receipts; activated 2026-12-25."
+    }
+  ],
+  "todo": null
+}

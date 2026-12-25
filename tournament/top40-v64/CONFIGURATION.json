@@ -1,0 +1,8 @@
+{
+  "family": "trend",
+  "lookback_hours": 672,
+  "momentum_hours": 168,
+  "per_side": 8,
+  "stop_multiple": 3.0,
+  "vol_target": 0.06
+}
