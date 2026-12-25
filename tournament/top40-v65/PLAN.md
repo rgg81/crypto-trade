@@ -240,9 +240,9 @@ all-`auto` roster, the engine, the kit audit, and paper desks with replay parity
 | 1c | **Ranks 41-80** (`v65/exam_b.py`; practice store `6be11eda`) | **Done 2026-12-25**: 40 coins in all 102 holdout weeks so far, none in the top 40 |
 | 2a | **Verdict code** (`v65/verdict.py`): screen, best three, catchup | **Done 2026-12-25**: refuses any date outside the holdout; pass rates as approved |
 | 2b | **Rules frozen** (`design.json`, `v65/exam.py`, `FROZEN.json`) | **Done 2026-12-25**: good sealed results pass whatever the visible ones, and the opposite fails; pass rates stored; the holdout refuses to run if a frozen file changed |
-| 3 | **Controls.** Six reference books and 40 random books (`controls/strategy.py`, `tools/v65_controls.py`) | Running since 2026-12-25: all of them through both exams in the real grading path, on 2023-2024 as a practice holdout |
-| 4 | **Rehearsal.** Replay the V62 and V63 books on the correct data, visible dates only | Real delistings run through the engine without errors; no rule changes after this step |
-| 5 | **Kit.** New rules text, no open interest, coin-name check | Leak audit passes; one synthetic lane completes a round through the real field path |
+| 3 | **Controls.** Six reference books and 40 random books (`controls/strategy.py`, `tools/v65_controls.py`) | **Done 2026-12-25**, see `RESULTS.md`: 12 of 40 random books advance (30%, simulated 32%); funding carry is the reference to beat |
+| 4 | **Rehearsal.** Replay the V62 and V63 books on the correct data, visible dates only (`tools/v65_rehearsal.py`) | Real delistings run through the engine without errors; no rule changes after this step |
+| 5 | **Kit, runner, feedback, holdout tool.** New rules text, no open interest, coin-name check, simulator that matches the engine, jail without network | Leak audit passes; one synthetic lane completes a round through the real field path |
 | 6 | **Field.** 12 teams x 5 rounds | 60 rounds measured; 22.5 hours of research time at 4 teams in parallel, plus grading |
 | 7 | **Holdout.** Freeze, open once, build the final book | Full table to you, including excluded books |
 | 8 | **Catchup.** Final book, members and references on paper | First live cycle matches its replay |
