@@ -192,3 +192,23 @@ or prior-edition results surface; renaming would force recertification for cosme
 Lesson kept: a namespace fork must sweep literal identities (CPUs, caps, dates, sample lanes), not just
 module names — three separate launch-blocking ghosts came from exactly that (design CPU pin, policy/
 synthetic/release/workspace/runner CPU15, template param cap).
+
+## 2026-12-24 — V63 CLOSED: wall-geography edition, 0/10 paper-qualified (formal)
+
+Field ran on release 15e8d6d0 (design b339c82e, CPU17) after a live-field incident:
+first start died on three field-only defects (store.symbols tuple-call, universe-
+collapse guard anchored on total listings, stale calibration binding) — fixed,
+recalibrated (binding c4467612), re-certified (run 10 LAW CERTIFIED), kit re-exported
+(dd845671) — the kit/RULES.json ordering law entered the skill. IS: 36/36, 16 passes,
+10/12 books qualified — the process-only IS gate works: highest dev Sharpe (+1.79,
+team-04 r2) still failed discipline, and pass status no longer tracks dev rank.
+Sealed 104-week holdout + catchup: team-12 passed the whole 24-month gate cleanly,
+died on catchup sign_test (3/6); team-02 is the strongest unseen book of any edition
+(+1.67/+0.85, 2x-cost holds, |beta|<=0.09, dd<=5.9%) yet fails the BINDING fold-cadence
+checks in both sealed phases. Formal paper-qualified: 0/10. Stage-2 blind ensemble
+never formed — pre-registered signal certification rejected every leg (all
+inconclusive). Honesty channel earned its keep: team-06 self-test integrity delta
+0.488 + off-universe hard-coded symbol in catchup. Evidence: v63/private/field-closeout/
+(RANKING-FINAL.md, FINAL-REPORT.md, holdout/catchup field.json, candidates, stage2).
+Reflection: three consecutive editions now (V61/V62/V63) with zero ladder survivors on
+12-team auto-model fields. The wall is doing exactly what it was built to measure.
