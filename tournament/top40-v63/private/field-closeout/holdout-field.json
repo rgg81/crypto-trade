@@ -1,0 +1,2345 @@
+[
+  {
+    "beta": -0.04132977225810423,
+    "days": 728,
+    "development_sharpe": 0.9204257252508246,
+    "drawdown": 0.05911891676559178,
+    "failures": [
+      "bear_fold_resilience",
+      "positive_fold_fraction",
+      "cost-2.0: bear_fold_resilience",
+      "cost-2.0: positive_fold_fraction"
+    ],
+    "family": "neutral_relative_value",
+    "integrity_delta": 0.002,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": -0.676,
+    "phase": "holdout",
+    "phase_gates": [],
+    "regimes": null,
+    "return_": 0.3599606403107922,
+    "return_2x": 0.3275334957874769,
+    "round": 3,
+    "selftest_claim": 2.34,
+    "selftest_replay": 2.342,
+    "sharpe": 1.6656123343215705,
+    "sharpe_2x": 1.5354678141750964,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-02",
+    "v63_generalization": {
+      "blockers": [
+        "mechanism_consistency"
+      ],
+      "certification": {
+        "annual_excess": 0.18569814213262312,
+        "beta": -0.03777923687684675,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": 0.0005948614490660937,
+        "field_denominator": 12,
+        "group_means": [
+          0.001042642338231379,
+          -0.00039527887536853064,
+          0.00038943979920229554,
+          0.0008965431564645312,
+          0.00014405131318119302,
+          0.0006456558834788047,
+          -0.0007037548138547985,
+          0.0009284236883237627,
+          0.0003775717170366962,
+          0.0008559541249587288,
+          -0.0007435882630409022,
+          0.0012934545307648143,
+          0.0007524238543780921,
+          0.0014383569062801625,
+          -0.0011249276753781462,
+          0.0002689465732557336,
+          0.0020246630714164248,
+          0.0003562676732718948,
+          0.0011693287632276322,
+          0.0001446070555399058,
+          0.0009450953545970199,
+          -0.0003836477237672457,
+          0.001322904992984887,
+          0.0005651553525771852
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": 5.413417474810602e-05,
+        "mean_excess": 0.0005087620332400633,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.16237113385626453,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00015684735777140077,
+        "upper_bound": 0.0009633898917320206,
+        "verdict": "certified",
+        "vol_matched": true,
+        "vol_matched_annual_excess": 0.06063905049540965
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.1078,
+              "sharpe": 0.798
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.1078,
+              "sharpe": 0.798
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.1078,
+              "sharpe": 0.798
+            }
+          ],
+          "sharpe_auc": 0.599,
+          "status": "computed"
+        },
+        "materiality": {
+          "annualized_net": 0.1578,
+          "bar": 0.03,
+          "layer": "all",
+          "name": "materiality",
+          "status": "passed"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "high_dispersion_share": {
+              "bar": 0.45,
+              "mode": "min",
+              "passed": false,
+              "value": 0.0
+            }
+          },
+          "failures": [
+            "high_dispersion_share +0.000 vs min +0.450"
+          ],
+          "family": "neutral_relative_value",
+          "mechanism": "cross_sectional_dispersion",
+          "name": "mechanism_consistency",
+          "status": "failed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "status": "waived_neutral_tier"
+        }
+      },
+      "ineligible_all_weather": false,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": 0.03466315193788057,
+          "mean_sharpe": 1.3618442552776264,
+          "windows": 3,
+          "worst_alpha": 0.025784977242718637,
+          "worst_sharpe": 0.7202237655559964
+        },
+        "crash": {
+          "mean_alpha": 0.03367213047015567,
+          "mean_sharpe": 2.7087665087502435,
+          "windows": 2,
+          "worst_alpha": 0.02507448945119515,
+          "worst_sharpe": 2.368161650706834
+        },
+        "rally": {
+          "mean_alpha": -0.0011020165106481762,
+          "mean_sharpe": 1.0729973832925879,
+          "windows": 3,
+          "worst_alpha": -0.030722572378778477,
+          "worst_sharpe": -0.36854213153579174
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 0.0,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 0.0,
+        "score": 1.0729973832925879,
+        "worst_regime": "rally",
+        "worst_regime_alpha": -0.0011020165106481762,
+        "worst_regime_sharpe": 1.0729973832925879
+      },
+      "sleeve": false,
+      "unseen_certification": {
+        "annual_excess": 0.18569814213262323,
+        "beta": -0.0377792368768469,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": 0.0005948614490660957,
+        "field_denominator": 12,
+        "group_means": [
+          0.0010426423382313926,
+          -0.0003952788753685167,
+          0.00038943979920227705,
+          0.0008965431564645359,
+          0.0001440513131812051,
+          0.000645655883478781,
+          -0.0007037548138547916,
+          0.0009284236883237468,
+          0.00037757171703670816,
+          0.0008559541249587305,
+          -0.0007435882630409154,
+          0.0012934545307648024,
+          0.000752423854378081,
+          0.0014383569062801757,
+          -0.001124927675378134,
+          0.0002689465732557341,
+          0.002024663071416427,
+          0.00035626767327189126,
+          0.0011693287632276133,
+          0.00014460705553991226,
+          0.0009450953545970419,
+          -0.0003836477237672529,
+          0.001322904992984903,
+          0.0005651553525771784
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": 5.413417474810667e-05,
+        "mean_excess": 0.0005087620332400636,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.16237113385626453,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00015684735777140066,
+        "upper_bound": 0.0009633898917320206,
+        "verdict": "certified",
+        "vol_matched": true,
+        "vol_matched_annual_excess": 0.06063905049541066
+      }
+    }
+  },
+  {
+    "beta": -0.02623058548141044,
+    "days": 728,
+    "development_sharpe": 1.1393945220750532,
+    "drawdown": 0.07614206959952419,
+    "failures": [
+      "holdout",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: underwater_duration"
+    ],
+    "family": "carry",
+    "integrity_delta": 0.0,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": -1.94,
+    "phase": "holdout",
+    "phase_gates": [
+      "sign_test:4/8<0.60"
+    ],
+    "regimes": null,
+    "return_": -0.013836864217512401,
+    "return_2x": -0.07259336021549467,
+    "round": 2,
+    "selftest_claim": 1.887,
+    "selftest_replay": 1.887,
+    "sharpe": -0.053476973379969046,
+    "sharpe_2x": -0.5840829408551269,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-03",
+    "v63_generalization": {
+      "blockers": [
+        "materiality",
+        "mechanism_consistency"
+      ],
+      "certification": {
+        "annual_excess": 0.014583845993875005,
+        "beta": -0.024506622967246768,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -4.747858431492231e-06,
+        "field_denominator": 12,
+        "group_means": [
+          -0.00041318352332375626,
+          -0.0002192098544216795,
+          -0.00040521118403100815,
+          0.0009554449743210577,
+          0.0001727052512420617,
+          -0.00047606027038638103,
+          5.225124252359492e-06,
+          0.00014081573189568352,
+          -0.0005210173118761728,
+          -4.495750521907752e-05,
+          -0.0004588908086435549,
+          -6.287344496619624e-06,
+          0.0004335378205547731,
+          0.00049813723111853,
+          -0.0002709689170359671,
+          -0.00024355174489527624,
+          0.0014556871726165625,
+          0.0005325481674924127,
+          0.0006519761085524287,
+          -7.282502209250306e-06,
+          2.0046505162350817e-05,
+          -5.783660559538861e-05,
+          0.0004859919458778488,
+          -0.0012687206421765943
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.00029255149941276277,
+        "mean_excess": 3.9955742448972615e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.00028294478843660586,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00011471554448701239,
+        "upper_bound": 0.000372462984310708,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.11066512424083157
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.1796,
+              "sharpe": 1.447
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.1796,
+              "sharpe": 1.447
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.1796,
+              "sharpe": 1.447
+            }
+          ],
+          "sharpe_auc": 1.085,
+          "status": "computed"
+        },
+        "materiality": {
+          "annualized_net": -0.0032,
+          "bar": 0.03,
+          "layer": "all",
+          "name": "materiality",
+          "status": "failed"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "funding_pnl_share": {
+              "bar": 0.3,
+              "mode": "min",
+              "passed": false,
+              "value": -0.07
+            }
+          },
+          "failures": [
+            "funding_pnl_share -0.070 vs min +0.300"
+          ],
+          "family": "carry",
+          "mechanism": "carry_funding",
+          "name": "mechanism_consistency",
+          "status": "failed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "status": "waived_neutral_tier"
+        }
+      },
+      "ineligible_all_weather": false,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": -0.014832458078319117,
+          "mean_sharpe": -0.9802385339842085,
+          "windows": 3,
+          "worst_alpha": -0.035582677605344,
+          "worst_sharpe": -2.163108844456757
+        },
+        "crash": {
+          "mean_alpha": -0.00991832755650791,
+          "mean_sharpe": 0.6716442584790407,
+          "windows": 2,
+          "worst_alpha": -0.026390748340863537,
+          "worst_sharpe": -0.5080799179743843
+        },
+        "rally": {
+          "mean_alpha": -0.008099156207072694,
+          "mean_sharpe": 0.18998100150831418,
+          "windows": 3,
+          "worst_alpha": -0.043371856501692216,
+          "worst_sharpe": -1.138106333339721
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 1.1928714954550224,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 1.1928714954550224,
+        "score": -1.5766742817117196,
+        "worst_regime": "chop",
+        "worst_regime_alpha": -0.014832458078319117,
+        "worst_regime_sharpe": -0.9802385339842085
+      },
+      "sleeve": false,
+      "unseen_certification": {
+        "annual_excess": 0.014583845993874417,
+        "beta": -0.024506622967246792,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -4.747858431496217e-06,
+        "field_denominator": 12,
+        "group_means": [
+          -0.00041318352332375663,
+          -0.0002192098544216834,
+          -0.0004052111840309825,
+          0.0009554449743210436,
+          0.00017270525124205455,
+          -0.00047606027038638753,
+          5.225124252355939e-06,
+          0.00014081573189569132,
+          -0.0005210173118761916,
+          -4.4957505219070514e-05,
+          -0.00045889080864355093,
+          -6.287344496627083e-06,
+          0.00043353782055478423,
+          0.0004981372311185118,
+          -0.0002709689170359488,
+          -0.00024355174489528315,
+          0.0014556871726165515,
+          0.0005325481674924198,
+          0.0006519761085523989,
+          -7.282502209261379e-06,
+          2.004650516236551e-05,
+          -5.783660559537775e-05,
+          0.00048599194587785295,
+          -0.0012687206421766047
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.00029255149941276277,
+        "mean_excess": 3.9955742448971e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.00028294478843721903,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00011471554448701184,
+        "upper_bound": 0.0003724629843107048,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.11066512424083193
+      }
+    }
+  },
+  {
+    "beta": -0.0003100897840736336,
+    "days": 728,
+    "development_sharpe": 1.6919808442645163,
+    "drawdown": 0.08242406414418457,
+    "failures": [
+      "holdout",
+      "cost-2.0: holdout"
+    ],
+    "family": "regime_gated_mean_reversion",
+    "integrity_delta": 0.0,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": -1.996,
+    "phase": "holdout",
+    "phase_gates": [
+      "sign_test:3/8<0.60"
+    ],
+    "regimes": null,
+    "return_": -0.042449822168850515,
+    "return_2x": -0.05450413212008853,
+    "round": 3,
+    "selftest_claim": 1.707,
+    "selftest_replay": 1.707,
+    "sharpe": -0.2889251505670836,
+    "sharpe_2x": -0.4015666677029467,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-04",
+    "v63_generalization": {
+      "blockers": [
+        "materiality",
+        "mechanism_consistency"
+      ],
+      "certification": {
+        "annual_excess": -0.023518116655704267,
+        "beta": 0.0006367818829852395,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -0.0002452154466506262,
+        "field_denominator": 12,
+        "group_means": [
+          -0.0003522101345341801,
+          -0.0010645917689086884,
+          -0.00013620570538377147,
+          -4.718821548602205e-05,
+          -7.931075869379084e-05,
+          -0.00011371247867152319,
+          -0.0004924806072185452,
+          0.001308377563904203,
+          4.422193654365652e-05,
+          0.0010183771643844611,
+          -0.0001954157679442894,
+          -0.00047636264842371016,
+          -0.0003616550214244399,
+          -0.0005257261619436548,
+          0.0007067146993557787,
+          -0.0005339344544231081,
+          0.0007633853501542557,
+          -0.0006616778638334342,
+          0.00047108871706303795,
+          -0.00010254870206250867,
+          -0.00020015556763495272,
+          -0.00016956390065947104,
+          -0.0004398986282688365,
+          9.407624250158202e-05
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.0003948301546827166,
+        "mean_excess": -6.443319631699799e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.02392378605660711,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00011398749321537065,
+        "upper_bound": 0.0002659637620487206,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.09696486894407699
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.2268,
+              "sharpe": 1.601
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.2268,
+              "sharpe": 1.601
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.2268,
+              "sharpe": 1.601
+            }
+          ],
+          "sharpe_auc": 1.201,
+          "status": "computed"
+        },
+        "materiality": {
+          "annualized_net": -0.0262,
+          "bar": 0.03,
+          "layer": "all",
+          "name": "materiality",
+          "status": "failed"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "high_dispersion_share": {
+              "bar": 0.3,
+              "mode": "min",
+              "passed": false,
+              "value": 0.0
+            }
+          },
+          "failures": [
+            "high_dispersion_share +0.000 vs min +0.300"
+          ],
+          "family": "regime_gated_mean_reversion",
+          "mechanism": "cross_sectional_dispersion",
+          "name": "mechanism_consistency",
+          "status": "failed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "status": "waived_neutral_tier"
+        }
+      },
+      "ineligible_all_weather": false,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": -0.022556604221599746,
+          "mean_sharpe": -1.9160238606449156,
+          "windows": 3,
+          "worst_alpha": -0.042183988747453625,
+          "worst_sharpe": -3.985962270086106
+        },
+        "crash": {
+          "mean_alpha": -0.010977700067570869,
+          "mean_sharpe": 0.33688992663104655,
+          "windows": 2,
+          "worst_alpha": -0.014122634925339186,
+          "worst_sharpe": 0.2919485441018201
+        },
+        "rally": {
+          "mean_alpha": -0.021329682981028348,
+          "mean_sharpe": 0.07788781109351854,
+          "windows": 3,
+          "worst_alpha": -0.03434101585551805,
+          "worst_sharpe": -0.8736500714677777
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 1.9809059948316,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 1.9809059948316,
+        "score": -2.9064768580607154,
+        "worst_regime": "chop",
+        "worst_regime_alpha": -0.022556604221599746,
+        "worst_regime_sharpe": -1.9160238606449156
+      },
+      "sleeve": false,
+      "unseen_certification": {
+        "annual_excess": -0.023518116655704305,
+        "beta": 0.0006367818829853237,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -0.00024521544665062877,
+        "field_denominator": 12,
+        "group_means": [
+          -0.0003522101345341801,
+          -0.001064591768908703,
+          -0.0001362057053837791,
+          -4.7188215486036786e-05,
+          -7.931075869378381e-05,
+          -0.00011371247867151663,
+          -0.0004924806072185484,
+          0.0013083775639042125,
+          4.4221936543666806e-05,
+          0.0010183771643844548,
+          -0.0001954157679442719,
+          -0.0004763626484237245,
+          -0.00036165502142444713,
+          -0.0005257261619436547,
+          0.0007067146993557596,
+          -0.0005339344544230898,
+          0.0007633853501542582,
+          -0.0006616778638334415,
+          0.0004710887170630455,
+          -0.00010254870206249689,
+          -0.000200155567634956,
+          -0.00016956390065945288,
+          -0.0004398986282688366,
+          9.407624250156798e-05
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.0003948301546827173,
+        "mean_excess": -6.44331963169981e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.02392378605660711,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00011398749321537085,
+        "upper_bound": 0.0002659637620487211,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.09696486894407687
+      }
+    }
+  },
+  {
+    "beta": 0.005934168744199217,
+    "days": 728,
+    "development_sharpe": 0.707403809301672,
+    "drawdown": 0.09228906122954417,
+    "failures": [
+      "bear_fold_resilience",
+      "full_account_safety",
+      "holdout",
+      "positive_fold_fraction",
+      "underwater_duration",
+      "cost-2.0: bear_fold_resilience",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: positive_fold_fraction",
+      "cost-2.0: underwater_duration"
+    ],
+    "family": "convex_vol_breakout",
+    "integrity_delta": 0.051,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": -2.892,
+    "phase": "holdout",
+    "phase_gates": [
+      "underwater_duration",
+      "scorecard:scorecard:rally:capture_windows 0/3 < required 2",
+      "scorecard:failed",
+      "sign_test:1/8<0.60"
+    ],
+    "regimes": null,
+    "return_": -0.08690188939885368,
+    "return_2x": -0.09123103109086017,
+    "round": 3,
+    "selftest_claim": 2.183,
+    "selftest_replay": 2.234,
+    "sharpe": -0.6576593838677756,
+    "sharpe_2x": -0.688913434567877,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-05",
+    "v63_generalization": {
+      "blockers": [
+        "rally_participation",
+        "materiality"
+      ],
+      "certification": {
+        "annual_excess": -0.04481813967957183,
+        "beta": 0.0070354960009131814,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -2.5276997589661567e-05,
+        "field_denominator": 12,
+        "group_means": [
+          -0.00026764050265753265,
+          -4.772545339588309e-05,
+          -0.0002774645806048347,
+          -2.802273278863634e-05,
+          -0.00015172706532798255,
+          -0.0008899976669622113,
+          -0.0002271605771351509,
+          0.0001279482152720861,
+          -0.0005002916891590372,
+          0.0005227298338062209,
+          -0.0007735844386898659,
+          0.0002936402388418582,
+          0.0001759748029937336,
+          3.28324281788347e-05,
+          -0.0005062103480243097,
+          -0.00012863802235983248,
+          0.0007072310450420097,
+          -0.0006420160690528399,
+          0.00019215627246590611,
+          -0.0001775920613741572,
+          -8.775702006181212e-05,
+          -0.00022026333944329764,
+          -0.0001059626013598923,
+          3.259516108505444e-05
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.00034469366296798013,
+        "mean_excess": -0.00012278942377964884,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.04096802223413675,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 7.655732693199754e-05,
+        "upper_bound": 9.911481540868244e-05,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.14093204349927324
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.1,
+              "sharpe": 0.666
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.1,
+              "sharpe": 0.666
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.1,
+              "sharpe": 0.666
+            }
+          ],
+          "sharpe_auc": 0.5,
+          "status": "computed"
+        },
+        "materiality": {
+          "annualized_net": -0.0432,
+          "bar": 0.03,
+          "layer": "all",
+          "name": "materiality",
+          "status": "failed"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "persistent_move_share": {
+              "bar": 0.45,
+              "mode": "min",
+              "passed": true,
+              "value": 0.458
+            }
+          },
+          "failures": [],
+          "family": "convex_vol_breakout",
+          "mechanism": "volatility_risk_premium",
+          "name": "mechanism_consistency",
+          "status": "passed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "per_tape": {
+            "synth_alt_season_rotation": {
+              "rungs": 3,
+              "status": "failed",
+              "worst_capture_2x": -0.035
+            },
+            "synth_broad_momentum_rally": {
+              "rungs": 3,
+              "status": "failed",
+              "worst_capture_2x": 0.013
+            },
+            "synth_liquidity_refill_bull": {
+              "rungs": 3,
+              "status": "failed",
+              "worst_capture_2x": 0.038
+            },
+            "synth_v_reversal_rebound": {
+              "rungs": 3,
+              "status": "passed",
+              "worst_capture_2x": 0.169
+            }
+          },
+          "rally_capture_auc": 0.335,
+          "status": "failed"
+        }
+      },
+      "ineligible_all_weather": false,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": -0.012126426233339137,
+          "mean_sharpe": -1.3071638166990283,
+          "windows": 3,
+          "worst_alpha": -0.018261961781405052,
+          "worst_sharpe": -1.4094195816353767
+        },
+        "crash": {
+          "mean_alpha": -0.01998837929883438,
+          "mean_sharpe": -0.41287516369564076,
+          "windows": 2,
+          "worst_alpha": -0.02102131564652826,
+          "worst_sharpe": -0.7112235133796038
+        },
+        "rally": {
+          "mean_alpha": -0.06859841654594745,
+          "mean_sharpe": -0.5393211778052472,
+          "windows": 3,
+          "worst_alpha": -0.13060505367068254,
+          "worst_sharpe": -0.9780419985341584
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 1.3650631931694477,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 1.3650631931694477,
+        "rally_capture_auc": 0.335,
+        "rally_penalty": 0.399,
+        "score": -2.3886954132837523,
+        "worst_regime": "chop",
+        "worst_regime_alpha": -0.012126426233339137,
+        "worst_regime_sharpe": -1.3071638166990283
+      },
+      "sleeve": false,
+      "unseen_certification": {
+        "annual_excess": -0.04481813967957204,
+        "beta": 0.007035496000913236,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -2.5276997589660333e-05,
+        "field_denominator": 12,
+        "group_means": [
+          -0.00026764050265756594,
+          -4.7725453395886497e-05,
+          -0.0002774645806048421,
+          -2.8022732788643825e-05,
+          -0.00015172706532798683,
+          -0.0008899976669622377,
+          -0.00022716057713513294,
+          0.0001279482152720778,
+          -0.0005002916891590226,
+          0.0005227298338062179,
+          -0.0007735844386898732,
+          0.00029364023884188075,
+          0.00017597480299374826,
+          3.283242817883499e-05,
+          -0.000506210348024299,
+          -0.00012863802235983993,
+          0.0007072310450420235,
+          -0.0006420160690528326,
+          0.00019215627246590994,
+          -0.0001775920613741642,
+          -8.775702006180845e-05,
+          -0.00022026333944328663,
+          -0.00010596260135991107,
+          3.259516108505446e-05
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.0003446936629679832,
+        "mean_excess": -0.0001227894237796494,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.04096802223413692,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 7.655732693199842e-05,
+        "upper_bound": 9.911481540868442e-05,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.14093204349927405
+      }
+    }
+  },
+  {
+    "beta": 0.013899052037268217,
+    "days": 728,
+    "development_sharpe": 0.3176504316111675,
+    "drawdown": 0.12133251296068082,
+    "failures": [
+      "bear_fold_resilience",
+      "carried_account_drawdown",
+      "complete_account_survived",
+      "drawdown",
+      "full_account_safety",
+      "holdout",
+      "positive_fold_fraction",
+      "underwater_duration",
+      "valid_decisions",
+      "cost-2.0: bear_fold_resilience",
+      "cost-2.0: carried_account_drawdown",
+      "cost-2.0: complete_account_survived",
+      "cost-2.0: drawdown",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: positive_fold_fraction",
+      "cost-2.0: underwater_duration",
+      "cost-2.0: valid_decisions"
+    ],
+    "family": "trend",
+    "integrity_delta": 0.488,
+    "invalid_reason": "invalid: invalid book: NOT_IN_UNIVERSE: CYBERUSDT is not in this week's universe",
+    "is_passed": true,
+    "optimism_gap": 0.168,
+    "phase": "holdout",
+    "phase_gates": [
+      "drawdown",
+      "valid_decisions",
+      "underwater_duration",
+      "scorecard:rally:rally_large_loss@2023-12-31",
+      "scorecard:failed",
+      "sign_test:3/8<0.60"
+    ],
+    "regimes": null,
+    "return_": -0.05486915659300928,
+    "return_2x": -0.06727170877337985,
+    "round": 3,
+    "selftest_claim": -1.08,
+    "selftest_replay": -0.592,
+    "sharpe": -0.42405387253646254,
+    "sharpe_2x": -0.5633489113043763,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-06",
+    "v63_generalization": {
+      "blockers": [
+        "rally_participation",
+        "materiality",
+        "mechanism_consistency"
+      ],
+      "certification": {
+        "annual_excess": -0.031289043801067194,
+        "beta": 0.01540907330096132,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -6.74034387950048e-05,
+        "field_denominator": 12,
+        "group_means": [
+          -0.00021637968633618672,
+          -0.0005518130144460781,
+          -0.0007056707967592425,
+          0.0006207633840386016,
+          -0.00040507236457270246,
+          0.0001464669165379645,
+          -0.0006300282302024947,
+          7.844387227521458e-05,
+          -0.0008381173052745574,
+          -0.0005393670256003002,
+          -0.0005482749453464052,
+          0.00026675050616575656,
+          0.000604783597665942,
+          -0.0003108659896451936,
+          -0.00028314695379507896,
+          -1.0999529419053914e-05,
+          0.0008940561741243506,
+          0.0002457082673509595,
+          4.336253027754073e-05,
+          0.00012277118070785472,
+          6.28515392714373e-05,
+          -6.907123975953403e-05,
+          -7.149382131330949e-05,
+          3.698114987475382e-05
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.00034587229655491436,
+        "mean_excess": -8.57234076741567e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.0219011718716292,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 8.975179388140032e-05,
+        "upper_bound": 0.00017442548120660096,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.11882550998620671
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.0348,
+              "sharpe": 0.278
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.0348,
+              "sharpe": 0.278
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.0348,
+              "sharpe": 0.278
+            }
+          ],
+          "sharpe_auc": 0.209,
+          "status": "computed"
+        },
+        "materiality": {
+          "annualized_net": -0.0238,
+          "bar": 0.03,
+          "layer": "all",
+          "name": "materiality",
+          "status": "failed"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "persistent_move_share": {
+              "bar": 0.4,
+              "mode": "min",
+              "passed": false,
+              "value": -0.093
+            }
+          },
+          "failures": [
+            "persistent_move_share -0.093 vs min +0.400"
+          ],
+          "family": "trend",
+          "mechanism": "trend_momentum",
+          "name": "mechanism_consistency",
+          "status": "failed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "per_tape": {
+            "synth_alt_season_rotation": {
+              "rungs": 3,
+              "status": "failed",
+              "worst_capture_2x": -0.102
+            },
+            "synth_broad_momentum_rally": {
+              "rungs": 3,
+              "status": "failed",
+              "worst_capture_2x": -0.07
+            },
+            "synth_liquidity_refill_bull": {
+              "rungs": 3,
+              "status": "failed",
+              "worst_capture_2x": -0.073
+            },
+            "synth_v_reversal_rebound": {
+              "rungs": 3,
+              "status": "failed",
+              "worst_capture_2x": 0.123
+            }
+          },
+          "rally_capture_auc": 0.205,
+          "status": "failed"
+        }
+      },
+      "ineligible_all_weather": false,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": -0.014890058713817107,
+          "mean_sharpe": -0.8360362837192791,
+          "windows": 3,
+          "worst_alpha": -0.0456383056613158,
+          "worst_sharpe": -2.349869969819957
+        },
+        "crash": {
+          "mean_alpha": -0.015267747571536039,
+          "mean_sharpe": -1.261927179560959,
+          "windows": 2,
+          "worst_alpha": -0.030535495143072078,
+          "worst_sharpe": -2.523854359121918
+        },
+        "rally": {
+          "mean_alpha": -0.04485443855144076,
+          "mean_sharpe": 0.6578708423592549,
+          "windows": 3,
+          "worst_alpha": -0.09564109935401294,
+          "worst_sharpe": -1.6446794981304065
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 0.7417043041476301,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 0.7417043041476301,
+        "rally_capture_auc": 0.205,
+        "rally_penalty": 0.477,
+        "score": -2.109779331634774,
+        "worst_regime": "crash",
+        "worst_regime_alpha": -0.015267747571536039,
+        "worst_regime_sharpe": -1.261927179560959
+      },
+      "sleeve": false,
+      "unseen_certification": {
+        "annual_excess": -0.03128904380106772,
+        "beta": 0.015409073300961322,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -6.74034387950057e-05,
+        "field_denominator": 12,
+        "group_means": [
+          -0.0002163796863361903,
+          -0.0005518130144460855,
+          -0.0007056707967592498,
+          0.000620763384038598,
+          -0.00040507236457271726,
+          0.00014646691653796802,
+          -0.0006300282302024947,
+          7.844387227520323e-05,
+          -0.0008381173052745497,
+          -0.0005393670256003037,
+          -0.0005482749453463982,
+          0.00026675050616575645,
+          0.0006047835976659348,
+          -0.0003108659896451934,
+          -0.00028314695379508254,
+          -1.0999529419061576e-05,
+          0.0008940561741243505,
+          0.00024570826735097754,
+          4.336253027754079e-05,
+          0.00012277118070785464,
+          6.285153927143698e-05,
+          -6.90712397595338e-05,
+          -7.149382131330963e-05,
+          3.698114987475368e-05
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.00034587229655491593,
+        "mean_excess": -8.572340767415815e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.0219011718716297,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 8.975179388140036e-05,
+        "upper_bound": 0.0001744254812065996,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.1188255099862073
+      }
+    }
+  },
+  {
+    "beta": 0.0030136098171926885,
+    "days": 728,
+    "development_sharpe": 1.1024572005628608,
+    "drawdown": 0.07102999637537044,
+    "failures": [
+      "full_account_safety",
+      "holdout",
+      "underwater_duration",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: underwater_duration"
+    ],
+    "family": "neutral_relative_value",
+    "integrity_delta": 0.0,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": -1.873,
+    "phase": "holdout",
+    "phase_gates": [
+      "underwater_duration",
+      "sign_test:3/8<0.60"
+    ],
+    "regimes": null,
+    "return_": -0.03590953413719755,
+    "return_2x": -0.049075486994074824,
+    "round": 3,
+    "selftest_claim": 1.472,
+    "selftest_replay": 1.472,
+    "sharpe": -0.4009113991342159,
+    "sharpe_2x": -0.689599981161105,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-07",
+    "v63_generalization": {
+      "blockers": [
+        "materiality",
+        "mechanism_consistency"
+      ],
+      "certification": {
+        "annual_excess": -0.02178608451516129,
+        "beta": 0.0035487258316003667,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -0.00010098915263179339,
+        "field_denominator": 12,
+        "group_means": [
+          -0.0004801700956504504,
+          -0.0006018132917788495,
+          0.0003172902435740853,
+          -0.00031225679777739185,
+          -0.00017551217598355735,
+          0.00025880240418235467,
+          7.13181573520492e-05,
+          0.00010044820974810185,
+          -0.0007748867783201653,
+          -4.6349472965166536e-05,
+          0.000259020920479255,
+          -0.00045583610290911747,
+          0.00019918250332667757,
+          0.00023545331868018827,
+          -0.00022186708910889452,
+          -0.0002597113723457385,
+          -0.00010235408781541713,
+          -8.859722067492304e-05,
+          4.9559458868223046e-05,
+          7.172345459340389e-05,
+          0.00032606138056461904,
+          8.966066920296165e-05,
+          0.0004420037992816496,
+          -0.0003336797012742293
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.0002489966178217405,
+        "mean_excess": -5.968790278126381e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.01934421955113565,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 6.531181757248845e-05,
+        "upper_bound": 0.0001296208122592129,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.11274793913280737
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.1295,
+              "sharpe": 1.021
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.1295,
+              "sharpe": 1.021
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.1295,
+              "sharpe": 1.021
+            }
+          ],
+          "sharpe_auc": 0.766,
+          "status": "computed"
+        },
+        "materiality": {
+          "annualized_net": -0.0203,
+          "bar": 0.03,
+          "layer": "all",
+          "name": "materiality",
+          "status": "failed"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "high_dispersion_share": {
+              "bar": 0.45,
+              "mode": "min",
+              "passed": false,
+              "value": 0.0
+            }
+          },
+          "failures": [
+            "high_dispersion_share +0.000 vs min +0.450"
+          ],
+          "family": "neutral_relative_value",
+          "mechanism": "cross_sectional_dispersion",
+          "name": "mechanism_consistency",
+          "status": "failed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "status": "waived_neutral_tier"
+        }
+      },
+      "ineligible_all_weather": false,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": -0.0036731215642765666,
+          "mean_sharpe": -0.3018904726592563,
+          "windows": 3,
+          "worst_alpha": -0.022671049128078755,
+          "worst_sharpe": -2.2693420135492364
+        },
+        "crash": {
+          "mean_alpha": 0.0024433248091413943,
+          "mean_sharpe": 0.47817252503640717,
+          "windows": 2,
+          "worst_alpha": -0.0073285789939552285,
+          "worst_sharpe": -1.044960273876139
+        },
+        "rally": {
+          "mean_alpha": -0.01571848930071097,
+          "mean_sharpe": -1.2266768369588548,
+          "windows": 3,
+          "worst_alpha": -0.039665555635175695,
+          "worst_sharpe": -1.877057239511791
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 1.5033685996970767,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 1.5033685996970767,
+        "score": -1.978361136807393,
+        "worst_regime": "rally",
+        "worst_regime_alpha": -0.01571848930071097,
+        "worst_regime_sharpe": -1.2266768369588548
+      },
+      "sleeve": false,
+      "unseen_certification": {
+        "annual_excess": -0.0217860845151612,
+        "beta": 0.0035487258316002955,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -0.00010098915263179166,
+        "field_denominator": 12,
+        "group_means": [
+          -0.0004801700956504578,
+          -0.0006018132917788353,
+          0.000317290243574067,
+          -0.00031225679777739147,
+          -0.00017551217598356814,
+          0.00025880240418235906,
+          7.131815735205974e-05,
+          0.0001004482097480845,
+          -0.0007748867783201534,
+          -4.634947296515989e-05,
+          0.00025902092047925184,
+          -0.0004558361029091216,
+          0.00019918250332668863,
+          0.00023545331868018814,
+          -0.00022186708910888284,
+          -0.0002597113723457423,
+          -0.00010235408781542324,
+          -8.859722067493012e-05,
+          4.955945886825245e-05,
+          7.17234545933737e-05,
+          0.00032606138056461156,
+          8.966066920296573e-05,
+          0.0004420037992816573,
+          -0.00033367970127421874
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.00024899661782173884,
+        "mean_excess": -5.9687902781263557e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": -0.019344219551135595,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 6.531181757248795e-05,
+        "upper_bound": 0.0001296208122592117,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.11274793913280716
+      }
+    }
+  },
+  {
+    "beta": -0.052619675221643916,
+    "days": 728,
+    "development_sharpe": 1.3931822799922462,
+    "drawdown": 0.07079997636118585,
+    "failures": [
+      "bear_fold_resilience",
+      "holdout",
+      "positive_fold_fraction",
+      "cost-2.0: bear_fold_resilience",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: underwater_duration"
+    ],
+    "family": "carry",
+    "integrity_delta": 0.0,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": -0.79,
+    "phase": "holdout",
+    "phase_gates": [
+      "sign_test:4/8<0.60"
+    ],
+    "regimes": null,
+    "return_": 0.036965993212531245,
+    "return_2x": 0.010708943765330714,
+    "round": 3,
+    "selftest_claim": 1.088,
+    "selftest_replay": 1.088,
+    "sharpe": 0.29750062235668845,
+    "sharpe_2x": 0.11208982609226341,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-08",
+    "v63_generalization": {
+      "blockers": [
+        "mechanism_consistency"
+      ],
+      "certification": {
+        "annual_excess": 0.052376240034894495,
+        "beta": -0.05113123718114156,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": 0.00016230425598511282,
+        "field_denominator": 12,
+        "group_means": [
+          0.00036266578460257624,
+          -0.0006587041145145507,
+          -6.879019966633298e-05,
+          0.00022439145751616295,
+          -0.00021521191271658984,
+          0.00012030390403403253,
+          -5.955740371618482e-05,
+          0.00029496536835410715,
+          0.00017712301913990855,
+          0.0006920224937815565,
+          -0.0006674915644900955,
+          0.0007922627098766851,
+          0.00032712302321645406,
+          8.647155583035473e-05,
+          -0.00030829002930134067,
+          4.4851385666477955e-05,
+          0.001275540099630547,
+          6.782087783343272e-05,
+          0.0006030108207205069,
+          -0.0008680984709257578,
+          0.0004264371142178073,
+          -8.001521518880642e-06,
+          0.0005094232041913781,
+          0.00029364955121710873
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.00014183650661099271,
+        "mean_excess": 0.00014349654804080684,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.021035814358543632,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 9.844037242994685e-05,
+        "upper_bound": 0.00042882960269260636,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.03784261350696251
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.1611,
+              "sharpe": 1.252
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.1611,
+              "sharpe": 1.252
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.1611,
+              "sharpe": 1.252
+            }
+          ],
+          "sharpe_auc": 0.939,
+          "status": "computed"
+        },
+        "materiality": {
+          "name": "materiality",
+          "status": "waived_sleeve"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "funding_pnl_share": {
+              "bar": 0.3,
+              "mode": "min",
+              "passed": false,
+              "value": -0.632
+            }
+          },
+          "failures": [
+            "funding_pnl_share -0.632 vs min +0.300"
+          ],
+          "family": "carry",
+          "mechanism": "carry_funding",
+          "name": "mechanism_consistency",
+          "status": "failed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "status": "waived_sleeve"
+        }
+      },
+      "ineligible_all_weather": true,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": 0.001354010082907255,
+          "mean_sharpe": -0.15815684962086404,
+          "windows": 3,
+          "worst_alpha": -0.008196772284378229,
+          "worst_sharpe": -0.593967005422074
+        },
+        "crash": {
+          "mean_alpha": 0.0025816405942088675,
+          "mean_sharpe": 1.626712441087196,
+          "windows": 2,
+          "worst_alpha": -0.005496503992095739,
+          "worst_sharpe": 1.23153594816577
+        },
+        "rally": {
+          "mean_alpha": 0.007083610134286604,
+          "mean_sharpe": -0.7516763118611509,
+          "windows": 3,
+          "worst_alpha": -0.010115051004410042,
+          "worst_sharpe": -1.9069708184323115
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 1.0956816576355577,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 1.0956816576355577,
+        "score": -1.2995171406789296,
+        "worst_regime": "rally",
+        "worst_regime_alpha": 0.007083610134286604,
+        "worst_regime_sharpe": -0.7516763118611509
+      },
+      "sleeve": true,
+      "unseen_certification": {
+        "annual_excess": 0.05237624003489515,
+        "beta": -0.05113123718114157,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": 0.00016230425598510981,
+        "field_denominator": 12,
+        "group_means": [
+          0.00036266578460255374,
+          -0.0006587041145145548,
+          -6.87901996663226e-05,
+          0.00022439145751615975,
+          -0.0002152119127165934,
+          0.00012030390403403382,
+          -5.955740371619548e-05,
+          0.00029496536835409284,
+          0.000177123019139919,
+          0.0006920224937815562,
+          -0.0006674915644900875,
+          0.0007922627098767035,
+          0.00032712302321644295,
+          8.64715558303505e-05,
+          -0.0003082900293013191,
+          4.4851385666486236e-05,
+          0.001275540099630566,
+          6.782087783342898e-05,
+          0.0006030108207204993,
+          -0.0008680984709257646,
+          0.00042643711421781906,
+          -8.001521518873985e-06,
+          0.0005094232041914046,
+          0.000293649551217102
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.00014183650661099234,
+        "mean_excess": 0.00014349654804080863,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.021035814358544246,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 9.844037242994734e-05,
+        "upper_bound": 0.0004288296026926096,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.03784261350696175
+      }
+    }
+  },
+  {
+    "beta": 0.038078556584925184,
+    "days": 728,
+    "development_sharpe": 0.05079276533859694,
+    "drawdown": 0.15095501735177952,
+    "failures": [
+      "account_survived",
+      "bear_fold_resilience",
+      "carried_account_drawdown",
+      "complete_account_survived",
+      "drawdown",
+      "full_account_safety",
+      "holdout",
+      "net_exposure",
+      "positive_fold_fraction",
+      "underwater_duration",
+      "worst_day",
+      "cost-2.0: account_survived",
+      "cost-2.0: bear_fold_resilience",
+      "cost-2.0: carried_account_drawdown",
+      "cost-2.0: complete_account_survived",
+      "cost-2.0: drawdown",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: positive_fold_fraction",
+      "cost-2.0: underwater_duration",
+      "cost-2.0: worst_day"
+    ],
+    "family": "regime_gated_mean_reversion",
+    "integrity_delta": 0.0,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": 0.658,
+    "phase": "holdout",
+    "phase_gates": [
+      "drawdown",
+      "worst_day",
+      "account_survived",
+      "net_exposure",
+      "underwater_duration",
+      "scorecard:chop:chop_large_loss@2023-07-02",
+      "scorecard:rally:rally_large_loss@2023-12-31",
+      "scorecard:risk:net_ceiling",
+      "scorecard:failed",
+      "sign_test:1/8<0.60"
+    ],
+    "regimes": null,
+    "return_": -0.0009026607898293681,
+    "return_2x": -0.01388235996155529,
+    "round": 3,
+    "selftest_claim": -0.602,
+    "selftest_replay": -0.602,
+    "sharpe": 0.05565406033876937,
+    "sharpe_2x": -0.0026807613285960443,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-09",
+    "v63_generalization": {
+      "blockers": [
+        "mechanism_consistency"
+      ],
+      "certification": {
+        "annual_excess": -0.013291507791605602,
+        "beta": 0.03962597919360841,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -0.00015918595635098004,
+        "field_denominator": 12,
+        "group_means": [
+          -0.0008478496430619907,
+          -0.001145206750325836,
+          -7.834089592716564e-05,
+          0.0010069541853516646,
+          0.0013446184675054086,
+          0.0028600643164487733,
+          -0.0009015196374889545,
+          0.00038926170256855874,
+          -0.0021428803284504467,
+          -0.0002242226370656551,
+          -0.0008299246953681169,
+          0.0002565656324521425,
+          1.4748421202133983e-05,
+          0.00013640081602987172,
+          -0.00029741647983724443,
+          6.802926383607291e-06,
+          -0.0006954038274292729,
+          -4.90958638835138e-05,
+          0.00011151110057039225,
+          0.00031571841844640214,
+          0.00016162904405814333,
+          -0.00017762362837337394,
+          -0.00018385354008641235,
+          9.510074012051631e-05
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.000590531674116462,
+        "mean_excess": -3.641508984001535e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.010687641422439723,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00019117113154783037,
+        "upper_bound": 0.0005177014944364313,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.18737054283134666
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.0303,
+              "sharpe": 0.213
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.0303,
+              "sharpe": 0.213
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.0303,
+              "sharpe": 0.213
+            }
+          ],
+          "sharpe_auc": 0.16,
+          "status": "computed"
+        },
+        "materiality": {
+          "name": "materiality",
+          "status": "waived_sleeve"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "high_dispersion_share": {
+              "bar": 0.3,
+              "mode": "min",
+              "passed": false,
+              "value": 0.0
+            }
+          },
+          "failures": [
+            "high_dispersion_share +0.000 vs min +0.300"
+          ],
+          "family": "regime_gated_mean_reversion",
+          "mechanism": "cross_sectional_dispersion",
+          "name": "mechanism_consistency",
+          "status": "failed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "status": "waived_sleeve"
+        }
+      },
+      "ineligible_all_weather": true,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": -0.01784745143793762,
+          "mean_sharpe": -0.9352509372766504,
+          "windows": 3,
+          "worst_alpha": -0.053542354313812865,
+          "worst_sharpe": -2.8057528118299513
+        },
+        "crash": {
+          "mean_alpha": -0.024610060829094952,
+          "mean_sharpe": -1.0031687987786022,
+          "windows": 2,
+          "worst_alpha": -0.049220121658189904,
+          "worst_sharpe": -2.0063375975572044
+        },
+        "rally": {
+          "mean_alpha": -0.08828708328432626,
+          "mean_sharpe": 0.36432774978126775,
+          "windows": 3,
+          "worst_alpha": -0.17782503995650706,
+          "worst_sharpe": -1.7399600072641412
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 0.0,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 0.0,
+        "score": -1.0031687987786022,
+        "worst_regime": "crash",
+        "worst_regime_alpha": -0.024610060829094952,
+        "worst_regime_sharpe": -1.0031687987786022
+      },
+      "sleeve": true,
+      "unseen_certification": {
+        "annual_excess": -0.013291507791605423,
+        "beta": 0.03962597919360849,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -0.00015918595635097836,
+        "field_denominator": 12,
+        "group_means": [
+          -0.0008478496430620046,
+          -0.0011452067503258322,
+          -7.834089592717644e-05,
+          0.0010069541853516752,
+          0.001344618467505404,
+          0.0028600643164487533,
+          -0.0009015196374889465,
+          0.00038926170256856833,
+          -0.0021428803284504355,
+          -0.00022422263706563174,
+          -0.0008299246953681216,
+          0.00025656563245214295,
+          1.474842120213399e-05,
+          0.00013640081602987243,
+          -0.00029741647983724443,
+          6.8029263836067265e-06,
+          -0.0006954038274292744,
+          -4.909586388351373e-05,
+          0.00011151110057039257,
+          0.00031571841844640257,
+          0.00016162904405814276,
+          -0.00017762362837337372,
+          -0.00018385354008641308,
+          9.510074012051612e-05
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.0005905316741164595,
+        "mean_excess": -3.641508984001486e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.010687641422439945,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.0001911711315478297,
+        "upper_bound": 0.0005177014944364299,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.18737054283134721
+      }
+    }
+  },
+  {
+    "beta": 0.040828383827033986,
+    "days": 728,
+    "development_sharpe": 0.923753647290818,
+    "drawdown": 0.15037874827158082,
+    "failures": [
+      "account_survived",
+      "carried_account_drawdown",
+      "complete_account_survived",
+      "drawdown",
+      "full_account_safety",
+      "holdout",
+      "worst_day",
+      "cost-2.0: account_survived",
+      "cost-2.0: carried_account_drawdown",
+      "cost-2.0: complete_account_survived",
+      "cost-2.0: drawdown",
+      "cost-2.0: full_account_safety",
+      "cost-2.0: holdout",
+      "cost-2.0: worst_day"
+    ],
+    "family": "convex_vol_breakout",
+    "integrity_delta": 0.0,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": 0.092,
+    "phase": "holdout",
+    "phase_gates": [
+      "drawdown",
+      "worst_day",
+      "account_survived",
+      "sign_test:4/8<0.60"
+    ],
+    "regimes": null,
+    "return_": 0.054303778621494825,
+    "return_2x": 0.023572827218024894,
+    "round": 3,
+    "selftest_claim": 0.166,
+    "selftest_replay": 0.166,
+    "sharpe": 0.25842778886918644,
+    "sharpe_2x": 0.15361246160442935,
+    "signal_verdict": "evidence against",
+    "status": "failed",
+    "stresses_passed": true,
+    "team": "team-10",
+    "v63_generalization": {
+      "blockers": [],
+      "certification": {
+        "annual_excess": 0.016732745356898105,
+        "beta": 0.04182138426113486,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -0.0004583689625307954,
+        "field_denominator": 12,
+        "group_means": [
+          -0.00021873727039716545,
+          0.00023462762839763233,
+          -0.00036663929286887557,
+          0.0011458020789142484,
+          0.0017536058123353816,
+          0.00013103364152985476,
+          -0.001935911707514204,
+          0.001552045722417052,
+          -7.896604093148794e-05,
+          0.0001788003702836698,
+          -0.00047685897641922546,
+          -0.0005219872116718589,
+          0.0001158609548511801,
+          -0.0009766234142023213,
+          0.0013635406195495305,
+          -0.001323491271233175,
+          0.0024169724108652293,
+          0.000528618549216127,
+          -0.0010602652255874442,
+          -0.0005703567044191377,
+          -0.0005097008337102062,
+          -0.00018746454137486866,
+          -0.00019403960997799223,
+          0.00010036962308656229
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.000555743491881163,
+        "mean_excess": 4.5843137964104396e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.04087929333689473,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00020754837522457095,
+        "upper_bound": 0.0006474297678093718,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.17774080099205547
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.2016,
+              "sharpe": 0.867
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.2016,
+              "sharpe": 0.867
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.2016,
+              "sharpe": 0.867
+            }
+          ],
+          "sharpe_auc": 0.65,
+          "status": "computed"
+        },
+        "materiality": {
+          "name": "materiality",
+          "status": "waived_sleeve"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "persistent_move_share": {
+              "bar": 0.45,
+              "mode": "min",
+              "passed": true,
+              "value": 0.8
+            }
+          },
+          "failures": [],
+          "family": "convex_vol_breakout",
+          "mechanism": "volatility_risk_premium",
+          "name": "mechanism_consistency",
+          "status": "passed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "status": "waived_sleeve"
+        }
+      },
+      "ineligible_all_weather": true,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": -0.0012672563768509869,
+          "mean_sharpe": -0.11278386608987256,
+          "windows": 3,
+          "worst_alpha": -0.020328823103605106,
+          "worst_sharpe": -0.9858229361093666
+        },
+        "crash": {
+          "mean_alpha": -0.07045482892643498,
+          "mean_sharpe": -3.3812742987809985,
+          "windows": 2,
+          "worst_alpha": -0.08011583234239386,
+          "worst_sharpe": -5.348713987110626
+        },
+        "rally": {
+          "mean_alpha": -0.06633189984647707,
+          "mean_sharpe": 1.269725283079281,
+          "windows": 3,
+          "worst_alpha": -0.11812385629567632,
+          "worst_sharpe": 0.10365034941791215
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 0.6653258584216315,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 0.6653258584216315,
+        "score": -3.7139372279918144,
+        "worst_regime": "crash",
+        "worst_regime_alpha": -0.07045482892643498,
+        "worst_regime_sharpe": -3.3812742987809985
+      },
+      "sleeve": true,
+      "unseen_certification": {
+        "annual_excess": 0.016732745356897324,
+        "beta": 0.041821384261134915,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": -0.0004583689625307956,
+        "field_denominator": 12,
+        "group_means": [
+          -0.00021873727039716876,
+          0.00023462762839764016,
+          -0.0003666392928688677,
+          0.0011458020789142482,
+          0.0017536058123353848,
+          0.00013103364152986064,
+          -0.0019359117075142072,
+          0.0015520457224170328,
+          -7.896604093149855e-05,
+          0.000178800370283671,
+          -0.00047685897641924405,
+          -0.0005219872116718512,
+          0.00011586095485116539,
+          -0.0009766234142023313,
+          0.0013635406195495236,
+          -0.0013234912712331828,
+          0.002416972410865218,
+          0.000528618549216152,
+          -0.0010602652255874586,
+          -0.00057035670441913,
+          -0.0005097008337102032,
+          -0.00018746454137486828,
+          -0.00019403960997799296,
+          0.0001003696230865621
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -0.000555743491881165,
+        "mean_excess": 4.5843137964102255e-05,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.04087929333689395,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.0002075483752245709,
+        "upper_bound": 0.0006474297678093694,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": -0.1777408009920566
+      }
+    }
+  },
+  {
+    "beta": -0.012024139222147184,
+    "days": 728,
+    "development_sharpe": 1.7542385852033706,
+    "drawdown": 0.04946544793188257,
+    "failures": [],
+    "family": "neutral_relative_value",
+    "integrity_delta": 0.0,
+    "invalid_reason": null,
+    "is_passed": true,
+    "optimism_gap": -1.101,
+    "phase": "holdout",
+    "phase_gates": [],
+    "regimes": null,
+    "return_": 0.2381208776817505,
+    "return_2x": 0.19919757869686228,
+    "round": 3,
+    "selftest_claim": 2.599,
+    "selftest_replay": 2.599,
+    "sharpe": 1.4977187820622706,
+    "sharpe_2x": 1.2887731795389672,
+    "signal_verdict": "evidence against",
+    "status": "passed",
+    "stresses_passed": true,
+    "team": "team-12",
+    "v63_generalization": {
+      "blockers": [
+        "mechanism_consistency"
+      ],
+      "certification": {
+        "annual_excess": 0.11970393364698542,
+        "beta": -0.011405580705153455,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": 0.00020282842409606786,
+        "field_denominator": 12,
+        "group_means": [
+          -0.0002160451981126727,
+          0.00021039183724204112,
+          0.0006036664708700443,
+          0.0018017938271292873,
+          0.0001588046075289514,
+          0.0004845936098068779,
+          -0.000774503623830099,
+          0.0009833348538337762,
+          -0.000586515044956621,
+          5.920719664171892e-05,
+          -0.00018279189279647395,
+          0.00044275122621229024,
+          0.0007281867094889583,
+          0.0006643693817672145,
+          0.0006123887358984171,
+          -0.0005074792186282993,
+          0.001480897030584708,
+          0.0008060112290428843,
+          -1.1490009794167932e-05,
+          0.000482732519903405,
+          0.0003659088578709133,
+          -1.3786614377144463e-05,
+          -0.00010821151450317058,
+          0.00038672860544469533
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -3.171993143274369e-05,
+        "mean_excess": 0.0003279559825944806,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.11317135550518384,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00012408878100060743,
+        "upper_bound": 0.0006876318966217049,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": 0.004127297679975271
+      },
+      "certified": false,
+      "gates": {
+        "capacity": {
+          "decay": 0.0,
+          "mode": "rank_only",
+          "name": "capacity",
+          "points": [
+            {
+              "halving": 1.0,
+              "net_return": 0.2544,
+              "sharpe": 1.609
+            },
+            {
+              "halving": 0.5,
+              "net_return": 0.2544,
+              "sharpe": 1.609
+            },
+            {
+              "halving": 0.25,
+              "net_return": 0.2544,
+              "sharpe": 1.609
+            }
+          ],
+          "sharpe_auc": 1.207,
+          "status": "computed"
+        },
+        "materiality": {
+          "annualized_net": 0.1105,
+          "bar": 0.03,
+          "layer": "all",
+          "name": "materiality",
+          "status": "passed"
+        },
+        "mechanism_consistency": {
+          "checks": {
+            "high_dispersion_share": {
+              "bar": 0.45,
+              "mode": "min",
+              "passed": false,
+              "value": 0.0
+            }
+          },
+          "failures": [
+            "high_dispersion_share +0.000 vs min +0.450"
+          ],
+          "family": "neutral_relative_value",
+          "mechanism": "cross_sectional_dispersion",
+          "name": "mechanism_consistency",
+          "status": "failed"
+        },
+        "rally_participation": {
+          "name": "rally_participation",
+          "status": "waived_neutral_tier"
+        }
+      },
+      "ineligible_all_weather": false,
+      "regime_alphas": {
+        "chop": {
+          "mean_alpha": 0.02538080880033852,
+          "mean_sharpe": 1.385412273910041,
+          "windows": 3,
+          "worst_alpha": 0.006950104588366451,
+          "worst_sharpe": 0.25280314800186
+        },
+        "crash": {
+          "mean_alpha": 0.003623917648160788,
+          "mean_sharpe": 1.4196906253354773,
+          "windows": 2,
+          "worst_alpha": 0.00018656180151267396,
+          "worst_sharpe": 0.9783753875207717
+        },
+        "rally": {
+          "mean_alpha": -0.014722134256824032,
+          "mean_sharpe": 1.5333548952193574,
+          "windows": 3,
+          "worst_alpha": -0.054404592884942746,
+          "worst_sharpe": -1.233514205536603
+        }
+      },
+      "score": {
+        "decay_dev_holdout": 0.2565198031411,
+        "decay_holdout_catchup": 0.0,
+        "decay_weight": 0.5,
+        "forward_decay": 0.2565198031411,
+        "score": 1.2571523723394908,
+        "worst_regime": "chop",
+        "worst_regime_alpha": 0.02538080880033852,
+        "worst_regime_sharpe": 1.385412273910041
+      },
+      "sleeve": false,
+      "unseen_certification": {
+        "annual_excess": 0.11970393364698606,
+        "beta": -0.011405580705153512,
+        "critical_value": 2.8985369275685255,
+        "degrees_of_freedom": 22,
+        "down_regime_blocks": 13,
+        "down_regime_mean_excess": 0.00020282842409606903,
+        "field_denominator": 12,
+        "group_means": [
+          -0.00021604519811267286,
+          0.00021039183724204437,
+          0.0006036664708700481,
+          0.001801793827129277,
+          0.00015880460752894042,
+          0.00048459360980689,
+          -0.0007745036238300954,
+          0.0009833348538337732,
+          -0.0005865150449566058,
+          5.920719664171079e-05,
+          -0.00018279189279647357,
+          0.00044275122621229745,
+          0.0007281867094889621,
+          0.0006643693817672249,
+          0.000612388735898443,
+          -0.000507479218628303,
+          0.0014808970305847094,
+          0.0008060112290428844,
+          -1.1490009794171864e-05,
+          0.0004827325199034009,
+          0.0003659088578709098,
+          -1.3786614377151951e-05,
+          -0.00010821151450317017,
+          0.00038672860544470595
+        ],
+        "groups": 24,
+        "individual_alpha": 0.004166666666666667,
+        "lower_bound": -3.1719931432741685e-05,
+        "mean_excess": 0.00032795598259448234,
+        "min_annual_excess": 0.02,
+        "raw_book_annual_return": 0.11317135550518445,
+        "reason": null,
+        "require_down_regime_nonnegative": true,
+        "standard_error": 0.00012408878100060735,
+        "upper_bound": 0.0006876318966217063,
+        "verdict": "inconclusive",
+        "vol_matched": true,
+        "vol_matched_annual_excess": 0.004127297679975745
+      }
+    }
+  }
+]

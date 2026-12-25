@@ -1,0 +1,110 @@
+{
+  "combo_score": null,
+  "cross_model_diversity": false,
+  "design": "b339c82ec814da3c3ee47822e1d5f249326fcab6f2d4cbe1a2162bc0cc930bae",
+  "families": [],
+  "formation": "not_formed",
+  "leg_basis": "clean_signal",
+  "mean_pairwise_is_corr": null,
+  "models": [],
+  "pairwise_is_corr": {},
+  "policy": {
+    "allow_family_shortfall_composite": true,
+    "cross_model_bonus": 0.1,
+    "leg_basis": "clean_signal",
+    "max_abs_net": 0.45,
+    "max_net_ratio": 0.45,
+    "max_pairwise_is_corr": 0.55,
+    "min_families": 2,
+    "one_per_family": true,
+    "portfolio_dd_throttle": {
+      "hard_dd": 0.08,
+      "min_scale": 0.25,
+      "soft_dd": 0.04
+    },
+    "rationale_v63": "V63 I6: a 12-team field with one qualified family cannot form a 3-family blind ensemble by law of arithmetic; min_families lowered to 2 and a labeled composite_fallback diagnostic (never certified as blind stage-2) keeps the artifact honest instead of silently absent.",
+    "rationale_v63_c3": "V63-C3: leg eligibility is structural cleanliness + signal certification + stresses, not a full IS ladder pass. Three editions produced zero IS-passed legs, so the ensemble could never form and the all-weather claim was unreachable by construction. Authority is unchanged: the formed ensemble still faces the entire sealed ladder, and 'is_passed' remains available for legacy replay.",
+    "require_ablation_certified": false,
+    "require_is_passed": false,
+    "require_signal_certified": true,
+    "require_stresses_passed": true,
+    "weighting": "equal"
+  },
+  "qualified": false,
+  "rejected": [
+    {
+      "family": "neutral_relative_value",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-02"
+    },
+    {
+      "family": "carry",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-03"
+    },
+    {
+      "family": "regime_gated_mean_reversion",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-04"
+    },
+    {
+      "family": "convex_vol_breakout",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-05"
+    },
+    {
+      "family": "trend",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-06"
+    },
+    {
+      "family": "neutral_relative_value",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-07"
+    },
+    {
+      "family": "carry",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-08"
+    },
+    {
+      "family": "regime_gated_mean_reversion",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-09"
+    },
+    {
+      "family": "convex_vol_breakout",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-10"
+    },
+    {
+      "family": "neutral_relative_value",
+      "reasons": [
+        "signal_not_certified"
+      ],
+      "team": "team-12"
+    }
+  ],
+  "schema": "top40-v63-stage2-blind-ensemble-v1",
+  "selected": [],
+  "visible_end": "2023-06-26T00:00:00+00:00",
+  "weights": {}
+}
