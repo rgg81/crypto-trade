@@ -230,9 +230,8 @@ class Field:
         lane, log = stage / "lane", self.record(team, number) / "session.log"
         lane.mkdir(parents=True, exist_ok=True, mode=0o700)
         log.parent.mkdir(parents=True, exist_ok=True)
-        problems, attempt, failures, waits = None, 0, 0, 0
+        problems, attempt, failures, waits, seconds = None, 0, 0, 0, self.seconds
         while True:
-            seconds = REPAIR_SECONDS if attempt else self.seconds
             before = {n: (lane / n).read_bytes() for n in FILES if (lane / n).is_file()}
             offset = log.stat().st_size if log.exists() else 0
             code, spent, refused = v65_jail.run_agent(
@@ -249,7 +248,12 @@ class Field:
             if refused:
                 say(f"{team} r{number}: refused {sorted(set(refused))}")
             after = {n: (lane / n).read_bytes() for n in FILES if (lane / n).is_file()}
-            if code and after == before:
+            if code not in (
+                0,
+                124,
+            ):  # neither done nor out of time: the service failed, not the team
+                if after != before:
+                    seconds = max(REPAIR_SECONDS, seconds - round(spent))
                 quota, wait, _, reason = v63._detect_quota_reset_seconds(log, offset)
                 if quota and wait <= v63.MAX_ROLLING_QUOTA_WAIT_SECONDS and waits < 6:
                     waits += 1
@@ -258,18 +262,18 @@ class Field:
                     continue
                 if quota:
                     raise RoundInterruptedError(f"quota: {reason}")
-                if spent < seconds / 2:  # nothing written: the session died, not the team
-                    failures += 1
-                    say(f"{team} r{number}: the agent stopped after {spent:.0f} s, code {code}")
-                    if failures > 2:
-                        raise RoundInterruptedError("the agent does not start")
-                    time.sleep(90)
-                    continue
+                failures += 1
+                say(f"{team} r{number}: the agent stopped after {spent:.0f} s, code {code}")
+                if failures > 2:
+                    raise RoundInterruptedError("the agent keeps stopping")
+                time.sleep(90)
+                continue
             problems = problems_in(lane, team, self.store)
             attempt += 1
             if not problems or attempt > REPAIRS:
                 return problems, attempt
             say(f"{team} r{number}: repair {attempt}, {problems[0]}")
+            seconds = REPAIR_SECONDS
 
     def play(self, team: str, number: int, home: Path) -> dict:
         folder, lane = self.record(team, number), STAGE / self.name / team / "lane"

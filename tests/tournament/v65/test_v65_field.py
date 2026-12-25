@@ -61,25 +61,62 @@ def test_a_team_enters_its_choice_or_its_last_valid_book(measured, choice, enter
     assert field.final_round(measured, choice) == entered
 
 
-def test_a_dead_gateway_costs_no_round(tmp_path, monkeypatch):
+@pytest.fixture
+def played(tmp_path, monkeypatch):
+    """Runs one round in which each session does what ``sessions`` says; returns their seconds."""
+
     monkeypatch.setattr(field, "STATE", tmp_path / "state")
     monkeypatch.setattr(field, "STAGE", tmp_path / "stage")
     monkeypatch.setattr(field.time, "sleep", lambda seconds: None)
-    calls = []
-
-    def dead(stage, *, log, **options):
-        calls.append(options["seconds"])
-        log.write_text("connection refused")
-        return 1, 5.0 if len(calls) == 1 else 2000.0, []  # at once, or half an hour in
-
-    monkeypatch.setattr(field.v65_jail, "run_agent", dead)
     runner = field.Field.__new__(field.Field)
     runner.name, runner.seconds, runner.rounds = "field", 5400, 5
     runner.mount, runner.store, runner.design = tmp_path, STORE, d.load()
+
+    def play(*sessions):
+        given = []
+
+        def session(stage, *, log, seconds, **options):
+            code, spent, says, writes = sessions[len(given)]
+            given.append(seconds)
+            log.write_text(says)
+            if writes:
+                for name in field.FILES:
+                    shutil.copyfile(field.KIT / "templates" / name, stage / "lane" / name)
+                (stage / "lane/configuration.json").write_text(writes)
+            return code, spent, []
+
+        monkeypatch.setattr(field.v65_jail, "run_agent", session)
+        return given, lambda: runner.research("team-01", 1, tmp_path)
+
+    return play
+
+
+GOOD = (field.KIT / "templates/configuration.json").read_text()
+
+
+def test_a_dead_service_costs_no_round(played):
+    dead = (1, 5.0, "connection refused", None), (1, 2000.0, "connection refused", None)
+    given, research = played(*dead, dead[0])
     with pytest.raises(field.RoundInterruptedError):
-        runner.research("team-01", 1, tmp_path)
-    assert calls == [5400] * 3  # each new try has the full time
-    assert runner.results("team-01") == []
+        research()
+    assert given == [5400] * 3  # nothing was written, so each new session has the full time
+
+
+def test_a_session_that_dies_halfway_gets_its_time_back(played):
+    given, research = played((1, 2000.0, "reset", GOOD), (0, 3000.0, "done", None))
+    assert research() == ([], 1) and given == [5400, 3400]
+
+
+def test_a_quota_stop_waits_and_goes_on(played):
+    quota = (1, 5300.0, "429 quota exceeded, resets in 10m", GOOD)
+    given, research = played(quota, (124, 1200.0, "", None))
+    assert research() == ([], 1) and given == [5400, field.REPAIR_SECONDS]
+
+
+def test_broken_files_get_two_repairs(played):
+    given, research = played(*[(0, 100.0, "", "{")] * 3)
+    problems, attempts = research()
+    assert problems and attempts == 3 and given == [5400] + [field.REPAIR_SECONDS] * 2
 
 
 def test_a_link_never_reaches_a_file_outside_the_lane(tmp_path, monkeypatch):
