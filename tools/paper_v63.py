@@ -1,8 +1,10 @@
 """V63 paper desk: frozen tournament books + coupled ensemble continued on observed data with seam parity.
 
-Every paper cycle replays each frozen desk from the original tournament origin (``2022-07-11``),
-over the exact frozen source bytes, configuration, cost view, and V63 engine policy, and continues
-into observed hours past the catch-up seam (``2026-11-24T00:00:00Z``).
+Every paper cycle replays each frozen desk from the V63 design fold origin (read from
+``design.evaluation.folds[0].start``, never hardcoded), over the exact frozen source bytes,
+configuration, cost view, and V63 engine policy (incl. per-phase account overlay resets), and
+continues into observed hours past the catch-up seam (design ``calendar.catchup.end`` =
+``2026-11-24T00:00:00Z``).
 
 Parity is proved every cycle: the replay must reproduce the qualified catch-up report's seam
 checkpoint, seam hourly equity, every pre-seam weekly book, and every pre-seam fill identically, or
@@ -11,12 +13,13 @@ forward numbers are withheld (``evidence_class = "refused"``).
 Paper authority permits NO real orders and NO live capital. Historical and forward evidence are
 strictly separated.
 
-    python tools/paper_v63.py prepare --release <reveal-root> --desks team-05
-    python tools/paper_v63.py cycle   --root state/top40v63/paper [--desk team-05] [--proxy http://127.0.0.1:8000]
+    python tools/paper_v63.py prepare --release <release-root> --desks team-02
+    python tools/paper_v63.py cycle   --root state/top40v63/paper [--desk team-02] [--proxy http://127.0.0.1:8000]
     python tools/paper_v63.py status  --root state/top40v63/paper
 
-Promotion basis: organizer discretion (Roberto, 2026-12-22) — NON-QUALIFYING desk.
-team-05 r2 never passed the V63 ladder; forward tape never counts as ladder evidence.
+Promotion basis: organizer discretion (Roberto, 2026-12-25) — NON-QUALIFYING desk.
+V63 team-02 r3 (neutral_relative_value) failed the binding sealed fold-cadence law, so it
+never qualified on the ladder; its forward tape never counts as ladder evidence.
 """
 
 from __future__ import annotations
