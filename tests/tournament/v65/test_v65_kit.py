@@ -60,7 +60,8 @@ def test_the_kit_reveals_nothing_about_sealed_dates_or_other_editions():
         if path.suffix not in (".py", ".md", ".json"):
             continue
         text = path.read_text()
-        for leak in (r"\b[vV](?!30)[1-6]\d\b", r"202[5-9]", r"(?i)holdout|catch-?up", r"(?i)team-\d"):
+        editions = r"\b[vV](?!30)[1-6]\d\b"  # v30 is a 30-day volatility
+        for leak in (editions, r"202[5-9]", r"(?i)holdout|catch-?up", r"(?i)team-\d"):
             assert not re.search(leak, text), f"{path.name}: {re.search(leak, text)}"
 
 
