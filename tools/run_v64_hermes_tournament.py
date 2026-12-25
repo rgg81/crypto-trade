@@ -12,7 +12,7 @@ Runs all 12 teams through 3 sequential IS research rounds each:
     credentials vault, sessions, memories and skills are absent from the jail's mount namespace).
 - The organizer checkout, full 2021-2026 market store, and all other teams' stages are completely
   absent from the jail's mount namespace.
-- Every round's submitted strategy is measured strictly sequentially on CPU 17 with
+- Every round's submitted strategy is measured strictly sequentially on CPU 18 with
   OMP_NUM_THREADS=1 via `tools/simple/after_round_v64.py` (serialized by an exclusive file lock)
   and rich leak-free walk-forward regime + 10-crisis feedback is written into the lane for the
   next round.
@@ -53,9 +53,9 @@ HERMES_AGENT = HERMES_DIR / "hermes-agent"
 HERMES_LAUNCHER = HERMES_AGENT / ".hermes" / "bin" / "hermes"
 HERMES_TOOLS = HERMES_DIR / "tools"
 ALIBABA_PLUGIN_SRC = HERMES_DIR / "plugins" / "model-providers" / "alibaba-token-plan"
-MEASURE_LOCK = Path("/tmp/top40v64-measure-cpu17.lock")
+MEASURE_LOCK = Path("/tmp/top40v64-measure-cpu18.lock")
 
-# Research CPUs (deliberately disjoint from CPU 17, which is reserved exclusively for official measurement).
+# Research CPUs (deliberately disjoint from CPU 18, which is reserved exclusively for official measurement).
 RESEARCH_CPUS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
 # Fast-close breaker: if several teams fail within minutes with nothing committed, the gateway edge
@@ -701,7 +701,7 @@ def copy_previous_round(prev_stage: Path, next_stage: Path) -> None:
 def measure_serialized(
     release_path: Path, stage: Path, team: str, number: int, log_path: Path, *, training_mount: Path | None = None
 ) -> dict:
-    """Run tools/simple/after_round_v64.py strictly sequentially on CPU 17 with OMP_NUM_THREADS=1."""
+    """Run tools/simple/after_round_v64.py strictly sequentially on CPU 18 with OMP_NUM_THREADS=1."""
     env = {
         **os.environ,
         "PYTHONDONTWRITEBYTECODE": "1",

@@ -1,816 +1,816 @@
 {
-  "calendar": {
-    "catchup": {
-      "end": "2029-05-14T00:00:00Z",
-      "start": "2029-01-22T00:00:00Z"
-    },
-    "development": {
-      "end": "2026-12-21T00:00:00Z",
-      "start": "2021-10-04T00:00:00Z"
-    },
-    "holdout": {
-      "end": "2029-01-15T00:00:00Z",
-      "start": "2027-01-18T00:00:00Z"
-    },
-    "label_horizon_days": 7,
-    "maturity_gap_days": 7,
-    "training": {
-      "end": "2026-12-21T00:00:00Z",
-      "start": "2021-10-04T00:00:00Z"
+ "calendar": {
+  "catchup": {
+   "end": "2029-05-14T00:00:00Z",
+   "start": "2029-01-22T00:00:00Z"
+  },
+  "development": {
+   "end": "2026-12-21T00:00:00Z",
+   "start": "2021-10-04T00:00:00Z"
+  },
+  "holdout": {
+   "end": "2029-01-15T00:00:00Z",
+   "start": "2027-01-18T00:00:00Z"
+  },
+  "label_horizon_days": 7,
+  "maturity_gap_days": 7,
+  "training": {
+   "end": "2026-12-21T00:00:00Z",
+   "start": "2021-10-04T00:00:00Z"
+  }
+ },
+ "calibration": "00eaae4810e6530e42f7c3cd806f466d8c618dbffd66a1a6a75313429e12cada",
+ "data": {
+  "coverage": {
+   "end": "2026-12-21T00:00:00Z",
+   "start": "2021-10-04T00:00:00Z"
+  },
+  "evidence_class": "forward",
+  "identity": "a51f2dae5bf535c16bbb56aa64be6575eef06fafffe9c44b9c8c4e3a1ab94438",
+  "market": "binance-usdm-usdt-perpetuals",
+  "prior_exposure": [
+   {
+    "description": "V63's 104-week sealed holdout, revealed 2026-12-24 (seal-ledger). Organizer-known outcomes; in V64 this span is TRAINING HISTORY only (public tape), never a gate \u2014 the V64 gate windows are strictly future.",
+    "evidence": "9775638484896cef431a349e2e49bbd54c514517da255217f105b8e9ed5bceaf",
+    "period": {
+     "end": "2025-06-30T00:00:00Z",
+     "start": "2023-07-03T00:00:00Z"
     }
-  },
-  "calibration": null,
-  "data": {
-    "coverage": {
-      "end": "2026-12-21T00:00:00Z",
-      "start": "2021-10-04T00:00:00Z"
-    },
-    "evidence_class": "forward",
-    "identity": "a51f2dae5bf535c16bbb56aa64be6575eef06fafffe9c44b9c8c4e3a1ab94438",
-    "market": "binance-usdm-usdt-perpetuals",
-    "prior_exposure": [
-      {
-        "description": "V63's 104-week sealed holdout, revealed 2026-12-24 (seal-ledger). Organizer-known outcomes; in V64 this span is TRAINING HISTORY only (public tape), never a gate \u2014 the V64 gate windows are strictly future.",
-        "evidence": "9775638484896cef431a349e2e49bbd54c514517da255217f105b8e9ed5bceaf",
-        "period": {
-          "end": "2025-06-30T00:00:00Z",
-          "start": "2023-07-03T00:00:00Z"
-        }
-      },
-      {
-        "description": "V62 reveal-all (2026-12-22) and V63 catchup (2026-12-25) opened this span; training-only in V64. Additionally 2026-11-24 onward is under live paper-desk observation on the superseded generation; the V64 forward gate begins 2027-01-18, after the V64 criteria freeze, and its bars do not exist when the rules are written. NOTE (2026-12-25): all prior-edition numbers in this registry were measured on generation 3766c1c6 (survivor-only universe, 80 coins, no delistings \u2014 marked defective in the shared index); this edition runs on the corrected generation a51f2dae.",
-        "evidence": "9a0b72a9d8dc1dc45e72936bebfe70a5b460ce823c4b16438fb83e1a2da9700d",
-        "period": {
-          "end": "2026-11-24T00:00:00Z",
-          "start": "2025-07-07T00:00:00Z"
-        }
-      }
-    ]
-  },
-  "edition": "top40-v64",
-  "evaluation": {
-    "account_policy": {
-      "phases": [
-        "holdout",
-        "catchup"
-      ],
-      "reset_per_phase": true
-    },
-    "folds": [
-      {
-        "end": "2022-06-27T00:00:00Z",
-        "fit_end": "2021-12-27T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-1",
-        "start": "2022-01-03T00:00:00Z"
-      },
-      {
-        "end": "2022-12-19T00:00:00Z",
-        "fit_end": "2022-06-20T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-2",
-        "start": "2022-06-27T00:00:00Z"
-      },
-      {
-        "end": "2023-06-12T00:00:00Z",
-        "fit_end": "2022-12-12T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-3",
-        "start": "2022-12-19T00:00:00Z"
-      },
-      {
-        "end": "2023-12-04T00:00:00Z",
-        "fit_end": "2023-06-05T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-4",
-        "start": "2023-06-12T00:00:00Z"
-      },
-      {
-        "end": "2024-05-27T00:00:00Z",
-        "fit_end": "2023-11-27T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-5",
-        "start": "2023-12-04T00:00:00Z"
-      },
-      {
-        "end": "2024-11-18T00:00:00Z",
-        "fit_end": "2024-05-20T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-6",
-        "start": "2024-05-27T00:00:00Z"
-      },
-      {
-        "end": "2025-05-12T00:00:00Z",
-        "fit_end": "2024-11-11T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-7",
-        "start": "2024-11-18T00:00:00Z"
-      },
-      {
-        "end": "2025-11-03T00:00:00Z",
-        "fit_end": "2025-05-05T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-8",
-        "start": "2025-05-12T00:00:00Z"
-      },
-      {
-        "end": "2026-04-27T00:00:00Z",
-        "fit_end": "2025-10-27T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-9",
-        "start": "2025-11-03T00:00:00Z"
-      },
-      {
-        "end": "2026-10-19T00:00:00Z",
-        "fit_end": "2026-04-20T00:00:00Z",
-        "fit_start": "2021-10-04T00:00:00Z",
-        "id": "fold-10",
-        "start": "2026-04-27T00:00:00Z"
-      }
-    ],
-    "grouped_mean_inference": {
-      "alpha": 0.05,
-      "method": "fixed_chronological_group_mean_t_v1",
-      "minimum_mean_lower_bound": 0.0
-    },
-    "holdout_consistency": {
-      "block_weeks": 13,
-      "blocks": 8,
-      "minimum_block_net_return": -0.1,
-      "minimum_remainder_net_return": 0.0
-    },
-    "inference": {
-      "alpha": 0.05,
-      "block_days": 14,
-      "bootstrap_samples": 16000,
-      "seed": 515151
-    },
-    "phase_gates": {
-      "catchup": {
-        "minimum_net_sharpe": null,
-        "model": "regime_scorecard",
-        "require_inference": false,
-        "sign_test": {
-          "block_weeks": 13,
-          "minimum_positive_fraction": 0.6
-        }
-      },
-      "development": {
-        "minimum_net_sharpe": null,
-        "model": "regime_scorecard",
-        "require_inference": false,
-        "sign_test": {
-          "block_weeks": 13,
-          "minimum_positive_fraction": 0.6
-        }
-      },
-      "holdout": {
-        "minimum_net_sharpe": null,
-        "model": "regime_scorecard",
-        "require_inference": false,
-        "sign_test": {
-          "block_weeks": 13,
-          "minimum_positive_fraction": 0.6
-        }
-      }
-    },
-    "stresses": [
-      {
-        "family": "directional_gap",
-        "id": "directional_gap",
-        "maximum_drawdown": 0.15,
-        "maximum_loss": 0.15,
-        "parameters": {
-          "at": "2022-08-01T04:00:00Z",
-          "executor": "top40-v64-coherent-stress-v1",
-          "log_gap": -0.12,
-          "symbols": [
-            "BTCUSDT",
-            "ETHUSDT"
-          ]
-        }
-      },
-      {
-        "family": "trend_reversal_whipsaw",
-        "id": "trend_reversal_whipsaw",
-        "maximum_drawdown": 0.15,
-        "maximum_loss": 0.15,
-        "parameters": {
-          "end": "2022-08-01T12:00:00Z",
-          "executor": "top40-v64-coherent-stress-v1",
-          "log_move": 0.08,
-          "segment_hours": 2,
-          "start": "2022-08-01T04:00:00Z",
-          "symbols": [
-            "BTCUSDT",
-            "ETHUSDT"
-          ]
-        }
-      },
-      {
-        "family": "correlation_concentration",
-        "id": "correlation_concentration",
-        "maximum_drawdown": 0.15,
-        "maximum_loss": 0.15,
-        "parameters": {
-          "common_log_move": -0.08,
-          "concentrated_symbol": "BTCUSDT",
-          "concentration_log_move": -0.08,
-          "end": "2022-08-01T12:00:00Z",
-          "executor": "top40-v64-coherent-stress-v1",
-          "start": "2022-08-01T04:00:00Z"
-        }
-      },
-      {
-        "family": "adverse_funding",
-        "id": "adverse_funding",
-        "maximum_drawdown": 0.15,
-        "maximum_loss": 0.15,
-        "parameters": {
-          "end": "2022-08-01T12:00:00Z",
-          "executor": "top40-v64-coherent-stress-v1",
-          "rate_per_8h": 0.0035,
-          "start": "2022-08-01T04:00:00Z",
-          "symbols": [
-            "BTCUSDT",
-            "ETHUSDT"
-          ]
-        }
-      },
-      {
-        "family": "execution_liquidity",
-        "id": "execution_liquidity",
-        "maximum_drawdown": 0.15,
-        "maximum_loss": 0.15,
-        "parameters": {
-          "bps_multiplier": 3.0,
-          "delay_hours": 2,
-          "end": "2022-08-01T12:00:00Z",
-          "executor": "top40-v64-coherent-stress-v1",
-          "start": "2022-08-01T04:00:00Z",
-          "symbols": [
-            "BTCUSDT",
-            "ETHUSDT"
-          ],
-          "volume_multiplier": 0.008
-        }
-      },
-      {
-        "family": "lifecycle_universe_exit",
-        "id": "lifecycle_universe_exit",
-        "maximum_drawdown": 0.15,
-        "maximum_loss": 0.15,
-        "parameters": {
-          "executor": "top40-v64-coherent-stress-v1",
-          "exit_gap_log": -0.12,
-          "selection": {
-            "end": "2023-06-26T00:00:00Z",
-            "method": "first_causal_nonzero_holding",
-            "start": "2022-07-11T04:00:00Z",
-            "tie_break": "symbol_ascending"
-          },
-          "settlement_delay_hours": 24
-        }
-      },
-      {
-        "family": "missing_stale_information",
-        "id": "missing_stale_information",
-        "maximum_drawdown": 0.15,
-        "maximum_loss": 0.15,
-        "parameters": {
-          "executor": "top40-v64-coherent-stress-v1",
-          "fault": "missing_bars",
-          "hours": 8,
-          "selection": {
-            "end": "2023-06-26T00:00:00Z",
-            "method": "first_causal_nonzero_holding",
-            "start": "2022-07-11T04:00:00Z",
-            "tie_break": "symbol_ascending"
-          }
-        }
-      },
-      {
-        "family": "joint_shock_restart",
-        "id": "joint_shock_restart",
-        "maximum_drawdown": 0.15,
-        "maximum_loss": 0.15,
-        "parameters": {
-          "at": "2022-08-01T04:00:00Z",
-          "executor": "top40-v64-coherent-stress-v1",
-          "log_gap": -0.12,
-          "rate_per_8h": 0.0035,
-          "restart_at": "2022-08-01T06:00:00Z",
-          "symbols": [
-            "BTCUSDT",
-            "ETHUSDT"
-          ],
-          "volume_multiplier": 0.008
-        }
-      }
-    ],
-    "thresholds": {
-      "bear_fold_ids": [
-        "fold-1",
-        "fold-2",
-        "fold-6",
-        "fold-7",
-        "fold-8",
-        "fold-9"
-      ],
-      "crisis_fold_ids": [
-        "fold-1",
-        "fold-2",
-        "fold-3",
-        "fold-4",
-        "fold-5",
-        "fold-6",
-        "fold-7",
-        "fold-8",
-        "fold-9",
-        "fold-10"
-      ],
-      "crisis_fold_maximum_drawdown": 0.1,
-      "crisis_fold_maximum_loss": 0.0225,
-      "crisis_set_maximum_loss": 0.03,
-      "maximum_absolute_net_exposure": 0.45,
-      "maximum_annual_fill_cost_fraction": 0.05,
-      "maximum_annual_turnover": 104.0,
-      "maximum_bear_fold_drawdown": 0.1,
-      "maximum_drawdown": 0.12,
-      "maximum_invalid_decision_share": 0.01,
-      "maximum_market_beta": 0.5,
-      "maximum_net_to_gross_ratio": 0.5,
-      "maximum_symbol_gross_share": 0.25,
-      "maximum_underwater_hours": 13140.0,
-      "maximum_worst_day_loss": 0.04,
-      "minimum_active_hour_fraction": 0.1,
-      "minimum_bear_fold_mean_sharpe": 0.0,
-      "minimum_effective_breadth": 12.0,
-      "minimum_mean_lower_bound": 0.0,
-      "minimum_positive_fold_fraction": 0.625,
-      "minimum_positive_fold_fraction_stress": 0.5,
-      "minimum_sharpe_lower_bound": 0.0
+   },
+   {
+    "description": "V62 reveal-all (2026-12-22) and V63 catchup (2026-12-25) opened this span; training-only in V64. Additionally 2026-11-24 onward is under live paper-desk observation on the superseded generation; the V64 forward gate begins 2027-01-18, after the V64 criteria freeze, and its bars do not exist when the rules are written. NOTE (2026-12-25): all prior-edition numbers in this registry were measured on generation 3766c1c6 (survivor-only universe, 80 coins, no delistings \u2014 marked defective in the shared index); this edition runs on the corrected generation a51f2dae.",
+    "evidence": "9a0b72a9d8dc1dc45e72936bebfe70a5b460ce823c4b16438fb83e1a2da9700d",
+    "period": {
+     "end": "2026-11-24T00:00:00Z",
+     "start": "2025-07-07T00:00:00Z"
     }
+   }
+  ]
+ },
+ "edition": "top40-v64",
+ "evaluation": {
+  "account_policy": {
+   "phases": [
+    "holdout",
+    "catchup"
+   ],
+   "reset_per_phase": true
   },
-  "evidence_policy": {
-    "authorized_periods": [
-      {
-        "period": {
-          "end": "2022-06-27T00:00:00Z",
-          "start": "2022-01-03T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2022-12-19T00:00:00Z",
-          "start": "2022-06-27T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2023-06-12T00:00:00Z",
-          "start": "2022-12-19T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2023-12-04T00:00:00Z",
-          "start": "2023-06-12T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2024-05-27T00:00:00Z",
-          "start": "2023-12-04T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2024-11-18T00:00:00Z",
-          "start": "2024-05-27T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2025-05-12T00:00:00Z",
-          "start": "2024-11-18T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2025-11-03T00:00:00Z",
-          "start": "2025-05-12T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2026-04-27T00:00:00Z",
-          "start": "2025-11-03T00:00:00Z"
-        },
-        "stage": "training"
-      },
-      {
-        "period": {
-          "end": "2026-10-19T00:00:00Z",
-          "start": "2026-04-27T00:00:00Z"
-        },
-        "stage": "training"
-      }
-    ],
-    "calibration": null,
-    "cost_multipliers": [
-      1.0,
-      2.0
-    ],
-    "maximum_relative_risk_difference": 0.1,
-    "minimum_effects": {
-      "mean_concentration": 0.01,
-      "mean_downside_squared_return": 5e-07,
-      "mean_net_return": 5.479452054794521e-05
-    },
-    "required_comparisons": [
-      "ablation",
-      "simple",
-      "negative"
-    ],
-    "schema": "top40-v64-evidence-policy-v1",
-    "support_policy": {
-      "method": "pooled_chronological_training_oof",
-      "minimum_positive_fold_fraction": 0.625
-    },
-    "uncertainty": {
-      "alpha": 0.05,
-      "block_observations": 14,
-      "method": "stationary_paired_mean",
-      "samples": 10000,
-      "seed": 515151
+  "folds": [
+   {
+    "end": "2022-06-27T00:00:00Z",
+    "fit_end": "2021-12-27T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-1",
+    "start": "2022-01-03T00:00:00Z"
+   },
+   {
+    "end": "2022-12-19T00:00:00Z",
+    "fit_end": "2022-06-20T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-2",
+    "start": "2022-06-27T00:00:00Z"
+   },
+   {
+    "end": "2023-06-12T00:00:00Z",
+    "fit_end": "2022-12-12T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-3",
+    "start": "2022-12-19T00:00:00Z"
+   },
+   {
+    "end": "2023-12-04T00:00:00Z",
+    "fit_end": "2023-06-05T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-4",
+    "start": "2023-06-12T00:00:00Z"
+   },
+   {
+    "end": "2024-05-27T00:00:00Z",
+    "fit_end": "2023-11-27T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-5",
+    "start": "2023-12-04T00:00:00Z"
+   },
+   {
+    "end": "2024-11-18T00:00:00Z",
+    "fit_end": "2024-05-20T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-6",
+    "start": "2024-05-27T00:00:00Z"
+   },
+   {
+    "end": "2025-05-12T00:00:00Z",
+    "fit_end": "2024-11-11T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-7",
+    "start": "2024-11-18T00:00:00Z"
+   },
+   {
+    "end": "2025-11-03T00:00:00Z",
+    "fit_end": "2025-05-05T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-8",
+    "start": "2025-05-12T00:00:00Z"
+   },
+   {
+    "end": "2026-04-27T00:00:00Z",
+    "fit_end": "2025-10-27T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-9",
+    "start": "2025-11-03T00:00:00Z"
+   },
+   {
+    "end": "2026-10-19T00:00:00Z",
+    "fit_end": "2026-04-20T00:00:00Z",
+    "fit_start": "2021-10-04T00:00:00Z",
+    "id": "fold-10",
+    "start": "2026-04-27T00:00:00Z"
+   }
+  ],
+  "grouped_mean_inference": {
+   "alpha": 0.05,
+   "method": "fixed_chronological_group_mean_t_v1",
+   "minimum_mean_lower_bound": 0.0
+  },
+  "holdout_consistency": {
+   "block_weeks": 13,
+   "blocks": 8,
+   "minimum_block_net_return": -0.1,
+   "minimum_remainder_net_return": 0.0
+  },
+  "inference": {
+   "alpha": 0.05,
+   "block_days": 14,
+   "bootstrap_samples": 16000,
+   "seed": 515151
+  },
+  "phase_gates": {
+   "catchup": {
+    "minimum_net_sharpe": null,
+    "model": "regime_scorecard",
+    "require_inference": false,
+    "sign_test": {
+     "block_weeks": 13,
+     "minimum_positive_fraction": 0.6
     }
-  },
-  "execution": {
-    "book_limits": {
-      "gross": 1.0,
-      "gross_tolerance": 1e-09,
-      "max_abs_weight": 0.15,
-      "max_positions": 40,
-      "max_stop": 0.18,
-      "min_abs_weight": 0.0,
-      "min_positions": 0,
-      "min_stop": 0.03
-    },
-    "cost_multipliers": [
-      1.0,
-      2.0
-    ],
-    "engine_abi": "retained-top40-v9-coupled-v1",
-    "engine_config": {
-      "delisting_extra_bps": 25.0,
-      "dust_fraction": 1e-09,
-      "execution_delay_hours": 3,
-      "fee_bps": 5.0,
-      "initial_equity": 100000.0,
-      "no_notice_lookback_days": 7,
-      "participation": 0.001,
-      "participation_lookback_hours": 24,
-      "slippage_bps": 2.5,
-      "stop_extra_bps": 5.0
-    },
-    "governor_drawdown": 0.15,
-    "native_cli_version": "0.177.4",
-    "refit_weeks": 13,
-    "strategy_runtime": {
-      "cpu_seconds_per_decision": 120.0,
-      "max_invalid_week_fraction": 0.05,
-      "max_lookback_days": 730,
-      "max_lookback_hours": 17520,
-      "max_lookback_weeks": 104,
-      "max_memory_mb": 8192,
-      "max_rows_per_request": 2000000,
-      "memory_margin_mb": 64,
-      "notices_window_weeks": 104,
-      "run_seed": 51,
-      "stderr_cap_bytes": 1048576,
-      "wall_seconds_per_decision": 600.0
-    },
-    "universe_rule": {
-      "candidate_pool_rank": 80,
-      "minimum_completeness": 0.95,
-      "minimum_history_days": 90,
-      "persistence_minimum_weeks": 8,
-      "persistence_rank": 60,
-      "persistence_window_weeks": 10,
-      "size": 40,
-      "trailing_days": 90
+   },
+   "development": {
+    "minimum_net_sharpe": null,
+    "model": "regime_scorecard",
+    "require_inference": false,
+    "sign_test": {
+     "block_weeks": 13,
+     "minimum_positive_fraction": 0.6
     }
-  },
-  "generalization": {
-    "capacity": {
-      "halvings": [
-        1.0,
-        0.5,
-        0.25
-      ],
-      "mode": "rank_only",
-      "rationale": "P4: bear years halve real depth; edge that dies when fills thin is a backtest artifact. Certified books are re-run at participation-cap halvings and ranked by AUC of net edge vs liquidity; ranking input, not a hard gate.",
-      "schema": "top40-v64-capacity-v1"
-    },
-    "clock_split": {
-      "develop_max_fraction": 0.4,
-      "replay_max_fraction": 0.2,
-      "robustness_min_fraction": 0.4
-    },
-    "decay_weight": 0.5,
-    "families": [
-      "trend",
-      "neutral_relative_value",
-      "carry",
-      "regime_gated_mean_reversion",
-      "convex_vol_breakout"
-    ],
-    "fold_layers": {
-      "policy": "transparent_minimax",
-      "rationale": "V64-A6: all 10 predeclared folds are the validation layer; team feedback shows every fold leg; the deep-dive ranker scores the minimax (worst fold mean Sharpe across cost scenarios). No hidden selection surface exists. Stage-2 ensemble is RETIRED (two editions, zero certified signal legs).",
-      "schema": "top40-v64-fold-layers-v2"
-    },
-    "frozen_at": "2026-12-23T00:00:00Z",
-    "frozen_by": "organizer-v64-pre-launch",
-    "materiality": {
-      "cost_multiplier": 1.0,
-      "layer": "all",
-      "minimum_annual_net_return": 0.03,
-      "rationale": "P5: V54 certified near-zero books because significance and safety were sufficient. Safety without materiality = flat. Bar expressed as annualized net return on the sealed qualification layer, frozen before the field.",
-      "schema": "top40-v64-materiality-v1"
-    },
-    "mechanism_registry": {
-      "families": {
-        "carry": {
-          "mechanism": "carry_funding",
-          "predictions": {
-            "min_funding_pnl_share": 0.3
-          },
-          "theory": "Funding/basis income is the return source; the price legs are hedged, so cash funding must explain the P&L."
-        },
-        "convex_vol_breakout": {
-          "mechanism": "volatility_risk_premium",
-          "predictions": {
-            "min_persistent_move_share": 0.45
-          },
-          "theory": "Long convexity pays in expansion weeks (crashes and explosive rallies), not in quiet grind."
-        },
-        "ensemble": {
-          "mechanism": "composite_of_certified_members",
-          "predictions": {},
-          "theory": "Stage-2 blind ensemble inherits member mechanisms; legs must be individually certified upstream, the composite needs no standalone attribution."
-        },
-        "neutral_relative_value": {
-          "mechanism": "cross_sectional_dispersion",
-          "predictions": {
-            "min_high_dispersion_share": 0.45
-          },
-          "theory": "Beta-neutral RV edge is the cross-sectional spread; it pays where dispersion is wide."
-        },
-        "regime_gated_mean_reversion": {
-          "mechanism": "cross_sectional_dispersion",
-          "predictions": {
-            "max_rally_regime_share": 0.5,
-            "min_high_dispersion_share": 0.3
-          },
-          "theory": "Gated MR harvests overextension in chop/dispersion, and must NOT behave like a rally-beta book."
-        },
-        "trend": {
-          "mechanism": "trend_momentum",
-          "predictions": {
-            "min_persistent_move_share": 0.4
-          },
-          "theory": "Momentum pays when moves persist; it earns in sustained bear AND bull runs (V54 brief P2)."
-        }
-      },
-      "frozen_at": "2026-12-17T19:42:14Z",
-      "frozen_by": "organizer (pre-registered from V54 brief P2; bars are attribution SHARES of realized P&L)",
-      "provenance": "Predictions derive from mechanism theory plus public pre-2025 crypto-market evidence (funding premium, dispersion-driven RV, trend persistence, vol-regime expansion). No burned-window statistics were read to set any bar.",
-      "schema": "top40-v64-mechanism-registry-v1",
-      "sleeve_rule": {
-        "effect": "Exempts the rally-participation floor (P6) but makes the book INELIGIBLE for all-weather certification and paper promotion. Declaring low and shipping high-beta behavior (or the reverse) fails the registry check.",
-        "field": "capital_preservation_sleeve",
-        "location": "configuration.json (optional boolean)"
-      }
-    },
-    "overfit_budget": {
-      "max_tunable_params": 5,
-      "min_ablation_effect_fraction": 0.5
-    },
-    "rally_participation": {
-      "cost_multiplier": 2.0,
-      "minimum_basket_upside": 0.3,
-      "minimum_capture_rate": 0.15,
-      "rationale": "P6: V54 loss-budget gates certified flatness; worst regime was rally 23/36. Books must participate in rallies net of 2x costs, measured as capture rate on the synthetic rally suite, or be classified capital-preservation sleeves (then ineligible for all-weather certification and paper promotion). V64 I5: the floor stays a hard certification blocker, but below-floor books earn continuous capture credit (score_weight in Sharpe units) so near-misses are rankable instead of tied.",
-      "rungs": "synthetic rally ladder rungs whose basket gross upside >= 30%",
-      "schema": "top40-v64-rally-participation-v1",
-      "score_weight": 0.6
-    },
-    "schema": "top40-v64-generalization-v1",
-    "signal_test": {
-      "alpha": 0.05,
-      "groups": 24,
-      "min_annual_excess": 0.02,
-      "require_down_regime_nonnegative": true,
-      "vol_matched": true
-    },
-    "stress_certification": {
-      "bear_ladder": [
-        1.0,
-        2.0,
-        3.0
-      ],
-      "bear_suite": [
-        "synth_prolonged_bear",
-        "synth_mirrored_bear_tape",
-        "synth_grinding_altcoin_winter",
-        "synth_carry_unwind_stagflation",
-        "synth_deadcat_grind"
-      ],
-      "block_sign": {
-        "block_weeks": 13,
-        "minimum_positive_fraction": 0.5
-      },
-      "certification_draws": [
-        7001,
-        7002,
-        7003
-      ],
-      "note": "Organizer-seeded certification draws are hidden from kit feedback (training draws remain team-visible via the kit runner) so rehearsal never becomes exam memorization (P9).",
-      "rally_ladder": [
-        0.33,
-        1.0,
-        2.0
-      ],
-      "rally_suite": [
-        "synth_broad_momentum_rally",
-        "synth_v_reversal_rebound",
-        "synth_alt_season_rotation",
-        "synth_liquidity_refill_bull"
-      ],
-      "schema": "top40-v64-stress-certification-v1"
+   },
+   "holdout": {
+    "minimum_net_sharpe": null,
+    "model": "regime_scorecard",
+    "require_inference": false,
+    "sign_test": {
+     "block_weeks": 13,
+     "minimum_positive_fraction": 0.6
     }
+   }
   },
-  "objective": "falsifiable_economics_generalization_resilience_reliable_net_sharpe",
-  "regimes": {
-    "calibration": "basket path of generation a51f2dae: 13-week blocks with crash_return=-15% / crash_drawdown=35% (when net<0) / rally_gain=+20% yield 10 crash / 7 rally / 4 chop windows across the V64 visible slice 2021-10-04..2026-12-21. The forward gate windows (holdout 2027-01-18..2029-01-16, catchup 2029-01-22..2029-05-14) do not exist at freeze; their blocks are classified at gate close with these frozen thresholds. | V64: ladder is IS -> forward ONLY (organizer order 2026-12-25, 'do not leak any data, we must find generic models without cheating'); the burned 2023-07..2026-11 span is training-only and organizer retrospective diagnostics, never a promotion step.",
-    "classification": {
-      "block_weeks": 13,
-      "crash_drawdown": 0.35,
-      "crash_return": -0.15,
-      "rally_gain": 0.2
+  "stresses": [
+   {
+    "family": "directional_gap",
+    "id": "directional_gap",
+    "maximum_drawdown": 0.15,
+    "maximum_loss": 0.15,
+    "parameters": {
+     "at": "2022-08-01T04:00:00Z",
+     "executor": "top40-v64-coherent-stress-v1",
+     "log_gap": -0.12,
+     "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+     ]
+    }
+   },
+   {
+    "family": "trend_reversal_whipsaw",
+    "id": "trend_reversal_whipsaw",
+    "maximum_drawdown": 0.15,
+    "maximum_loss": 0.15,
+    "parameters": {
+     "end": "2022-08-01T12:00:00Z",
+     "executor": "top40-v64-coherent-stress-v1",
+     "log_move": 0.08,
+     "segment_hours": 2,
+     "start": "2022-08-01T04:00:00Z",
+     "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+     ]
+    }
+   },
+   {
+    "family": "correlation_concentration",
+    "id": "correlation_concentration",
+    "maximum_drawdown": 0.15,
+    "maximum_loss": 0.15,
+    "parameters": {
+     "common_log_move": -0.08,
+     "concentrated_symbol": "BTCUSDT",
+     "concentration_log_move": -0.08,
+     "end": "2022-08-01T12:00:00Z",
+     "executor": "top40-v64-coherent-stress-v1",
+     "start": "2022-08-01T04:00:00Z"
+    }
+   },
+   {
+    "family": "adverse_funding",
+    "id": "adverse_funding",
+    "maximum_drawdown": 0.15,
+    "maximum_loss": 0.15,
+    "parameters": {
+     "end": "2022-08-01T12:00:00Z",
+     "executor": "top40-v64-coherent-stress-v1",
+     "rate_per_8h": 0.0035,
+     "start": "2022-08-01T04:00:00Z",
+     "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+     ]
+    }
+   },
+   {
+    "family": "execution_liquidity",
+    "id": "execution_liquidity",
+    "maximum_drawdown": 0.15,
+    "maximum_loss": 0.15,
+    "parameters": {
+     "bps_multiplier": 3.0,
+     "delay_hours": 2,
+     "end": "2022-08-01T12:00:00Z",
+     "executor": "top40-v64-coherent-stress-v1",
+     "start": "2022-08-01T04:00:00Z",
+     "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+     ],
+     "volume_multiplier": 0.008
+    }
+   },
+   {
+    "family": "lifecycle_universe_exit",
+    "id": "lifecycle_universe_exit",
+    "maximum_drawdown": 0.15,
+    "maximum_loss": 0.15,
+    "parameters": {
+     "executor": "top40-v64-coherent-stress-v1",
+     "exit_gap_log": -0.12,
+     "selection": {
+      "end": "2023-06-26T00:00:00Z",
+      "method": "first_causal_nonzero_holding",
+      "start": "2022-07-11T04:00:00Z",
+      "tie_break": "symbol_ascending"
+     },
+     "settlement_delay_hours": 24
+    }
+   },
+   {
+    "family": "missing_stale_information",
+    "id": "missing_stale_information",
+    "maximum_drawdown": 0.15,
+    "maximum_loss": 0.15,
+    "parameters": {
+     "executor": "top40-v64-coherent-stress-v1",
+     "fault": "missing_bars",
+     "hours": 8,
+     "selection": {
+      "end": "2023-06-26T00:00:00Z",
+      "method": "first_causal_nonzero_holding",
+      "start": "2022-07-11T04:00:00Z",
+      "tie_break": "symbol_ascending"
+     }
+    }
+   },
+   {
+    "family": "joint_shock_restart",
+    "id": "joint_shock_restart",
+    "maximum_drawdown": 0.15,
+    "maximum_loss": 0.15,
+    "parameters": {
+     "at": "2022-08-01T04:00:00Z",
+     "executor": "top40-v64-coherent-stress-v1",
+     "log_gap": -0.12,
+     "rate_per_8h": 0.0035,
+     "restart_at": "2022-08-01T06:00:00Z",
+     "symbols": [
+      "BTCUSDT",
+      "ETHUSDT"
+     ],
+     "volume_multiplier": 0.008
+    }
+   }
+  ],
+  "thresholds": {
+   "bear_fold_ids": [
+    "fold-1",
+    "fold-2",
+    "fold-6",
+    "fold-7",
+    "fold-8",
+    "fold-9"
+   ],
+   "crisis_fold_ids": [
+    "fold-1",
+    "fold-2",
+    "fold-3",
+    "fold-4",
+    "fold-5",
+    "fold-6",
+    "fold-7",
+    "fold-8",
+    "fold-9",
+    "fold-10"
+   ],
+   "crisis_fold_maximum_drawdown": 0.1,
+   "crisis_fold_maximum_loss": 0.0225,
+   "crisis_set_maximum_loss": 0.03,
+   "maximum_absolute_net_exposure": 0.45,
+   "maximum_annual_fill_cost_fraction": 0.05,
+   "maximum_annual_turnover": 104.0,
+   "maximum_bear_fold_drawdown": 0.1,
+   "maximum_drawdown": 0.12,
+   "maximum_invalid_decision_share": 0.01,
+   "maximum_market_beta": 0.5,
+   "maximum_net_to_gross_ratio": 0.5,
+   "maximum_symbol_gross_share": 0.25,
+   "maximum_underwater_hours": 13140.0,
+   "maximum_worst_day_loss": 0.04,
+   "minimum_active_hour_fraction": 0.1,
+   "minimum_bear_fold_mean_sharpe": 0.0,
+   "minimum_effective_breadth": 12.0,
+   "minimum_mean_lower_bound": 0.0,
+   "minimum_positive_fold_fraction": 0.625,
+   "minimum_positive_fold_fraction_stress": 0.5,
+   "minimum_sharpe_lower_bound": 0.0
+  }
+ },
+ "evidence_policy": {
+  "authorized_periods": [
+   {
+    "period": {
+     "end": "2022-06-27T00:00:00Z",
+     "start": "2022-01-03T00:00:00Z"
     },
-    "evaluation_scope": [
-      "development",
-      "holdout",
-      "catchup"
-    ],
-    "family_tiers": {
-      "carry": "market_neutral",
-      "convex_vol_breakout": "directional",
-      "neutral_relative_value": "market_neutral",
-      "regime_gated_mean_reversion": "market_neutral",
-      "trend": "directional"
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2022-12-19T00:00:00Z",
+     "start": "2022-06-27T00:00:00Z"
     },
-    "frozen_at": "2026-12-23T00:00:00Z",
-    "frozen_by": "organizer-v64-adversarial-refreeze",
-    "risk_budget": {
-      "beta_ceiling": 0.5,
-      "chop_alpha_tolerance": 0.01,
-      "chop_crash_like_drawdown": 0.15,
-      "chop_max_loss": 0.05,
-      "crash_basket_margin": 0.0,
-      "crash_max_drawdown": 0.1,
-      "crash_worst_day": 0.04,
-      "min_vol_footprint": 0.05,
-      "minimum_regime_windows": 3,
-      "net_ceiling": 0.45,
-      "net_ratio_ceiling": 0.5,
-      "rally_max_loss": 0.03,
-      "rally_min_raw_capture": 0.08,
-      "rally_min_window_fraction": 0.6666666666666666,
-      "rally_vol_capture_fraction": 0.25
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2023-06-12T00:00:00Z",
+     "start": "2022-12-19T00:00:00Z"
     },
-    "schema": "top40-v64-regimes-v1"
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2023-12-04T00:00:00Z",
+     "start": "2023-06-12T00:00:00Z"
+    },
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2024-05-27T00:00:00Z",
+     "start": "2023-12-04T00:00:00Z"
+    },
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2024-11-18T00:00:00Z",
+     "start": "2024-05-27T00:00:00Z"
+    },
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2025-05-12T00:00:00Z",
+     "start": "2024-11-18T00:00:00Z"
+    },
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2025-11-03T00:00:00Z",
+     "start": "2025-05-12T00:00:00Z"
+    },
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2026-04-27T00:00:00Z",
+     "start": "2025-11-03T00:00:00Z"
+    },
+    "stage": "training"
+   },
+   {
+    "period": {
+     "end": "2026-10-19T00:00:00Z",
+     "start": "2026-04-27T00:00:00Z"
+    },
+    "stage": "training"
+   }
+  ],
+  "calibration": "00eaae4810e6530e42f7c3cd806f466d8c618dbffd66a1a6a75313429e12cada",
+  "cost_multipliers": [
+   1.0,
+   2.0
+  ],
+  "maximum_relative_risk_difference": 0.1,
+  "minimum_effects": {
+   "mean_concentration": 0.01,
+   "mean_downside_squared_return": 5e-07,
+   "mean_net_return": 5.479452054794521e-05
   },
-  "research_budget": {
-    "active_seconds_per_round": 5400,
-    "active_seconds_per_team": 27000,
-    "aggregate_token_ceiling": null,
-    "dollar_cap": null,
-    "evaluation_tickets_per_team": 12,
-    "mandatory_diagnostic_tickets": 7,
-    "request_input_token_bound": 67112960,
-    "request_output_token_bound": 65536,
-    "rounds": 5
+  "required_comparisons": [
+   "ablation",
+   "simple",
+   "negative"
+  ],
+  "schema": "top40-v64-evidence-policy-v1",
+  "support_policy": {
+   "method": "pooled_chronological_training_oof",
+   "minimum_positive_fold_fraction": 0.625
   },
-  "roster": {
-    "assignments": [
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-01",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-02",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-03",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-04",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-05",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-06",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-07",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-08",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-09",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-10",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-11",
-        "transport": "hermes"
-      },
-      {
-        "model": "auto",
-        "provider": "alibaba",
-        "reasoning_effort": "max",
-        "team": "team-12",
-        "transport": "hermes"
-      }
-    ],
-    "field_denominator": 12,
-    "fresh_conversations": true,
-    "mode": "sequential"
+  "uncertainty": {
+   "alpha": 0.05,
+   "block_observations": 14,
+   "method": "stationary_paired_mean",
+   "samples": 10000,
+   "seed": 515151
+  }
+ },
+ "execution": {
+  "book_limits": {
+   "gross": 1.0,
+   "gross_tolerance": 1e-09,
+   "max_abs_weight": 0.15,
+   "max_positions": 40,
+   "max_stop": 0.18,
+   "min_abs_weight": 0.0,
+   "min_positions": 0,
+   "min_stop": 0.03
   },
-  "runtime": {
-    "cpu_ids": [
-      18
-    ],
-    "numerical_threads": 1,
-    "python": "3.13"
+  "cost_multipliers": [
+   1.0,
+   2.0
+  ],
+  "engine_abi": "retained-top40-v9-coupled-v1",
+  "engine_config": {
+   "delisting_extra_bps": 25.0,
+   "dust_fraction": 1e-09,
+   "execution_delay_hours": 3,
+   "fee_bps": 5.0,
+   "initial_equity": 100000.0,
+   "no_notice_lookback_days": 7,
+   "participation": 0.001,
+   "participation_lookback_hours": 24,
+   "slippage_bps": 2.5,
+   "stop_extra_bps": 5.0
   },
-  "schema": "top40-v64-design-v1",
-  "state": "draft"
+  "governor_drawdown": 0.15,
+  "native_cli_version": "0.177.4",
+  "refit_weeks": 13,
+  "strategy_runtime": {
+   "cpu_seconds_per_decision": 120.0,
+   "max_invalid_week_fraction": 0.05,
+   "max_lookback_days": 730,
+   "max_lookback_hours": 17520,
+   "max_lookback_weeks": 104,
+   "max_memory_mb": 8192,
+   "max_rows_per_request": 2000000,
+   "memory_margin_mb": 64,
+   "notices_window_weeks": 104,
+   "run_seed": 51,
+   "stderr_cap_bytes": 1048576,
+   "wall_seconds_per_decision": 600.0
+  },
+  "universe_rule": {
+   "candidate_pool_rank": 80,
+   "minimum_completeness": 0.95,
+   "minimum_history_days": 90,
+   "persistence_minimum_weeks": 8,
+   "persistence_rank": 60,
+   "persistence_window_weeks": 10,
+   "size": 40,
+   "trailing_days": 90
+  }
+ },
+ "generalization": {
+  "capacity": {
+   "halvings": [
+    1.0,
+    0.5,
+    0.25
+   ],
+   "mode": "rank_only",
+   "rationale": "P4: bear years halve real depth; edge that dies when fills thin is a backtest artifact. Certified books are re-run at participation-cap halvings and ranked by AUC of net edge vs liquidity; ranking input, not a hard gate.",
+   "schema": "top40-v64-capacity-v1"
+  },
+  "clock_split": {
+   "develop_max_fraction": 0.4,
+   "replay_max_fraction": 0.2,
+   "robustness_min_fraction": 0.4
+  },
+  "decay_weight": 0.5,
+  "families": [
+   "trend",
+   "neutral_relative_value",
+   "carry",
+   "regime_gated_mean_reversion",
+   "convex_vol_breakout"
+  ],
+  "fold_layers": {
+   "policy": "transparent_minimax",
+   "rationale": "V64-A6: all 10 predeclared folds are the validation layer; team feedback shows every fold leg; the deep-dive ranker scores the minimax (worst fold mean Sharpe across cost scenarios). No hidden selection surface exists. Stage-2 ensemble is RETIRED (two editions, zero certified signal legs).",
+   "schema": "top40-v64-fold-layers-v2"
+  },
+  "frozen_at": "2026-12-23T00:00:00Z",
+  "frozen_by": "organizer-v64-pre-launch",
+  "materiality": {
+   "cost_multiplier": 1.0,
+   "layer": "all",
+   "minimum_annual_net_return": 0.03,
+   "rationale": "P5: V54 certified near-zero books because significance and safety were sufficient. Safety without materiality = flat. Bar expressed as annualized net return on the sealed qualification layer, frozen before the field.",
+   "schema": "top40-v64-materiality-v1"
+  },
+  "mechanism_registry": {
+   "families": {
+    "carry": {
+     "mechanism": "carry_funding",
+     "predictions": {
+      "min_funding_pnl_share": 0.3
+     },
+     "theory": "Funding/basis income is the return source; the price legs are hedged, so cash funding must explain the P&L."
+    },
+    "convex_vol_breakout": {
+     "mechanism": "volatility_risk_premium",
+     "predictions": {
+      "min_persistent_move_share": 0.45
+     },
+     "theory": "Long convexity pays in expansion weeks (crashes and explosive rallies), not in quiet grind."
+    },
+    "ensemble": {
+     "mechanism": "composite_of_certified_members",
+     "predictions": {},
+     "theory": "Stage-2 blind ensemble inherits member mechanisms; legs must be individually certified upstream, the composite needs no standalone attribution."
+    },
+    "neutral_relative_value": {
+     "mechanism": "cross_sectional_dispersion",
+     "predictions": {
+      "min_high_dispersion_share": 0.45
+     },
+     "theory": "Beta-neutral RV edge is the cross-sectional spread; it pays where dispersion is wide."
+    },
+    "regime_gated_mean_reversion": {
+     "mechanism": "cross_sectional_dispersion",
+     "predictions": {
+      "max_rally_regime_share": 0.5,
+      "min_high_dispersion_share": 0.3
+     },
+     "theory": "Gated MR harvests overextension in chop/dispersion, and must NOT behave like a rally-beta book."
+    },
+    "trend": {
+     "mechanism": "trend_momentum",
+     "predictions": {
+      "min_persistent_move_share": 0.4
+     },
+     "theory": "Momentum pays when moves persist; it earns in sustained bear AND bull runs (V54 brief P2)."
+    }
+   },
+   "frozen_at": "2026-12-17T19:42:14Z",
+   "frozen_by": "organizer (pre-registered from V54 brief P2; bars are attribution SHARES of realized P&L)",
+   "provenance": "Predictions derive from mechanism theory plus public pre-2025 crypto-market evidence (funding premium, dispersion-driven RV, trend persistence, vol-regime expansion). No burned-window statistics were read to set any bar.",
+   "schema": "top40-v64-mechanism-registry-v1",
+   "sleeve_rule": {
+    "effect": "Exempts the rally-participation floor (P6) but makes the book INELIGIBLE for all-weather certification and paper promotion. Declaring low and shipping high-beta behavior (or the reverse) fails the registry check.",
+    "field": "capital_preservation_sleeve",
+    "location": "configuration.json (optional boolean)"
+   }
+  },
+  "overfit_budget": {
+   "max_tunable_params": 5,
+   "min_ablation_effect_fraction": 0.5
+  },
+  "rally_participation": {
+   "cost_multiplier": 2.0,
+   "minimum_basket_upside": 0.3,
+   "minimum_capture_rate": 0.15,
+   "rationale": "P6: V54 loss-budget gates certified flatness; worst regime was rally 23/36. Books must participate in rallies net of 2x costs, measured as capture rate on the synthetic rally suite, or be classified capital-preservation sleeves (then ineligible for all-weather certification and paper promotion). V64 I5: the floor stays a hard certification blocker, but below-floor books earn continuous capture credit (score_weight in Sharpe units) so near-misses are rankable instead of tied.",
+   "rungs": "synthetic rally ladder rungs whose basket gross upside >= 30%",
+   "schema": "top40-v64-rally-participation-v1",
+   "score_weight": 0.6
+  },
+  "schema": "top40-v64-generalization-v1",
+  "signal_test": {
+   "alpha": 0.05,
+   "groups": 24,
+   "min_annual_excess": 0.02,
+   "require_down_regime_nonnegative": true,
+   "vol_matched": true
+  },
+  "stress_certification": {
+   "bear_ladder": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "bear_suite": [
+    "synth_prolonged_bear",
+    "synth_mirrored_bear_tape",
+    "synth_grinding_altcoin_winter",
+    "synth_carry_unwind_stagflation",
+    "synth_deadcat_grind"
+   ],
+   "block_sign": {
+    "block_weeks": 13,
+    "minimum_positive_fraction": 0.5
+   },
+   "certification_draws": [
+    7001,
+    7002,
+    7003
+   ],
+   "note": "Organizer-seeded certification draws are hidden from kit feedback (training draws remain team-visible via the kit runner) so rehearsal never becomes exam memorization (P9).",
+   "rally_ladder": [
+    0.33,
+    1.0,
+    2.0
+   ],
+   "rally_suite": [
+    "synth_broad_momentum_rally",
+    "synth_v_reversal_rebound",
+    "synth_alt_season_rotation",
+    "synth_liquidity_refill_bull"
+   ],
+   "schema": "top40-v64-stress-certification-v1"
+  }
+ },
+ "objective": "falsifiable_economics_generalization_resilience_reliable_net_sharpe",
+ "regimes": {
+  "calibration": "basket path of generation a51f2dae: 13-week blocks with crash_return=-15% / crash_drawdown=35% (when net<0) / rally_gain=+20% yield 10 crash / 7 rally / 4 chop windows across the V64 visible slice 2021-10-04..2026-12-21. The forward gate windows (holdout 2027-01-18..2029-01-16, catchup 2029-01-22..2029-05-14) do not exist at freeze; their blocks are classified at gate close with these frozen thresholds. | V64: ladder is IS -> forward ONLY (organizer order 2026-12-25, 'do not leak any data, we must find generic models without cheating'); the burned 2023-07..2026-11 span is training-only and organizer retrospective diagnostics, never a promotion step.",
+  "classification": {
+   "block_weeks": 13,
+   "crash_drawdown": 0.35,
+   "crash_return": -0.15,
+   "rally_gain": 0.2
+  },
+  "evaluation_scope": [
+   "development",
+   "holdout",
+   "catchup"
+  ],
+  "family_tiers": {
+   "carry": "market_neutral",
+   "convex_vol_breakout": "directional",
+   "neutral_relative_value": "market_neutral",
+   "regime_gated_mean_reversion": "market_neutral",
+   "trend": "directional"
+  },
+  "frozen_at": "2026-12-23T00:00:00Z",
+  "frozen_by": "organizer-v64-adversarial-refreeze",
+  "risk_budget": {
+   "beta_ceiling": 0.5,
+   "chop_alpha_tolerance": 0.01,
+   "chop_crash_like_drawdown": 0.15,
+   "chop_max_loss": 0.05,
+   "crash_basket_margin": 0.0,
+   "crash_max_drawdown": 0.1,
+   "crash_worst_day": 0.04,
+   "min_vol_footprint": 0.05,
+   "minimum_regime_windows": 3,
+   "net_ceiling": 0.45,
+   "net_ratio_ceiling": 0.5,
+   "rally_max_loss": 0.03,
+   "rally_min_raw_capture": 0.08,
+   "rally_min_window_fraction": 0.6666666666666666,
+   "rally_vol_capture_fraction": 0.25
+  },
+  "schema": "top40-v64-regimes-v1"
+ },
+ "research_budget": {
+  "active_seconds_per_round": 5400,
+  "active_seconds_per_team": 27000,
+  "aggregate_token_ceiling": null,
+  "dollar_cap": null,
+  "evaluation_tickets_per_team": 12,
+  "mandatory_diagnostic_tickets": 7,
+  "request_input_token_bound": 67112960,
+  "request_output_token_bound": 65536,
+  "rounds": 5
+ },
+ "roster": {
+  "assignments": [
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-01",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-02",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-03",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-04",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-05",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-06",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-07",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-08",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-09",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-10",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-11",
+    "transport": "hermes"
+   },
+   {
+    "model": "auto",
+    "provider": "alibaba",
+    "reasoning_effort": "max",
+    "team": "team-12",
+    "transport": "hermes"
+   }
+  ],
+  "field_denominator": 12,
+  "fresh_conversations": true,
+  "mode": "sequential"
+ },
+ "runtime": {
+  "cpu_ids": [
+   18
+  ],
+  "numerical_threads": 1,
+  "python": "3.13"
+ },
+ "schema": "top40-v64-design-v1",
+ "state": "draft"
 }
