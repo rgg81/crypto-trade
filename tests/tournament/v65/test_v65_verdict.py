@@ -109,3 +109,13 @@ def test_later_days_cannot_change_a_decision():
     for first, state in ((1.2, "confirmed"), (1.1, "not confirmed")):
         daily = pd.concat([steady(first, 728), steady(-9.0, 100)])
         assert v.catchup(daily, halted=False) == state
+
+
+def test_visible_volatility_ends_at_the_last_active_day_and_must_exist():
+    halted = book(0.0, volatility=0.10)
+    halted.iloc[364:] = 0.0  # a 15% loss halts the account for the rest of the period
+    assert v.visible_volatility(halted) == pytest.approx(0.10, rel=0.1)
+    assert v.visible_volatility(book(0.0, volatility=0.10)) == pytest.approx(0.10)
+    assert v.visible_volatility(FLAT) == 0.0
+    result = screen(book(1.0), book(1.0, seed=1), visible_volatility=0.0)
+    assert not result["advances"] and result["failed"] == ["never traded in the visible period"]

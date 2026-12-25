@@ -112,7 +112,7 @@ is called proven without data from the future.
 | Period | Dates | Length | Conditions, by quarter |
 |---|---|---|---|
 | Warm-up, not scored | 2020-01-01 to 2021-01-18 | 1 year | |
-| Visible to teams | 2021-01-18 to 2024-12-30 | 206 weeks | 5 rally, 7 crash, 4 flat |
+| Visible to teams | 2021-01-18 to 2024-12-30 | 206 weeks | 5 rally, 6 crash, 5 flat |
 | Gap | 1 week | | |
 | **Holdout** | 2025-01-06 to 2027-01-04 | 104 weeks | 2 rally, 4 crash, 2 flat |
 | **Catchup** | first Monday after the freeze, 2027-01-11 at the earliest | 26 weeks, then on to 104 | unknown, which is the point |
@@ -162,14 +162,14 @@ Each final book is replayed once at doubled costs, on two exams with the same da
 
 1. H is above 0;
 2. it is safe in exam A: valid replay, drawdown below 15% (where the engine halts the account), and
-   the V63 limits on turnover, cost, exposure and concentration;
+   the V63 limits on turnover, cost, exposure and concentration (`safety` in `design.json`);
 3. in exam A it loses no more than 7.5% in total in any one condition (all crash weeks, all rally
    weeks, all flat weeks). The top-40 basket sets the conditions. Returns are first scaled to 10%
    yearly volatility, using the book's volatility in the visible period.
 
 | True Sharpe | -0.5 | 0 | 0.5 | 1.0 | 1.5 |
 |---|---|---|---|---|---|
-| Chance to advance (simulated with the real code, 4,000 books each) | 10% | 32% | 59% | 81% | 92% |
+| Chance to advance (`tools/v65_pass_rates.py`, 4,000 books each) | 10% | 32% | 61% | 81% | 92% |
 
 The screen is loose on purpose. It should not kill good books; the catchup catches the lucky ones.
 As you ruled earlier, you see **every** book with a positive holdout Sharpe, including those a rule
@@ -205,8 +205,8 @@ excluded, with the reason.
 
 | True Sharpe of the final book | 0 | 0.5 | 1.0 | 1.5 | 2.0 |
 |---|---|---|---|---|---|
-| Still running after week 26 | 76% | 86% | 92% | 96% | 98% |
-| Confirmed at week 104 | 5% | 17% | 40% | 67% | 87% |
+| Still running after week 26 | 75% | 85% | 92% | 96% | 98% |
+| Confirmed at week 104 | 5% | 17% | 40% | 68% | 88% |
 
 The simulation leaves out the 15% drawdown stop.
 
@@ -239,8 +239,8 @@ all-`auto` roster, the engine, the kit audit, and paper desks with replay parity
 | 1b | **Current snapshot** (`a51f2dae`), **live store**, V65's visible snapshot (`e39b36aa`), old one marked | **Done 2026-12-25**, see `DATA-PLAN.md` and `DESK-DATA-HANDOVER.md` |
 | 1c | **Ranks 41-80** (`v65/exam_b.py`; practice store `6be11eda`) | **Done 2026-12-25**: 40 coins in all 102 holdout weeks so far, none in the top 40 |
 | 2a | **Verdict code** (`v65/verdict.py`): screen, best three, catchup | **Done 2026-12-25**: refuses any date outside the holdout; pass rates as approved |
-| 2b | **Rules frozen.** Fork V63 to V65, new calendar, new screen, combined book without certification | A book with bad visible folds and good sealed results passes; a book with the opposite fails; the simulated pass rates are stored in the design; the design is frozen by hash |
-| 3 | **Controls.** Reference books and random books | All of them run through both exams in the real grading path, on 2023-2024 as a practice holdout |
+| 2b | **Rules frozen** (`design.json`, `v65/exam.py`, `FROZEN.json`) | **Done 2026-12-25**: good sealed results pass whatever the visible ones, and the opposite fails; pass rates stored; the holdout refuses to run if a frozen file changed |
+| 3 | **Controls.** Six reference books and 40 random books (`controls/strategy.py`, `tools/v65_controls.py`) | Running since 2026-12-25: all of them through both exams in the real grading path, on 2023-2024 as a practice holdout |
 | 4 | **Rehearsal.** Replay the V62 and V63 books on the correct data, visible dates only | Real delistings run through the engine without errors; no rule changes after this step |
 | 5 | **Kit.** New rules text, no open interest, coin-name check | Leak audit passes; one synthetic lane completes a round through the real field path |
 | 6 | **Field.** 12 teams x 5 rounds | 60 rounds measured; 22.5 hours of research time at 4 teams in parallel, plus grading |
@@ -249,6 +249,11 @@ all-`auto` roster, the engine, the kit audit, and paper desks with replay parity
 
 Order matters. Step 2 is frozen before step 4, so old results cannot influence the rules. Nothing
 after 2024-12-30 is replayed before step 7.
+
+**V65 is not a full copy of V63.** V63's rounds and holdout used different grading code. In V65 one
+function, `exam`, grades rounds, controls and holdout, so it has run 60 times before the holdout
+opens. V65 imports the V63 parts it uses unchanged and copies a file only when it changes it. The
+calibration and feasibility certificates are dropped: they certified V63's rules.
 
 **Running beside V64.** V64 belongs to the other session (Roberto, 2026-12-25). V65 does not touch
 its worktree or reuse its uncommitted work.
@@ -261,8 +266,8 @@ its worktree or reuse its uncommitted work.
 
 **Checks before the freeze**
 
-- Time and memory for one round's grading. The data is ten times wider and the visible period is
-  more than twice as long. V63 took about four minutes per holdout book.
+- Time and memory for one round's grading: measured 2026-12-25 with the starter book, 34 seconds
+  and 1.9 GB for all 206 visible weeks.
 - At most two CPUs for heavy work.
 
 ## 6. Limits, stated plainly

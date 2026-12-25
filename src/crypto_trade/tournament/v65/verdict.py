@@ -16,6 +16,7 @@ BLOCK_DAYS = 91
 CRASH, RALLY = -0.15, 0.20
 TARGET_VOLATILITY = 0.10
 MAXIMUM_CONDITION_LOSS = 0.075
+MAXIMUM_DRAWDOWN = 0.15  # where the engine halts the account
 FINAL_BOOKS = 3
 CHECK_DAYS, CONFIRM_DAYS = 182, 728
 FAIL_SHARPE = -1.0
@@ -28,6 +29,13 @@ def sharpe(daily: pd.Series) -> float:
 
     spread = float(daily.std(ddof=1))
     return 0.0 if spread < 1e-12 else float(daily.mean()) / spread * _YEAR**0.5
+
+
+def visible_volatility(daily: pd.Series) -> float:
+    """Yearly volatility up to the last active day: a halted account stays flat ever after."""
+
+    active = daily.to_numpy().nonzero()[0]
+    return float(daily.iloc[: active[-1] + 1].std(ddof=1)) * _YEAR**0.5 if len(active) else 0.0
 
 
 def conditions(basket: pd.Series) -> pd.Series:
@@ -57,6 +65,8 @@ def screen(
     for name, series in (("exam A", exam_a), ("exam B", exam_b), ("the basket", basket)):
         if not series.index.equals(days) or not np.isfinite(series.to_numpy()).all():
             raise ValueError(f"{name} is not exactly the sealed days {days[0]} to {days[-1]}")
+    if not visible_volatility > 0:
+        return dict(advances=False, score=None, failed=["never traded in the visible period"])
     sharpes = {"exam_a": sharpe(exam_a), "exam_b": sharpe(exam_b)}
     score = sum(sharpes.values()) / 2
     scaled = exam_a * (TARGET_VOLATILITY / visible_volatility)
