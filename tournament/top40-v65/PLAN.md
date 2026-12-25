@@ -200,7 +200,13 @@ excluded, with the reason.
 - One or two books advance: they form the final book. None: the edition ends without a winner and
   says so.
 - The final book is frozen by hash before the first catchup hour. Each member also runs as its own
-  desk, for information only.
+  desk, for information only. So do the other teams' books and the references.
+- How it runs (`tools/v65_paper.py`, fixed 2026-12-25, before any holdout result): each member trades its
+  own share of the money, and shares are never moved between members. All accounts start fresh.
+- A book is decided on data up to Monday 00:00 UTC and trades at 03:00. The desk reads V18's live store, which
+  has the week's coin list at about 02:13, and writes each decision down before the trade. Every
+  run replays the whole catchup and must make every earlier decision again. **V18's timer
+  `top40v18-paper-team06.timer` must keep running.**
 
 | When | Decision, fixed now |
 |---|---|
@@ -251,7 +257,7 @@ all-`auto` roster, the engine, the kit audit, and paper desks with replay parity
 | 5 | **Kit, runner, feedback, holdout tool.** New rules text, no open interest, coin-name check, simulator that matches the engine, jail without network | **Done 2026-12-25**: leak tests pass; two trials with five teams went through the real field path, and their books are thrown away |
 | 6 | **Field.** 12 teams x 3 rounds (`tools/run_v65_field.py`, log in `state/top40v65/field.log`) | **Started 2026-12-25 21:46 UTC.** 36 rounds measured; 13.5 hours of research time at 4 teams in parallel, plus grading |
 | 7 | **Holdout.** Freeze, open once, build the final book | Full table to you, including excluded books |
-| 8 | **Catchup.** Final book, members and references on paper | First live cycle matches its replay |
+| 8 | **Catchup.** Final book, all teams' books and references on paper (`tools/v65_paper.py`, timer in `desk/`) | Desk built and tested 2026-12-25; installed after step 7. Done when the first live cycle matches its replay |
 
 Order matters. Step 2 is frozen before step 4, so old results cannot influence the rules. Nothing
 after 2024-12-30 is replayed before step 7.

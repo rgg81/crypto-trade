@@ -1,0 +1,13 @@
+[Unit]
+Description=V65 paper catchup: every day, and on Monday before the 03:00 UTC trade
+
+[Timer]
+# The live store has the new week's coin list at about 02:13 UTC on Mondays.
+OnCalendar=Mon *-*-* 02:16:00 UTC
+OnCalendar=Mon *-*-* 02:36:00 UTC
+OnCalendar=*-*-* 05:20:00 UTC
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -111,6 +111,12 @@ def open_holdout() -> None:
     table()
 
 
+def final_weights() -> dict[str, float]:
+    paths = {name: OUT / f"{name}.json" for name in field.TEAMS}
+    teams = {name: json.loads(p.read_text()) for name, p in paths.items() if p.exists()}
+    return verdict.final_book(teams, {n: r["visible_volatility"] for n, r in teams.items()})
+
+
 def table() -> None:
     """Every book, passed or not, best score first; then the final book."""
 
@@ -134,8 +140,8 @@ def table() -> None:
         )
     random = [r for name, r in results.items() if name.startswith("random")]
     print(f"\nRandom books that advance: {sum(r['advances'] for r in random)} of {len(random)}")
-    weights = verdict.final_book(teams, {n: r["visible_volatility"] for n, r in teams.items()})
-    print("Final book:", {name: round(w, 3) for name, w in weights.items()} or "none advanced")
+    weights = {name: round(w, 3) for name, w in final_weights().items()}
+    print("Final book:", weights or "none advanced")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+[Unit]
+Description=Top 40 V65 paper catchup: final book, teams and references (no real orders)
+StartLimitIntervalSec=3h
+StartLimitBurst=6
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v65
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+Environment=OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+ExecStart=/usr/bin/taskset -c 19 /home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v65/.venv/bin/python tools/v65_paper.py cycle
+# A run that met a problem (the store was being written, a busy computer) tries again.
+Restart=on-failure
+RestartSec=4min
+TimeoutStartSec=90min
+Nice=5
+OOMScoreAdjust=500
+MemoryHigh=12G
+MemoryMax=16G
+StandardOutput=append:/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v65/state/top40v65/paper.log
+StandardError=append:/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v65/state/top40v65/paper.log
