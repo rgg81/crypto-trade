@@ -143,8 +143,9 @@ is called proven without data from the future.
 
 ### 4.3 Field
 
-- 12 teams, all `auto`, the same five families, 3 rounds of 5,400 s (5 until 2026-12-25; Roberto wants the tournament
-  done in 2-3 days), at most 5 parameters.
+- 12 teams, all `auto`, the same five families, 3 rounds of 5,400 s, at most 5 parameters. It was
+  5 rounds until 2026-12-25. Roberto wants a tournament done in 2-3 days, and new ideas in a new edition
+  rather than more rounds of tuning.
 - Teams see only the visible period. No number from after 2024-12-16 reaches them.
 - After each round a team sees its own top-40 result per condition (crash, rally, flat), next to the
   reference books, so it can fix a weak condition in time.

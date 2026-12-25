@@ -114,8 +114,8 @@ def prompt(team: str, number: int, minutes: int, problems: list[str] | None = No
             "official result of your last round, per market condition, next to simple reference "
             "books. Then read your NOTES.md. Work on your weakest condition with an idea that "
             "should also hold on dates nobody has seen, not with one that only repairs the "
-            "visible years. Keeping your book unchanged is allowed if nothing better survives "
-            "your tests."
+            "visible years. A new idea is worth more than more tuning of the old one. Keeping "
+            "your book unchanged is allowed if nothing better survives your tests."
         )
     last = (
         '\nThis is the last round. Write /work/lane/final.json with {"round": n}, the round whose '
