@@ -48,6 +48,7 @@ TEAM_CPUS = (0, 1)
 REFERENCES = ("long", "momentum", "trend", "carry", "mix")
 REPAIRS, REPAIR_SECONDS = 2, 1200
 FILES = ("strategy.py", "configuration.json")
+KEPT = (*FILES, "NOTES.md", "final.json")
 
 sys.path.insert(0, str(KIT))
 from check_lane import file_problems  # noqa: E402
@@ -146,6 +147,8 @@ def prompt(team: str, number: int, minutes: int, problems: list[str] | None = No
 def problems_in(lane: Path, team: str, store: CausalStore) -> list[str]:
     """The kit's own checks plus the strict review. Nothing here executes the team's code."""
 
+    if links := [name for name in KEPT if (lane / name).is_symlink()]:
+        return [f"{name} must be a real file, not a link" for name in links]
     symbols = frozenset(store.symbols)
     coins = frozenset(symbol.removesuffix("USDT") for symbol in symbols)
     maximum = design.load()["field"]["maximum_parameters"]
@@ -248,7 +251,7 @@ class Field:
                     continue
                 if quota:
                     raise RoundInterruptedError(f"quota: {reason}")
-                if spent < v63.FASTFAIL_WINDOW_SECONDS:
+                if spent < seconds / 2:  # nothing written: the session died, not the team
                     failures += 1
                     say(f"{team} r{number}: the agent stopped after {spent:.0f} s, code {code}")
                     if failures > 2:
@@ -269,8 +272,8 @@ class Field:
         result = {"team": team, "round": number, "problems": problems, "attempts": attempts}
         result |= {"research_seconds": round(spent), "kit": self.kit, "valid": False}
         (folder / "book").mkdir(parents=True, exist_ok=True)
-        for name in (*FILES, "NOTES.md", "final.json"):
-            if (lane / name).is_file():
+        for name in KEPT:
+            if (lane / name).is_file() and not (lane / name).is_symlink():
                 place = folder / "book" if name == "strategy.py" else folder
                 shutil.copyfile(lane / name, place / name)
         if problems:
@@ -283,6 +286,7 @@ class Field:
             result |= measured | {"errors": errors[:20]}
             graded = [r for r in self.results(team) if "sharpe" in r] + [result]
             text = feedback.text(graded, self.references(), errors)
+        (lane / "feedback.md").unlink(missing_ok=True)  # it could be a link to our own files
         (lane / "feedback.md").write_text(text)
         (folder / "feedback.md").write_text(text)
         part = folder / "result.json.part"

@@ -70,7 +70,7 @@ def test_a_dead_gateway_costs_no_round(tmp_path, monkeypatch):
     def dead(stage, *, log, **options):
         calls.append(options["seconds"])
         log.write_text("connection refused")
-        return 1, 5.0, []
+        return 1, 5.0 if len(calls) == 1 else 2000.0, []  # at once, or half an hour in
 
     monkeypatch.setattr(field.v65_jail, "run_agent", dead)
     runner = field.Field.__new__(field.Field)
@@ -80,6 +80,24 @@ def test_a_dead_gateway_costs_no_round(tmp_path, monkeypatch):
         runner.research("team-01", 1, tmp_path)
     assert calls == [5400] * 3  # each new try has the full time
     assert runner.results("team-01") == []
+
+
+def test_a_link_never_reaches_a_file_outside_the_lane(tmp_path, monkeypatch):
+    monkeypatch.setattr(field, "STATE", tmp_path / "state")
+    monkeypatch.setattr(field, "STAGE", tmp_path / "stage")
+    lane = tmp_path / "stage/field/team-01/lane"
+    lane.mkdir(parents=True)
+    outside = tmp_path / "secret"
+    outside.write_text("mine")
+    for name in ("NOTES.md", "feedback.md"):
+        (lane / name).symlink_to(outside)
+    assert "NOTES.md must be a real file" in field.problems_in(lane, "team-01", STORE)[0]
+    runner = field.Field.__new__(field.Field)
+    runner.name, runner.rounds, runner.kit = "field", 5, "kit"
+    monkeypatch.setattr(runner, "research", lambda *a: (["a link"], 3))
+    runner.play("team-01", 1, tmp_path)
+    assert outside.read_text() == "mine"
+    assert not (tmp_path / "state/field/team-01/r1/NOTES.md").exists()
 
 
 def test_the_result_of_a_round_is_stored_as_json(tmp_path, monkeypatch):
