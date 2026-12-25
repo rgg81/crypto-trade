@@ -21,11 +21,11 @@ STORE = SimpleNamespace(symbols=["BTCUSDT", "DOGEUSDT", "BANDUSDT"])
 def test_every_team_gets_a_family_a_direction_and_no_hidden_information():
     assert len(field.TEAMS) == d.load()["field"]["teams"]
     for team in field.TEAMS:
-        for number in range(1, 6):
+        for number in range(1, 4):
             text = field.prompt(team, number, 90)
             assert f"--family {field.FAMILY[team]}" in text and "90 minutes" in text
             assert not re.search(r"\bV\d\d\b|202\d|(?i:holdout|catchup)|team-\d", text)
-            assert ("final.json" in text) == (number == 5)
+            assert ("final.json" in text) == (number == 3)
             assert ("feedback.md" in text) == (number > 1)
     assert "- too many" in field.prompt("team-01", 2, 20, ["too many"])
 
@@ -69,7 +69,7 @@ def played(tmp_path, monkeypatch):
     monkeypatch.setattr(field, "STAGE", tmp_path / "stage")
     monkeypatch.setattr(field.time, "sleep", lambda seconds: None)
     runner = field.Field.__new__(field.Field)
-    runner.name, runner.seconds, runner.rounds = "field", 5400, 5
+    runner.name, runner.seconds, runner.rounds = "field", 5400, 3
     runner.mount, runner.store, runner.design = tmp_path, STORE, d.load()
 
     def play(*sessions):
@@ -130,7 +130,7 @@ def test_a_link_never_reaches_a_file_outside_the_lane(tmp_path, monkeypatch):
         (lane / name).symlink_to(outside)
     assert "NOTES.md must be a real file" in field.problems_in(lane, "team-01", STORE)[0]
     runner = field.Field.__new__(field.Field)
-    runner.name, runner.rounds, runner.kit = "field", 5, "kit"
+    runner.name, runner.rounds, runner.kit = "field", 3, "kit"
     monkeypatch.setattr(runner, "research", lambda *a: (["a link"], 3))
     runner.play("team-01", 1, tmp_path)
     assert outside.read_text() == "mine"
@@ -144,7 +144,7 @@ def test_the_result_of_a_round_is_stored_as_json(tmp_path, monkeypatch):
     monkeypatch.setattr(field, "STAGE", tmp_path / "stage")
     (tmp_path / "stage/field/team-01/lane").mkdir(parents=True)
     runner = field.Field.__new__(field.Field)
-    runner.name, runner.rounds, runner.kit = "field", 5, "kit"
+    runner.name, runner.rounds, runner.kit = "field", 3, "kit"
     monkeypatch.setattr(runner, "research", lambda *a: (["missing strategy.py"], 3))
     result = runner.play("team-01", 1, tmp_path)
     assert not result["valid"] and runner.results("team-01") == [json.loads(json.dumps(result))]
@@ -154,6 +154,6 @@ def test_the_result_of_a_round_is_stored_as_json(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(not (field.STAGE / "training").exists(), reason="needs the teams' data")
 def test_teams_get_the_copy_that_ends_with_the_visible_period():
-    runner = field.Field(False, 5400, 5)
+    runner = field.Field(False, 5400, 3)
     end = json.loads((runner.mount / "manifest.json").read_text())["end"]
     assert end[:10] == d.load()["calendar"]["visible"]["end"][:10] == "2024-12-16"

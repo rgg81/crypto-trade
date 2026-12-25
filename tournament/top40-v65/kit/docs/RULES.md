@@ -19,7 +19,7 @@ or flat.
 
 ## How the edition is decided
 
-1. **Rounds.** After each of the 5 rounds the official engine replays your book on the visible years
+1. **Rounds.** After each of the 3 rounds the official engine replays your book on the visible years
    and you get its results per condition, next to simple reference books. This never ranks or removes
    you, and your visible Sharpe ratio is not part of any score.
 2. **The hidden exam**, once, on your final book, at doubled costs. It uses two groups of coins on
@@ -57,7 +57,7 @@ pass the 45% limit on longs minus shorts. Leave room for that.
   `decide(self, ctx)`. See `API.md`.
 - `configuration.json` with your assigned `"family"` and at most 5 numbers or switches.
 - `NOTES.md`: why the idea should work on dates nobody has seen, what you tried, what failed.
-- In round 5 only, `final.json` with `{"round": n}`: the round you enter in the hidden exam. Without
+- In round 3 only, `final.json` with `{"round": n}`: the round you enter in the hidden exam. Without
   it, your last round with a valid replay is entered.
 
 ## Source code

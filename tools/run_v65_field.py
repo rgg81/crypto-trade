@@ -1,4 +1,4 @@
-"""Run V65's field: 12 teams, 5 rounds each, graded by the same exam as the holdout.
+"""Run V65's field: 12 teams, 3 rounds each, graded by the same exam as the holdout.
 
     taskset -c 19 uv run python tools/run_v65_field.py                    # starts or resumes
     taskset -c 19 uv run python tools/run_v65_field.py --trial --teams team-01 --rounds 2 \\

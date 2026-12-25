@@ -28,5 +28,20 @@
       "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
       "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a"
     }
+  },
+  {
+    "at": "2026-12-25T21:26:04+00:00",
+    "reason": "3 rounds instead of 5, so that the tournament takes 2-3 days (Roberto, 2026-12-25); no field round had been played",
+    "files": {
+      "tournament/top40-v65/design.json": "393134ff89533898e458b2ab0500fd90ffac7476befff9274217db68f58d3e70",
+      "src/crypto_trade/tournament/v65/design.py": "ac9b2746a17a71bbdab93d3728b1d7707ba4bc37d35973535be831647d5d3bdd",
+      "src/crypto_trade/tournament/v65/exam.py": "ba17572113117fd1f0739eb716b5552367f2b4f6a74d34045d9a59ab38adf9f4",
+      "src/crypto_trade/tournament/v65/exam_b.py": "8cd42c87a519a43da21a1112a5316a07bdbed7a1c31484f4b2467d33e8e221de",
+      "src/crypto_trade/tournament/v65/verdict.py": "59cebc194d2268f1d9ae3fc2afb4bb381fedebc1cc02934d5066d1daf36d460f",
+      "src/crypto_trade/tournament/v63/generalization.py": "208a1f89ac33eca45299a6405b4c025336bec96977ec6b362132b8431b047f62",
+      "src/crypto_trade/tournament/v63/regime_evaluation.py": "5f733dee0c95c0533044e5442f3c4c6a54113e44c5d4b86983aceb50a1224d76",
+      "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
+      "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a"
+    }
   }
 ]

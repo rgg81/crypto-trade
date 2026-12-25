@@ -143,7 +143,8 @@ is called proven without data from the future.
 
 ### 4.3 Field
 
-- 12 teams, all `auto`, the same five families, 5 rounds of 5,400 s, at most 5 parameters.
+- 12 teams, all `auto`, the same five families, 3 rounds of 5,400 s (5 until 2026-12-25; Roberto wants the tournament
+  done in 2-3 days), at most 5 parameters.
 - Teams see only the visible period. No number from after 2024-12-16 reaches them.
 - After each round a team sees its own top-40 result per condition (crash, rally, flat), next to the
   reference books, so it can fix a weak condition in time.
@@ -247,7 +248,7 @@ all-`auto` roster, the engine, the kit audit, and paper desks with replay parity
 | 3 | **Controls.** Six reference books and 40 random books (`controls/strategy.py`, `tools/v65_controls.py`) | **Done 2026-12-25**, see `RESULTS.md`: 12 of 40 random books advance (30%, simulated 32%); funding carry is the reference to beat |
 | 4 | **Rehearsal.** Replay the V62 and V63 books on the correct data, visible dates only (`tools/v65_rehearsal.py`) | Real delistings run through the engine without errors; no rule changes after this step |
 | 5 | **Kit, runner, feedback, holdout tool.** New rules text, no open interest, coin-name check, simulator that matches the engine, jail without network | Leak audit passes; one synthetic lane completes a round through the real field path |
-| 6 | **Field.** 12 teams x 5 rounds | 60 rounds measured; 22.5 hours of research time at 4 teams in parallel, plus grading |
+| 6 | **Field.** 12 teams x 3 rounds | 36 rounds measured; 13.5 hours of research time at 4 teams in parallel, plus grading |
 | 7 | **Holdout.** Freeze, open once, build the final book | Full table to you, including excluded books |
 | 8 | **Catchup.** Final book, members and references on paper | First live cycle matches its replay |
 
@@ -255,7 +256,7 @@ Order matters. Step 2 is frozen before step 4, so old results cannot influence t
 after 2024-12-30 is replayed before step 7.
 
 **V65 is not a full copy of V63.** V63's rounds and holdout used different grading code. In V65 one
-function, `exam`, grades rounds, controls and holdout, so it has run 60 times before the holdout
+function, `exam`, grades rounds, controls and holdout, so it has run 36 times before the holdout
 opens. V65 imports the V63 parts it uses unchanged and copies a file only when it changes it. The
 calibration and feasibility certificates are dropped: they certified V63's rules.
 

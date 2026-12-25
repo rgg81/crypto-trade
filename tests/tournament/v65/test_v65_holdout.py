@@ -15,38 +15,38 @@ import v65_holdout as h  # noqa: E402
 
 @pytest.fixture
 def played(tmp_path, monkeypatch):
-    """Twelve teams with five rounds each. Team-02 chose round 3; team-03 never had a valid one."""
+    """Twelve teams with three rounds each. Team-02 chose round 2; team-03 never had a valid one."""
 
     monkeypatch.setattr(h.field, "STATE", tmp_path)
     for team in h.field.TEAMS:
-        for n in range(1, 6):
+        for n in range(1, 4):
             folder = tmp_path / "field" / team / f"r{n}"
             (folder / "book").mkdir(parents=True)
             (folder / "book/strategy.py").write_text(f"# {team} {n}")
             (folder / "configuration.json").write_text(json.dumps({"n": n}))
             (folder / "result.json").write_text(json.dumps({"valid": team != "team-03"}))
-    (tmp_path / "field/team-02/r5/final.json").write_text('{"round": 3}')
-    (tmp_path / "field/team-04/r5/final.json").write_text("round 3")
+    (tmp_path / "field/team-02/r3/final.json").write_text('{"round": 2}')
+    (tmp_path / "field/team-04/r3/final.json").write_text("round 2")
     return tmp_path
 
 
 def test_the_entered_books_are_the_chosen_ones_and_cannot_change(played):
     home = played / "home"
     fixed = {"books": h.entries(home)}
-    assert fixed["books"]["team-02"]["round"] == 3 and fixed["books"]["team-02"]["chosen_by_team"]
+    assert fixed["books"]["team-02"]["round"] == 2 and fixed["books"]["team-02"]["chosen_by_team"]
     assert fixed["books"]["team-03"] is None
-    assert fixed["books"]["team-04"]["round"] == 5  # its file could not be read
+    assert fixed["books"]["team-04"]["round"] == 3  # its file could not be read
     found = h.books(fixed, home)
     assert "team-03" not in found and len(found) == 11 + 46
-    assert found["team-02"][2] == {"n": 3}
+    assert found["team-02"][2] == {"n": 2}
     (home / "entries/team-02/strategy.py").write_text("better now")
     with pytest.raises(SystemExit, match="changed after"):
         h.books(fixed, home)
 
 
 def test_an_unfinished_field_cannot_be_frozen(played):
-    (played / "field/team-07/r4/result.json").unlink()
-    with pytest.raises(SystemExit, match=r"team-07 has not finished rounds \[4\]"):
+    (played / "field/team-07/r2/result.json").unlink()
+    with pytest.raises(SystemExit, match=r"team-07 has not finished rounds \[2\]"):
         h.entries(played / "home")
 
 
