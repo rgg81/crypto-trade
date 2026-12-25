@@ -531,15 +531,25 @@ Changed for V64, in priority order:
 2. **Visible history: origin 2021-10-04 → 2020-01-01**, wall slides to keep 104 sealed weeks;
    gated on a universe-coverage + burn check before freeze (§6.2). A 21-month yardstick cannot rank
    across regimes; a 42-month one contains 2022 collapse, 2023 chop, 2024 blow-off, 2025H1 crash.
-3. **First fully-forward gate (the deep change).** V63's sealed windows are now burned
-   (`burned_windows.json`). Every retrospective gate measures the past the organizer can already
-   see. V64 pre-registers the **forward confirmation phase**: after IS + a disclosed
-   retrospective screen, qualified books (and the diagnostic desks) run on data that does not
-   exist yet — the ladder gains an evidence class `forward` that no edition has ever held.
-   Interim verdicts at the retrospective screen are screening-class only; the promotion verdict
-   waits for the forward window (field clock + ~12 months). Accepted cost: slower verdicts, fewer
-   editions — the program's real output is generalization evidence, and only a forward window is
-   unambiguous evidence.
+3. **Forward-only ladder (organizer decision, 2026-12-25, verbatim: "do not leak any data, we
+   must find generic models without cheating").** V63's sealed windows are burned
+   (`burned_windows.json`): the organizer has seen what 2023-07→2026-11 does to books, so no
+   promotion verdict may rest on them again. V64's ladder is **IS → forward gate**, nothing else:
+   IS-qualified books run on data that does not exist yet, pre-registered window and length
+   (≥104 weeks, boundaries frozen in the design before the field starts; clock of decision =
+   window close, ~1 year after field end). The burned span may be replayed ONLY as organizer
+   diagnostics explicitly labeled `retrospective_screening`, never as a ladder step, never fed
+   to teams, never used to adjust any gate. Evidence class `forward` — unambiguous, unseen by
+   teams AND organizer at freeze — is the only path to paper qualification. Accepted cost:
+   slower verdicts, fewer concurrent editions; the program's output is generalization evidence.
+3a. **Paper-desk non-cheating law (covers the running V62 team-05 + V63 team-02 desks).**
+   Desks are frozen bundles and stay non-qualifying forever (their books were picked after a
+   sealed reveal — the selection bias is disclosed, never laundered). Forward marks flow to the
+   organizer evidence ledger only: never to any team, never into V64 design, criteria, family
+   assignment, or gate thresholds before the V64 forward window closes. No parameter, weight or
+   rule may be changed while any desk tape is visible; desk cycles that fail parity publish
+   nothing. The desks' forward tape may inform a post-V64 research question; it may not touch
+   the experiment.
 4. **Continuous generalization score beside the binary law.** Pass/fail unchanged; the reveal
    reports per-book margin on every binding check (how far cadence missed, 2x-adjusted Sharpe
    net of hurdle, account-survival headroom). Zero-survivor editions then carry information:
