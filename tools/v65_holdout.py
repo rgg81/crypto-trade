@@ -117,16 +117,20 @@ def table() -> None:
     results = {path.stem: json.loads(path.read_text()) for path in OUT.glob("*.json")}
     teams = {name: r for name, r in results.items() if name in field.TEAMS}
     shown = teams | {name: results[name] for name in controls.REFERENCES if name in results}
-    print("| Book | Score | Top 40 | Next 40 | Crash | Rally | Flat | Advances | Why not |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print(
+        "| Book | Score | Top 40 | Next 40 | Crash | Rally | Flat | Advances | Why not "
+        "| Stopped early |"
+    )
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for name, r in sorted(shown.items(), key=lambda item: -(item[1]["score"] or 0)):
         if r["score"] is None:
-            print(f"| {name} | - | - | - | - | - | - | no | {', '.join(r['failed'])} |")
+            print(f"| {name} | - | - | - | - | - | - | no | {', '.join(r['failed'])} | |")
             continue
         kinds = " | ".join(f"{r['conditions'].get(k, 0):+.1%}" for k in ("crash", "rally", "flat"))
+        early = ", ".join(f"{x}: {why}" for x, why in zip(("top", "next"), r["stopped"]) if why)
         print(
             f"| {name} | {r['score']:+.2f} | {r['exam_a']:+.2f} | {r['exam_b']:+.2f} | {kinds} | "
-            f"{'yes' if r['advances'] else 'no'} | {', '.join(r['failed'])} |"
+            f"{'yes' if r['advances'] else 'no'} | {', '.join(r['failed'])} | {early} |"
         )
     random = [r for name, r in results.items() if name.startswith("random")]
     print(f"\nRandom books that advance: {sum(r['advances'] for r in random)} of {len(random)}")

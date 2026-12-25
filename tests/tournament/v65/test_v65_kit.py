@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -115,15 +116,40 @@ def test_a_strategy_receives_funding_and_nothing_from_the_future(kit, tape):
         context.bars("close", hours=24, symbols=["MEWUSDT"])
 
 
+BROKEN = """
+
+_carry = build_strategy
+
+
+def build_strategy(configuration):
+    carry = _carry({"book": "carry"})
+
+    class Broken:
+        weeks = 0
+
+        def decide(self, ctx):
+            self.weeks += 1
+            book = carry.decide(ctx)
+            return Book((Position("NOSUCHUSDT", 0.1, 0.1),)) if self.weeks == 5 else book
+
+    return Broken()
+"""
+
+
 @needs_data
-def test_the_simulator_agrees_with_the_engine_through_a_crash(kit, tape):
-    """Carry, over the quarter in which LUNA collapsed: it needs funding, stops and short sales."""
+@pytest.mark.skipif(19 not in os.sched_getaffinity(0), reason="the engine needs CPU 19")
+@pytest.mark.parametrize("broken", [False, True])
+def test_the_simulator_agrees_with_the_engine_through_a_crash(kit, tape, tmp_path, broken):
+    """Carry, over the quarter in which LUNA collapsed: it needs funding, stops and short sales.
+    One invalid book closes the account for good in both."""
 
     design = d.load()
     period = {"start": "2022-04-18T00:00:00Z", "end": "2022-07-18T00:00:00Z"}
     generation = repo.generations_root() / design["data"]["visible"]["exam_a"]
+    source = tmp_path / "strategy.py"
+    source.write_text(CONTROLS.read_text() + (BROKEN if broken else ""))
     official = exam.exam(
-        CONTROLS,
+        source,
         {"book": "carry"},
         CausalStore.open(generation, verify=False),
         design,
@@ -131,9 +157,11 @@ def test_the_simulator_agrees_with_the_engine_through_a_crash(kit, tape):
         period=period,
     )
     names: dict = {}
-    exec(CONTROLS.read_text(), names)
+    exec(source.read_text(), names)
     local = kit[0].simulate(tape, names["build_strategy"], {"book": "carry"}, **period)
-    assert local["errors"] == [] and local["stops"] > 20
+    assert len(local["errors"]) == official["report"]["invalid_decisions"] == broken
+    assert (local["daily"][40:] == 0).all() == (official["daily"][40:] == 0).all() == broken
+    assert local["stops"] > (5 if broken else 20)
     np.testing.assert_allclose(local["daily"], official["daily"], atol=5e-4)
     assert local["turnover"] == pytest.approx(
         official["report"]["annualized_one_way_turnover"], rel=0.01

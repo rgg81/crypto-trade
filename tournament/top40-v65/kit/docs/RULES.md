@@ -43,10 +43,15 @@ or flat.
 | Stop loss of each position | 3% to 18% |
 | Turnover, one way | at most 104 times capital per year |
 | Trading costs | at most 5% of capital per year |
-| Weeks with an invalid book | at most 1% |
+| Weeks with an invalid book | at most 1%, and **the first one closes the account for good** |
 
 **Aim for 10% yearly volatility.** Feedback flags anything outside 8% to 12%. A Sharpe ratio does
 not improve with size, but a book that is too large meets the 15% drawdown limit.
+
+**One invalid book ends everything.** An error in `decide()`, or a book that breaks a rule, such as a
+coin that is not in this week's `ctx.universe`, sells all positions and no later book is traded. Never
+return last week's book as a fallback: some of its coins may have left the list. Return `Book(())`,
+which is cash and always valid.
 
 **Stops change the balance.** When stops close many shorts in a rally, the longs that remain can
 pass the 45% limit on longs minus shorts. Leave room for that.

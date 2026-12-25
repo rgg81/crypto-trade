@@ -59,13 +59,16 @@ def test_the_holdout_cannot_be_frozen_before_it_ends(monkeypatch):
 
 def test_the_table_shows_every_book_with_its_reason(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(h, "OUT", tmp_path)
-    good = dict(advances=True, score=1.0, exam_a=1.2, exam_b=0.8, failed=[])
+    good = dict(advances=True, score=1.0, exam_a=1.2, exam_b=0.8, failed=[], stopped=[None, None])
     good |= dict(conditions={"crash": 0.1}, visible_volatility=0.1)
-    bad = good | dict(advances=False, score=0.9, failed=["loss in crash"])
+    bad = good | dict(
+        advances=False, score=0.9, failed=["loss in crash"], stopped=[None, "invalid book"]
+    )
     idle = dict(advances=False, score=None, failed=["never traded"], visible_volatility=0.0)
     for name, r in {"team-01": good, "team-02": bad, "team-03": idle, "random-01": good}.items():
         (tmp_path / f"{name}.json").write_text(json.dumps(r))
     h.table()
     shown = capsys.readouterr().out
     assert "| team-02 | +0.90" in shown and "loss in crash" in shown and "never traded" in shown
+    assert "| next: invalid book |" in shown
     assert "1 of 1" in shown and "{'team-01': 1.0}" in shown

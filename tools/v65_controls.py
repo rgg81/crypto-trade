@@ -45,6 +45,14 @@ def practice_design() -> dict:
     return design.check(value)
 
 
+def stopped(report: dict) -> str | None:
+    """Why the engine closed the account for good before the end, if it did."""
+
+    if report["invalid_decisions"]:
+        return "invalid book"
+    return "15% drawdown" if report["halted"] else None
+
+
 def grade(
     strategy: Path, kit: Path, configuration: dict, stores: dict, basket: pd.Series, value: dict
 ) -> dict:
@@ -76,6 +84,7 @@ def grade(
         "drawdown": report["maximum_hourly_drawdown"],
         "turnover": report["annualized_one_way_turnover"],
         "gross": report["mean_gross_exposure"],
+        "stopped": [stopped(part["report"]) for part in exams],
         "daily": {name: part["daily"].tolist() for name, part in zip("ab", exams)},
     }
 

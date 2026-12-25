@@ -254,7 +254,7 @@ def simulate(tape: Tape, build_strategy, configuration: dict, *, start=None, end
 
     period = RULES["visible"]
     start, end = (
-        pd.Timestamp(value if value is not None else default).tz_convert("UTC")
+        pd.to_datetime(value if value is not None else default, utc=True)
         for value, default in ((start, period["start"]), (end, period["end"]))
     )
     strategy = build_strategy(copy.deepcopy(configuration))
@@ -264,7 +264,7 @@ def simulate(tape: Tape, build_strategy, configuration: dict, *, start=None, end
     delay = RULES["execution"]["execution_delay_hours"]
     account.last = np.nan_to_num(np.array(tape.bars["close"][first - 1], float))
     equity = np.empty(last - first)
-    previous, due, errors, books = None, {}, [], []
+    previous, due, broken, errors, books = None, {}, set(), [], []
     fields = [tape.bars[name] for name in ("open", "high", "low", "close")]
     for k in range(first, last):
         if (k - first) % 168 == 0:
@@ -275,14 +275,16 @@ def simulate(tape: Tape, build_strategy, configuration: dict, *, start=None, end
                 book = strategy.decide(context)
                 validate_book(book, [m.symbol for m in context.universe], limits)
                 previous = book
-            except Exception as error:  # an invalid week, as in the official replay
+            except Exception as error:  # an invalid week ends trading, as in the official replay
                 errors.append(f"{when.date()}: {type(error).__name__}: {error}")
                 book = Book(())
+                broken.add(k + delay)
             due[k + delay] = book
             books.append([p.weight for p in book.positions])
         rebalanced = k in due and not account.halted
         if rebalanced:
             account.rebalance(k, due[k])
+            account.halted = k in broken
         row = (k - first) % 168
         account.hour(k, [p[row] for p in prices], funded=rebalanced)
         equity[k - first] = account.equity

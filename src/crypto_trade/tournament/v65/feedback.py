@@ -105,7 +105,10 @@ def text(
     if now["halted"]:
         notes.append("- The account reached a 15% drawdown and was closed for good.")
     if now["invalid_weeks"]:
-        notes.append(f"- {now['invalid_weeks']} weeks had no valid book. The first reasons:")
+        notes.append(
+            f"- {now['invalid_weeks']} weeks had no valid book. The first one closed the account "
+            "for good, so all later weeks are cash. The first reasons:"
+        )
         notes += [f"  - {error}" for error in list(errors)[:5]]
     table = "| Book | All years | Crash | Rally | Flat | Volatility |\n|---|---|---|---|---|---|"
     quarters = "\n".join(
