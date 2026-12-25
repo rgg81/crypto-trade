@@ -85,4 +85,4 @@ raises `ValueError` with the reason for a marked generation
 - [x] Visible: `e39b36aa`, 2020-01-01 to 2024-12-30, frozen from V18's live store, which already starts in
   2020 (no archive rebuild needed). 40 members from 2021-01-18; lists, ranks and prices equal `a51f2dae`
 - [x] Ranks 41-80 for exam B: `exam_b_generation` in `v65/exam_b.py`, practice store `6be11eda` (2020 to 2024)
-- [ ] Holdout: freeze the same store after 2027-01-04
+- [ ] Holdout: freeze the same store when the field ends

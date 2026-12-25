@@ -113,3 +113,10 @@ def test_the_result_of_a_round_is_stored_as_json(tmp_path, monkeypatch):
     assert not result["valid"] and runner.results("team-01") == [json.loads(json.dumps(result))]
     lane = tmp_path / "stage/field/team-01/lane"
     assert "missing strategy.py" in (lane / "feedback.md").read_text()
+
+
+@pytest.mark.skipif(not (field.STAGE / "training").exists(), reason="needs the teams' data")
+def test_teams_get_the_copy_that_ends_with_the_visible_period():
+    runner = field.Field(False, 5400, 5)
+    end = json.loads((runner.mount / "manifest.json").read_text())["end"]
+    assert end[:10] == d.load()["calendar"]["visible"]["end"][:10] == "2024-12-16"

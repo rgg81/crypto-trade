@@ -13,7 +13,7 @@ were later delisted, and some lost almost everything first.
 ## What you see
 
 Hourly prices and volumes, funding payments, the weekly coin list and delisting notices, from
-2020-01-01 to 2024-12-29. Your book is graded from 2021-01-18. The table in `RULES.json` says which
+2020-01-01 to 2024-12-15. Your book is graded from 2021-01-18. The table in `RULES.json` says which
 visible quarters were a crash (the 40 coins together fell 15% or more), a rally (rose 20% or more)
 or flat.
 

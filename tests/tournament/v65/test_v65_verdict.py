@@ -8,7 +8,7 @@ import pytest
 
 from crypto_trade.tournament.v65 import verdict as v
 
-START = pd.Timestamp("2025-01-06", tz="UTC")
+START = pd.Timestamp("2024-12-23", tz="UTC")
 DAYS = pd.date_range(START, periods=728, freq="D")
 FLAT = pd.Series(0.0, index=DAYS)
 SAFE = {"drawdown": True, "turnover": True}

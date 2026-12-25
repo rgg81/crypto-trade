@@ -19,7 +19,7 @@ from crypto_trade.tournament.v65 import exam as e
 
 DESIGN = d.load()
 KIT = d.ROOT / "tournament/top40-v63/private/kit-v63"
-SEALED = pd.date_range("2025-01-06", periods=728, freq="D", tz="UTC")
+SEALED = pd.date_range("2024-12-23", periods=728, freq="D", tz="UTC")
 VISIBLE_DAYS = pd.date_range("2021-01-18", "2024-12-29", freq="D", tz="UTC")
 GOOD = dict(
     decisions=104,

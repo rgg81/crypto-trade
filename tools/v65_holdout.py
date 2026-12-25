@@ -1,6 +1,6 @@
 """Open V65's holdout once: every team's book, the six references and the 40 random books.
 
-    uv run python tools/v65_holdout.py freeze               # after 2027-01-04; then commit
+    uv run python tools/v65_holdout.py freeze               # after the field; then commit
     taskset -c 19 uv run python tools/v65_holdout.py open   # once; resumes if interrupted
     uv run python tools/v65_holdout.py table
 

@@ -15,9 +15,10 @@ def test_the_calendar_is_the_approved_one():
     calendar = d.load()["calendar"]
     visible, holdout = d.interval(calendar["visible"]), d.interval(calendar["holdout"])
     assert all(stamp.weekday() == 0 for stamp in (*visible, *holdout))
-    assert (visible[1] - visible[0]).days == 206 * 7
+    assert (visible[1] - visible[0]).days == 204 * 7
     assert (holdout[1] - holdout[0]).days == verdict.HOLDOUT_DAYS
     assert holdout[0] - visible[1] == pd.Timedelta(weeks=1)
+    assert holdout[1] == pd.Timestamp("2026-12-21", tz="UTC")  # already over: nothing to wait for
     assert pd.Timestamp(calendar["catchup"]["earliest_start"]) - holdout[1] == pd.Timedelta(weeks=1)
 
 

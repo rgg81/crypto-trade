@@ -112,13 +112,17 @@ is called proven without data from the future.
 | Period | Dates | Length | Conditions, by quarter |
 |---|---|---|---|
 | Warm-up, not scored | 2020-01-01 to 2021-01-18 | 1 year | |
-| Visible to teams | 2021-01-18 to 2024-12-30 | 206 weeks | 5 rally, 6 crash, 5 flat |
+| Visible to teams | 2021-01-18 to 2024-12-16 | 204 weeks | 5 rally, 6 crash, 5 flat |
 | Gap | 1 week | | |
-| **Holdout** | 2025-01-06 to 2027-01-04 | 104 weeks | 2 rally, 4 crash, 2 flat |
-| **Catchup** | first Monday after the freeze, 2027-01-11 at the earliest | 26 weeks, then on to 104 | unknown, which is the point |
+| **Holdout** | 2024-12-23 to 2026-12-21 | 104 weeks | 2 rally, 4 crash, 2 flat |
+| **Catchup** | first Monday after the freeze, 2026-12-28 at the earliest | 26 weeks, then on to 104 | unknown, which is the point |
 
 - Conditions use the basket of the correct top 40 in 13-week blocks: crash is -15% or worse, rally
-  is +20% or better, flat is the rest. The last holdout block is still incomplete.
+  is +20% or better, flat is the rest.
+- All dates moved two weeks earlier on 2026-12-25 at Roberto's request, so that the holdout is already
+  over and opens as soon as the field ends. Lengths, gap and pass rules are the same. The practice
+  holdout and rehearsal ran to 2024-12-30, so they saw the first of the 104 weeks. They changed no rule,
+  and none of their numbers reach the teams.
 - Scoring starts on 2021-01-18, the first week with 40 coins under the real universe rule.
 - V63 showed teams 21 months with one rally quarter. V65 shows four years with five, including the
   2021 bull market.
@@ -128,8 +132,8 @@ is called proven without data from the future.
 
 1. V13's generation `9b69b2cc` is published unchanged in the shared repository.
 2. V65 freezes its own snapshots from V18's live store, which already holds every coin from 2020-01-01: the
-   visible one ends 2024-12-30, so it cannot contain a later hour. The holdout one is frozen after
-   2027-01-04, when the last holdout week exists. No rebuild from archives is needed.
+   visible one ends 2024-12-30 and the teams' copy of it 2024-12-16. The holdout one is frozen when the
+   field ends. No rebuild from archives is needed.
 3. For the holdout and later, add a second weekly list with the coins ranked 41 to 80. It uses the
    same rule at double scale (persistence pool of 120 coins instead of 60). This gives
    40 coins in every week from 2022 on, never one of that week's top 40.
@@ -140,7 +144,7 @@ is called proven without data from the future.
 ### 4.3 Field
 
 - 12 teams, all `auto`, the same five families, 5 rounds of 5,400 s, at most 5 parameters.
-- Teams see only the visible period. No number from after 2024-12-30 reaches them.
+- Teams see only the visible period. No number from after 2024-12-16 reaches them.
 - After each round a team sees its own top-40 result per condition (crash, rally, flat), next to the
   reference books, so it can fix a weak condition in time.
 - Teams are told that exam B exists. They get no coin list, data or feedback for it.
@@ -267,7 +271,7 @@ its worktree or reuse its uncommitted work.
 **Checks before the freeze**
 
 - Time and memory for one round's grading: measured 2026-12-25 with the starter book, 34 seconds
-  and 1.9 GB for all 206 visible weeks.
+  and 1.9 GB for all visible weeks.
 - At most two CPUs for heavy work.
 
 ## 6. Limits, stated plainly

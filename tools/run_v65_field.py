@@ -25,6 +25,7 @@ import threading
 import time
 from pathlib import Path
 
+import pandas as pd
 import run_v63_hermes_tournament as v63
 import v65_jail
 
@@ -182,9 +183,14 @@ class Field:
         self.store = CausalStore.open(generation, verify=False)
         self.basket = exam.basket_returns(self.store, self.period)
         self.grading = threading.Lock()
-        mounts = sorted((STAGE / "training").glob("is-*"))
+        end = design.interval(self.period)[1]
+        mounts = [
+            path.parent
+            for path in (STAGE / "training").glob("is-*/manifest.json")
+            if pd.Timestamp(json.loads(path.read_text())["end"]) == end
+        ]
         if len(mounts) != 1:
-            raise SystemExit(f"expected one copy of the visible data, found {len(mounts)}")
+            raise SystemExit(f"expected one copy of the data up to {end}, found {len(mounts)}")
         self.mount = mounts[0]
 
     def grade(self, strategy: Path, configuration: dict) -> tuple[dict, list[str]]:
@@ -203,7 +209,7 @@ class Field:
         return feedback.measure(result, self.basket), errors
 
     def references(self) -> dict:
-        path = STATE / "references.json"
+        path = STATE / f"references-{self.period['end'][:10]}.json"
         if not path.exists():
             found = {name: self.grade(CONTROLS, {"book": name})[0] for name in REFERENCES}
             path.write_text(json.dumps(found, indent=1))

@@ -51,7 +51,7 @@ def test_an_unfinished_field_cannot_be_frozen(played):
 
 
 def test_the_holdout_cannot_be_frozen_before_it_ends(monkeypatch):
-    before = h.pd.Timestamp("2027-01-04T01:00Z")
+    before = h.pd.Timestamp("2026-12-21T01:00Z")
     monkeypatch.setattr(h.pd.Timestamp, "now", staticmethod(lambda tz=None: before), raising=False)
     with pytest.raises(SystemExit, match="not over yet"):
         h.freeze()

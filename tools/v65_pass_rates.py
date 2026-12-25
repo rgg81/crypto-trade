@@ -20,7 +20,7 @@ from crypto_trade.tournament.v65 import design, verdict
 
 BOOKS = 4000
 CORRELATION = 0.17
-DAYS = pd.date_range("2025-01-06", periods=verdict.HOLDOUT_DAYS, tz="UTC")
+DAYS = pd.date_range("2024-12-23", periods=verdict.HOLDOUT_DAYS, tz="UTC")
 # The holdout's 13-week blocks: crash, flat, rally, crash, crash, flat, rally, crash.
 BLOCKS = np.repeat([-0.20, 0.0, 0.25, -0.20, -0.20, 0.0, 0.25, -0.20], verdict.BLOCK_DAYS)
 BASKET = pd.Series(np.where(np.arange(len(DAYS)) % verdict.BLOCK_DAYS, 0.0, BLOCKS), DAYS)
