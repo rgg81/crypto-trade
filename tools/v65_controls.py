@@ -45,10 +45,13 @@ def practice_design() -> dict:
     return design.check(value)
 
 
-def grade(configuration: dict, stores: dict, basket: pd.Series, value: dict) -> dict:
-    worker = WorkerSpec(Path(sys.executable), KIT, "plain", cpus=(19,), sdk_package="t62sdk")
+def grade(
+    strategy: Path, kit: Path, configuration: dict, stores: dict, basket: pd.Series, value: dict
+) -> dict:
+    python = design.ROOT / ".venv/bin/python"
+    worker = WorkerSpec(python, kit, "bwrap", cpus=(19,), sdk_package="t62sdk")
     visible = exam.exam(
-        STRATEGY,
+        strategy,
         configuration,
         stores["exam_a"],
         value,
@@ -56,7 +59,7 @@ def grade(configuration: dict, stores: dict, basket: pd.Series, value: dict) -> 
         period=value["calendar"]["visible"],
     )
     result = exam.holdout(
-        STRATEGY,
+        strategy,
         configuration,
         stores["exam_a"],
         stores["exam_b"],
@@ -98,23 +101,33 @@ def finished() -> list[str]:
     return [name for name in CONTROLS if (OUT / f"{name}.json").exists()]
 
 
+def run(books: dict, out: Path, after=lambda: {}, value=None, data=None) -> None:
+    """Grade every book of ``{name: (strategy, kit, configuration)}`` not in ``out`` yet.
+
+    Practice, rehearsal and the holdout itself all come through here. ``value`` is the design and
+    ``data`` the ids of the two exams' stores; by default the practice ones.
+    """
+
+    value = value or practice_design()
+    stores = {
+        name: CausalStore.open(repo.generations_root() / identity, verify=False)
+        for name, identity in (data or value["data"]["visible"]).items()
+    }
+    basket = exam.basket_returns(stores["exam_a"], value["calendar"]["holdout"])
+    out.mkdir(parents=True, exist_ok=True)
+    for name, (strategy, kit, configuration) in books.items():
+        if (out / f"{name}.json").exists():
+            continue
+        result = grade(strategy, kit, configuration, stores, basket, value) | after()
+        with tempfile.NamedTemporaryFile("w", dir=out, delete=False) as handle:
+            json.dump(result, handle)
+        os.replace(handle.name, out / f"{name}.json")
+        print(name, result["advances"], result["score"], result["failed"], flush=True)
+
+
 def main() -> None:
     if "--summary" not in sys.argv:
-        value = practice_design()
-        stores = {
-            name: CausalStore.open(repo.generations_root() / identity, verify=False)
-            for name, identity in value["data"]["visible"].items()
-        }
-        basket = exam.basket_returns(stores["exam_a"], value["calendar"]["holdout"])
-        OUT.mkdir(parents=True, exist_ok=True)
-        for name, configuration in CONTROLS.items():
-            if name in finished():
-                continue
-            result = grade(configuration, stores, basket, value)
-            with tempfile.NamedTemporaryFile("w", dir=OUT, delete=False) as handle:
-                json.dump(result, handle)
-            os.replace(handle.name, OUT / f"{name}.json")
-            print(name, result["advances"], result["score"], result["failed"], flush=True)
+        run({name: (STRATEGY, KIT, book) for name, book in CONTROLS.items()}, OUT)
     summary()
 
 
