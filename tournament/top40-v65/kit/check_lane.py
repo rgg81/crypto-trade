@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a lane before the round ends: the files, the rules for source code, and a short replay.
 
-    python /work/kit/check_lane.py /work/lane --family trend
+    /work/kit/py /work/kit/check_lane.py /work/lane --family trend
 
 The organizer runs the same checks, plus a stricter review of the source, before grading.
 """

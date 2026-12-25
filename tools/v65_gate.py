@@ -47,7 +47,10 @@ class _Outside(socketserver.StreamRequestHandler):
         host, port = self.server.allowed.rsplit(":", 1)
         with socket.create_connection((host, int(port)), 60) as remote:
             remote.settimeout(None)
-            self.wfile.write(b"HTTP/1.1 200 Connection established\r\n\r\n")
+            try:
+                self.wfile.write(b"HTTP/1.1 200 Connection established\r\n\r\n")
+            except ConnectionError:
+                return  # the agent hung up first
             _join(self.connection, remote)
 
 

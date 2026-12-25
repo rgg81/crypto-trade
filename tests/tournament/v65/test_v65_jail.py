@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(
     not (v65_jail.STAGE / "venv").exists(), reason="needs the teams' Python"
 )
 PROBE = """
-import json, os, socket, sys, urllib.request
+import json, os, socket, subprocess, sys
 import numpy, pandas, lightgbm, t62sdk
 port = int(sys.argv[1])
 def reached(work):
@@ -51,6 +51,10 @@ print(json.dumps({
     "kit": reached(lambda: write("/work/kit/x")),
     "home": sorted(os.listdir(os.environ["HOME"])),
     "work": sorted(os.listdir("/work")),
+    "terminal": subprocess.run(["env", "-i", "HOME=" + os.environ["HOME"], "/work/kit/py", "-c",
+        "import numpy, pandas, scipy, sklearn, statsmodels, lightgbm, t62sdk, t14data, os;"
+        "print(os.environ['T14_TRAINING_DATA'], os.environ['OMP_NUM_THREADS'])"],
+        capture_output=True, text=True).stdout,
     "secrets": [k for k in os.environ if "KEY" in k or "BINANCE" in k],
 }))
 """
@@ -93,4 +97,6 @@ def test_only_the_model_is_reachable_and_only_the_lane_is_writable(tmp_path, mon
     # .config is made by a library inside the team's own empty home
     assert set(seen["home"]) <= {".hermes", ".config", v65_jail.STAGE.name}, seen["home"]
     assert set(seen["work"]) == {"data", "gate.py", "gate.sock", "kit", "lane", "prompt.md"}
+    # the agent's terminal drops our settings, so the kit's own launcher must bring them back
+    assert seen["terminal"].split() == ["/work/data/training", "1"], seen["terminal"]
     assert seen["secrets"] == []

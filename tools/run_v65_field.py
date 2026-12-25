@@ -6,7 +6,7 @@
 
 A team is an LLM agent in a sealed jail (v65_jail.py). It sees its own folder, the kit and the
 visible data, and reaches no address but the model's. Quota waits and gateway checks are V63's.
-Grading runs on CPU 19, one book at a time; the teams share CPUs 0 and 1.
+Grading runs on CPU 19, one book at a time; the teams share CPUs 0 and 19.
 
 A round is lost only if its files stay invalid after two repairs; then the last valid book stands.
 When the gateway or our own code fails, the round is not counted: run the tool again.
@@ -45,7 +45,7 @@ STATE = ROOT / "state/top40v65"
 STAGE = v65_jail.STAGE
 TEAMS = [f"team-{n:02d}" for n in range(1, 13)]
 FAMILY = assign_families(TEAMS)
-TEAM_CPUS = (0, 1)
+TEAM_CPUS = (0, 19)  # with the grading on 19, V65 uses two CPUs in all
 REFERENCES = ("long", "momentum", "trend", "carry", "mix")
 REPAIRS, REPAIR_SECONDS = 2, 1200
 FILES = ("strategy.py", "configuration.json")
@@ -95,7 +95,7 @@ def toolchain() -> None:
 def prompt(team: str, number: int, minutes: int, problems: list[str] | None = None) -> str:
     rounds, name = design.load()["field"]["rounds"], FAMILY[team]
     family = next(f for f in STRATEGY_FAMILIES if f.name == name)
-    check = f"python /work/kit/check_lane.py /work/lane --family {name}"
+    check = f"/work/kit/py /work/kit/check_lane.py /work/lane --family {name}"
     if problems:
         listed = "\n".join(f"- {problem}" for problem in problems)
         return (
@@ -132,7 +132,8 @@ def prompt(team: str, number: int, minutes: int, problems: list[str] | None = No
         f"{RESEARCH_SCOPES[team]}\n\n"
         f"/work/lane is your folder and the only place that is kept: this conversation is not. "
         f"/work/kit is the kit and /work/data/training the visible data, both read-only. There is "
-        f"no network.\n\n{start}\n{last}\n"
+        f"no network. In the terminal, run Python as /work/kit/py: any other Python here, the code "
+        f"tool's too, has no numpy.\n\n{start}\n{last}\n"
         f"You have {minutes} minutes. After that your files are graded as they are.\n"
         f"1. By minute {minutes * 2 // 5}, have a book in /work/lane that passes `{check}`. "
         f"Improve it from there.\n"
@@ -246,7 +247,7 @@ class Field:
                 log=log,
             )
             if refused:
-                say(f"{team} r{number}: refused {len(refused)} connections, {refused[:3]}")
+                say(f"{team} r{number}: refused {sorted(set(refused))}")
             after = {n: (lane / n).read_bytes() for n in FILES if (lane / n).is_file()}
             if code and after == before:
                 quota, wait, _, reason = v63._detect_quota_reset_seconds(log, offset)

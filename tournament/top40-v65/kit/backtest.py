@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Replay a strategy on the visible years with the rules the official engine uses.
 
-    python /work/kit/backtest.py /work/lane                       # all visible years, about 10 s
-    python /work/kit/backtest.py /work/lane --start 2022 --end 2023
+    /work/kit/py /work/kit/backtest.py /work/lane  # all years, 10 s
+    /work/kit/py /work/kit/backtest.py /work/lane --start 2022 --end 2023
 
 From a research script (keep the tape, loading it takes a few seconds):
 
