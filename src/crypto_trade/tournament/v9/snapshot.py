@@ -70,6 +70,7 @@ import numpy as np
 import pandas as pd
 import pyarrow
 
+from crypto_trade.tournament.v9 import hashchain
 from crypto_trade.tournament.v9.datasets import (
     SPECS,
     STRING,
@@ -83,6 +84,7 @@ from crypto_trade.tournament.v9.partitions import current_windows
 from crypto_trade.tournament.v9.policy import POLICY, policy_sha256
 from crypto_trade.tournament.v9.sdk.api import BAR_FIELDS, OI_FIELDS
 from crypto_trade.tournament.v9.store import (
+    APPEND_LOG,
     BENCHMARKS,
     MANIFEST,
     MOUNT_PREFIX,
@@ -683,6 +685,71 @@ def build_generation(
     return _freeze(out_root, panel, header, prefix="")
 
 
+def freeze_forward(forward_root: Path, out_root: Path, *, end: pd.Timestamp) -> str:
+    """Freeze a live (forward) store's data before ``end`` into ``out_root/<generation_id>``;
+    return the id. Every coin with a bar before ``end`` is kept, delisted ones included. Rows
+    before the live store's end never change, so its writer may commit meanwhile."""
+
+    end = _whole_hour(end, "end")
+    store = CausalStore.open(Path(forward_root), verify="appendlog")
+    if not store.start < end <= store.end:
+        raise ValueError(f"end {end} is outside the live store's hours {store.start}..{store.end}")
+    live = store.manifest
+    if "oi_scope" in live:
+        raise ValueError("freezing a live store with a declared open-interest scope is unsupported")
+    start_us, end_us = instant_us(store.start), instant_us(end)
+    rows = (end_us - start_us) // US_PER_HOUR
+    traded = np.isfinite(store.raw_array("bars/close")[:rows]).any(axis=0)
+    # the live store appends a new coin last; a generation is sorted by name
+    cols = sorted(np.flatnonzero(traded).tolist(), key=store.symbols.__getitem__)
+    symbols = [store.symbols[col] for col in cols]
+    # an OI bucket is published 1h + lag after its hour, so the last ones are not known at ``end``
+    lag_us = POLICY.lifecycle.oi_available_lag_minutes * _US_PER_MINUTE
+    hidden_from = int(np.searchsorted(to_us(store.hours[:rows]), end_us - US_PER_HOUR - lag_us))
+    arrays: dict[str, Callable[[], np.ndarray]] = {
+        name: functools.partial(_cut_array, store, name, rows, cols)
+        for name in ("traded", *(f"bars/{field}" for field in BAR_FIELDS))
+    }
+    for field in OI_FIELDS:
+        arrays[f"oi/{field}"] = functools.partial(
+            _cut_oi, store, f"oi/{field}", rows, cols, hidden_from
+        )
+    tables = _restrict(
+        {name: store.raw_table(name) for name in TIME_COLUMN},
+        horizon_us=end_us,
+        symbols=set(symbols),
+        start_us=None,
+    )
+    contracts = tables["contracts"]
+    tables["contracts"] = contracts[contracts["symbol"].isin(symbols)].reset_index(drop=True)
+    covering = next(
+        entry
+        for entry in hashchain.read_chain(Path(forward_root) / APPEND_LOG)
+        if pd.Timestamp(entry["end"]) >= end
+    )
+    header = {
+        "schema": SCHEMA,
+        "kind": "generation",
+        "parent": None,
+        "start": format_time(store.start),
+        "end": format_time(end),
+        "cut": None,
+        "shape": [rows, len(symbols)],
+        "benchmarks": live["benchmarks"],
+        "oi_available_lag_minutes": live["oi_available_lag_minutes"],
+        "policy_sha256": live["policy_sha256"],
+        "sources": {
+            "live_store": {"base_generation": live["base"], "append_log_entry": covering["hash"]},
+            **{key: value for key, value in live.items() if key.endswith("_classification")},
+        },
+        "libraries": _libraries(),
+        "dropped": {},  # the append log counts what the live store dropped
+    }
+    return _freeze(
+        Path(out_root), _Panel(start_us, end_us, symbols, arrays, tables), header, prefix=""
+    )
+
+
 def _libraries() -> dict[str, str]:
     """The versions that wrote the files: the Parquet bytes, and so the id, depend on them."""
 
@@ -958,6 +1025,7 @@ __all__ = [
     "build_generation",
     "build_is_mount",
     "build_sealed_partition",
+    "freeze_forward",
     "validate_table",
     "verify_generation",
 ]

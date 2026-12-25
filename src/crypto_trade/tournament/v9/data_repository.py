@@ -13,7 +13,8 @@ data — its on-disk footprint is its state tree alone.
 Layout (root defaults to ``~/crypto-trade-data``, override with ``CRYPTO_DATA_ROOT``)::
 
     <root>/generations/<sha256>/   immutable, written once, 0555, verified on open
-    <root>/index.json              id -> bytes, file count, written-at, source
+    <root>/index.json              id -> bytes, file count, written-at, source, defect
+    <root>/live.json               the one live store every paper desk reads
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ import os
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
+
+import pandas as pd
 
 from crypto_trade.tournament.v9.snapshot import _seal
 from crypto_trade.tournament.v9.store import CausalStore, verify_root
@@ -96,18 +99,51 @@ def register_generation(source: Path) -> dict:
     return dict(id=generation_id, path=str(destination), reused=reused)
 
 
+def mark_defective(generation_id: str, reason: str) -> None:
+    """Refuse a generation from now on, with ``reason``; its files stay for whoever reads them."""
+
+    index = load_index()
+    index[generation_id]["defect"] = reason
+    _save_index(index)
+
+
 def resolve_generation(generation_id: str) -> Path:
-    """Resolve a generation by id, refusing one whose hash does not match its directory name."""
+    """Resolve a generation by id, refusing one marked defective or whose hash does not match."""
 
     destination = generations_root() / generation_id
     if not destination.exists():
         raise ValueError(f"generation {generation_id} is not in the shared repository")
+    defect = load_index().get(generation_id, {}).get("defect")
+    if defect:
+        raise ValueError(f"generation {generation_id} must not be used: {defect}")
     verify_root(destination, expected_id=generation_id)
     return destination
 
 
 def verify(generation_id: str) -> dict:
     return verify_root(resolve_generation(generation_id), expected_id=generation_id)
+
+
+def set_live_store(root: Path) -> None:
+    """Name the one live store: a forward store its own hourly writer keeps current."""
+
+    root = Path(root).resolve()
+    CausalStore.open(root, verify=False, kind="forward")
+    temporary = repo_root() / ".live.json.incoming"
+    temporary.write_text(json.dumps({"root": str(root)}, indent=2) + "\n")
+    os.replace(temporary, repo_root() / "live.json")
+
+
+def live_store(needed_end: pd.Timestamp) -> CausalStore:
+    """The live store, opened read-only, refused unless it holds every hour before ``needed_end``.
+
+    Its universe is point in time and its writer is the only one: a desk never extends it."""
+
+    root = Path(json.loads((repo_root() / "live.json").read_text())["root"])
+    store = CausalStore.open(root, verify="appendlog")
+    if store.end < needed_end:
+        raise ValueError(f"live store ends {store.end}, before {needed_end}: do not trade on it")
+    return store
 
 
 def gc(keep: list) -> dict:
