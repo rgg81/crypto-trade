@@ -528,6 +528,10 @@ Changed for V64, in priority order:
 1. **Research clock: rounds 3 → 5** (same 5400 s/round law). V63 evidence shows the repair
    trajectory (r1→r3 improvement in nearly every qualified book) was truncated by the round cap,
    not by the budget law. Organizer authorized 2026-12-25.
+   **OVERRIDDEN same day (organizer order, verbatim: "just checked the number of rounds is 5.. this
+   is insane.. the tournament should focus on different ideas not overfitting the same strategy.
+   Keep 3 or less").** V64 runs 3 rounds x 5,400 s; extra rounds mostly refit the same auto route
+   and deepen visible-slice overfitting; breadth of ideas is the point, not iteration depth.
 2. **Visible history: origin 2021-10-04 → 2020-01-01**, wall slides to keep 104 sealed weeks;
    gated on a universe-coverage + burn check before freeze (§6.2). A 21-month yardstick cannot rank
    across regimes; a 42-month one contains 2022 collapse, 2023 chop, 2024 blow-off, 2025H1 crash.

@@ -19,7 +19,7 @@
    "start": "2021-10-04T00:00:00Z"
   }
  },
- "calibration": "00eaae4810e6530e42f7c3cd806f466d8c618dbffd66a1a6a75313429e12cada",
+ "calibration": "1ec752e7ddba687dcb0edb393ea2aa7ec8aab6c7d4c3d920748b47a845c64e9c",
  "data": {
   "coverage": {
    "end": "2026-12-21T00:00:00Z",
@@ -425,7 +425,7 @@
     "stage": "training"
    }
   ],
-  "calibration": "00eaae4810e6530e42f7c3cd806f466d8c618dbffd66a1a6a75313429e12cada",
+  "calibration": "1ec752e7ddba687dcb0edb393ea2aa7ec8aab6c7d4c3d920748b47a845c64e9c",
   "cost_multipliers": [
    1.0,
    2.0
@@ -484,7 +484,7 @@
   },
   "governor_drawdown": 0.15,
   "native_cli_version": "0.177.4",
-  "refit_weeks": 13,
+  "refit_weeks": 25,
   "strategy_runtime": {
    "cpu_seconds_per_decision": 120.0,
    "max_invalid_week_fraction": 0.05,
@@ -539,8 +539,8 @@
    "rationale": "V64-A6: all 10 predeclared folds are the validation layer; team feedback shows every fold leg; the deep-dive ranker scores the minimax (worst fold mean Sharpe across cost scenarios). No hidden selection surface exists. Stage-2 ensemble is RETIRED (two editions, zero certified signal legs).",
    "schema": "top40-v64-fold-layers-v2"
   },
-  "frozen_at": "2026-12-23T00:00:00Z",
-  "frozen_by": "organizer-v64-pre-launch",
+  "frozen_at": "2026-12-25T21:27:27Z",
+  "frozen_by": "organizer-v64-rounds-3-amendment",
   "materiality": {
    "cost_multiplier": 1.0,
    "layer": "all",
@@ -681,8 +681,8 @@
    "regime_gated_mean_reversion": "market_neutral",
    "trend": "directional"
   },
-  "frozen_at": "2026-12-23T00:00:00Z",
-  "frozen_by": "organizer-v64-adversarial-refreeze",
+  "frozen_at": "2026-12-25T21:27:27Z",
+  "frozen_by": "organizer-v64-rounds-3-amendment",
   "risk_budget": {
    "beta_ceiling": 0.5,
    "chop_alpha_tolerance": 0.01,
@@ -704,14 +704,14 @@
  },
  "research_budget": {
   "active_seconds_per_round": 5400,
-  "active_seconds_per_team": 27000,
+  "active_seconds_per_team": 16200,
   "aggregate_token_ceiling": null,
   "dollar_cap": null,
   "evaluation_tickets_per_team": 12,
   "mandatory_diagnostic_tickets": 7,
   "request_input_token_bound": 67112960,
   "request_output_token_bound": 65536,
-  "rounds": 5
+  "rounds": 3
  },
  "roster": {
   "assignments": [
@@ -812,5 +812,5 @@
   "python": "3.13"
  },
  "schema": "top40-v64-design-v1",
- "state": "draft"
+ "state": "frozen"
 }

@@ -212,3 +212,24 @@ inconclusive). Honesty channel earned its keep: team-06 self-test integrity delt
 (RANKING-FINAL.md, FINAL-REPORT.md, holdout/catchup field.json, candidates, stage2).
 Reflection: three consecutive editions now (V61/V62/V63) with zero ladder survivors on
 12-team auto-model fields. The wall is doing exactly what it was built to measure.
+
+## V64 (2026-12-25, corrected data, parallel with V65)
+
+- Data flaw confirmed and corrected: V14..V63 all ran on survivor-only generation 3766c1c6
+  (80 coins, no delistings, +100.8% EW basket where truth was +5.7%). All V14-V63 ladder numbers
+  are unreliable in BOTH directions; desks keep running on it, non-authoritative. Corrected
+  generation a51f2dae (806 coins, LUNA/FTT-era universe, 40 members every week, grid to 2026-12-21)
+  is now the tournament source, published once by the V65 data track.
+- Five sealed verdict checks rebound to SEALED DATES ONLY (positive_fold_fraction,
+  bear_fold_resilience, all_fold_risk_activity_costs, crisis_fold_resilience,
+  full_account_safety); fixed visible folds demote to advisory. The V63 team-02 mislabel cannot
+  recur: sealed folds are tiled from each executed sealed phase.
+- Organizer round law (2026-12-25, verbatim): "the tournament should focus on different ideas not
+  overfitting the same strategy. Keep 3 or less" → V64 research budget is 3 x 5,400 s; the
+  5-round spine proposal is overridden the same day it was written.
+- Design frozen 2026-12-25T21:27Z (first freeze 19:44Z on a51f2dae; refrozen for the rounds-3
+  amendment). Forward gate: holdout 2027-01-18..2029-01-15, catchup 2029-01-22..2029-05-14 —
+  first edition whose ladder windows did not exist at criteria freeze. Calibration f4 binding
+  1ec752e7ddba687d; stage ~/.top40v64-stage provisioned; CPU18 (V63-era runtime literal caught
+  live). Suite 178/178. V65 runs concurrently in its own worktree; neither reads the other's
+  sealed results; heavy jobs stay inside the two-CPU budget.

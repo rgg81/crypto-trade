@@ -290,7 +290,10 @@ def test_draft_design_carries_v64_knobs():
     assert "stage2_ensemble" not in gen
     assert "reuse_disclosure" not in d["calendar"]
     assert d["data"]["evidence_class"] == "forward"
-    assert d["research_budget"]["rounds"] == 5
+    # organizer law 2026-12-25: at most 3 rounds — more rounds refit the same auto route
+    # (overfitting), while the tournament's purpose is breadth of different ideas.
+    assert d["research_budget"]["rounds"] <= 3
+    assert d["research_budget"]["active_seconds_per_team"] == 3 * 5400
     assert d["runtime"]["cpu_ids"] == [18]
     assert d["data"]["identity"].startswith("a51f2dae")
     from crypto_trade.tournament.v64 import design as D
@@ -317,17 +320,20 @@ def test_forward_calendar_clears_registry_and_retro_variant_is_blocked():
 
 
 def test_frozen_design_proves_its_freeze_law():
-    """Pass-1 law: a frozen design must be freeze-HONEST. V64 was legitimately frozen
-    2026-12-17 (after V56's public reveal) under the fixed-benchmark disclosure; the invariant
-    the test guards is that freeze status can never launder evidence claims."""
+    """Pass-1 law, V64 form: freeze status must be HONEST about its evidence class. A V64 frozen
+    design is a FORWARD freeze — sealed gate strictly after the criteria stamps, no reuse
+    disclosure, no retrospective claims, calibration self-consistent."""
     d = _design()
     if d["state"] == "frozen":
-        assert d["calendar"].get("reuse_disclosure", {}).get("policy") == "fixed_cross_edition_benchmark"
-        assert d["data"]["evidence_class"] == "retrospective_screening"
-        assert d["generalization"]["frozen_at"] >= "2026-12-17"
+        assert d["data"]["evidence_class"] == "forward"
+        assert "reuse_disclosure" not in d["calendar"]
+        stamp = d["generalization"]["frozen_at"]
+        assert stamp and d["regimes"]["frozen_at"]
+        assert d["calendar"]["holdout"]["start"] > stamp, (
+            "a forward gate must not have existed when the criteria were frozen")
         assert d["calibration"] == d["evidence_policy"]["calibration"]
     else:
-        assert d["state"] == "draft", "a design citing post-reveal knowledge must not claim frozen"
+        assert d["state"] == "draft", "only draft or frozen are admissible design states"
 
 
 def test_insufficient_rally_curves_block_certification():
