@@ -213,6 +213,33 @@ inconclusive). Honesty channel earned its keep: team-06 self-test integrity delt
 Reflection: three consecutive editions now (V61/V62/V63) with zero ladder survivors on
 12-team auto-model fields. The wall is doing exactly what it was built to measure.
 
+### V64 I1 — criteria amendment proposed, adversarially REJECTED, reverted (2026-12-26)
+
+Corrected-tape feasibility: all four sound witnesses fail (rally 0-1/6, drawdown/survival).
+First reaction was a criteria amendment (retire rally_min_raw_capture 8% -> 0, "clause
+contradiction" argument). The mandated adversarial pass killed it on three grounds:
+
+1. ORDER LAW VIOLATED — criteria are last (mirror -> witness -> criteria), and the witness
+   loop was not exhausted; a sizing sweep had just proven footprint, not satisfiability.
+2. THE FIX REOPENED A CLOSED HOLE — with floor 0, a book at minimum footprint capturing
+   ~3% of a +50% window passes "rally participation" (vsc = raw/ratio cancels exposure).
+   The 8% floor exists because V58 proved shrink-to-nothing must die on absolute terms.
+3. THE PREMISE WAS UNPROVEN — decisive tests instead: (a) causal 1-week-lag bound meets the
+   floor in 3/7 rally windows (need 5); (b) a 72-rule constructive search over causal weekly
+   direction/de-risk/vol-halve families found ZERO configs meeting 5 rally windows AND
+   period drawdown <=12%; best = 2/7, dd -35%, net -30%. The corrected "rally" blocks are
+   V-traps (every one carries 31-54% intra-window drawdown; 4 of 7 lose money for a causal
+   weekly direction-follower DESPITE +36..+66% boundary returns).
+
+Conclusion: the clause stands. What the tape actually proves is that BASKET-FOLLOWING
+archetypes cannot pass — the tournament needs coin-level selection (rotation, funding,
+cross-sectional), which is exactly what the families are for. The witnesses are weak
+fixtures, not the law. Reverted design/regimes/runner/tests byte-identically to f4 state;
+digests and toolchain binding remain valid. Next: rebuild witness MECHANISMS with the kit's
+causal tools (squeeze-aware carry veto, band entries, vol-spike de-risk) until one passes —
+if none can even then, the amendment question returns with constructive-search evidence,
+for the organizer's decision, never as a silent edit.
+
 ## V64 (2026-12-25, corrected data, parallel with V65)
 
 - Data flaw confirmed and corrected: V14..V63 all ran on survivor-only generation 3766c1c6
