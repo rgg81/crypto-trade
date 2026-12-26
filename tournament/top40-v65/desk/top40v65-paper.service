@@ -8,6 +8,8 @@ Type=oneshot
 WorkingDirectory=/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v65
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 Environment=OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+# No paper desk starts in the 50 minutes after 00, 08 and 16 UTC (Roberto, 2026-12-14).
+ExecCondition=/home/roberto/.local/share/coordinator/desk-gate/roster_window.sh
 ExecStart=/usr/bin/taskset -c 19 /home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v65/.venv/bin/python tools/v65_paper.py cycle
 # A run that met a problem (the store was being written, a busy computer) tries again.
 Restart=on-failure

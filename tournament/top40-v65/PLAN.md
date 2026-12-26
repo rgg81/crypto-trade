@@ -255,9 +255,9 @@ all-`auto` roster, the engine, the kit audit, and paper desks with replay parity
 | 3 | **Controls.** Six reference books and 40 random books (`controls/strategy.py`, `tools/v65_controls.py`) | **Done 2026-12-25**, see `RESULTS.md`: 12 of 40 random books advance (30%, simulated 32%); funding carry is the reference to beat |
 | 4 | **Rehearsal.** The 24 last books of V62 and V63 on the correct data (`tools/v65_rehearsal.py`) | **Done 2026-12-25**, see `RESULTS.md`: 82 delistings, no engine error; 7 of 24 advance, no more than random books |
 | 5 | **Kit, runner, feedback, holdout tool.** New rules text, no open interest, coin-name check, simulator that matches the engine, jail without network | **Done 2026-12-25**: leak tests pass; two trials with five teams went through the real field path, and their books are thrown away |
-| 6 | **Field.** 12 teams x 3 rounds (`tools/run_v65_field.py`, log in `state/top40v65/field.log`) | **Started 2026-12-25 21:46 UTC.** 36 rounds measured; 13.5 hours of research time at 4 teams in parallel, plus grading |
-| 7 | **Holdout.** Freeze, open once, build the final book | Full table to you, including excluded books |
-| 8 | **Catchup.** Final book, all teams' books and references on paper (`tools/v65_paper.py`, timer in `desk/`) | Desk built and tested 2026-12-25; installed after step 7. Done when the first live cycle matches its replay |
+| 6 | **Field.** 12 teams x 3 rounds (`tools/run_v65_field.py`, log in `state/top40v65/field.log`) | **Done 2026-12-26 08:25 UTC**, see `RESULTS.md`: 36 of 36 rounds valid, in under 11 hours |
+| 7 | **Holdout.** Freeze, open once, build the final book | **Done 2026-12-26**, see `RESULTS.md`: team-11 and team-06 advance and form the final book; 2 of 40 random books advance |
+| 8 | **Catchup.** Final book, all teams' books and references on paper (`tools/v65_paper.py`, timer in `desk/`) | **Switched on 2026-12-26**, starts Monday 2026-12-28 (`catchup.json`). Last Monday repeated on live data: 18 books decided in 61 s, and the replay made the same decisions. Done when the first live cycle matches its replay |
 
 Order matters. Step 2 is frozen before step 4, so old results cannot influence the rules. Nothing
 after 2024-12-30 is replayed before step 7.
