@@ -329,3 +329,21 @@ dd cap; tilt vt0.18-0.26, carry vt0.14-0.18, nrv vt0.18-0.22, breakout bd10/sd3/
 flight; pass -> WITNESS_SOURCES rebind -> re-cert f5. If sweep-4 is 0/9 with dd<12% legs
 still failing on economics, the honest report to Roberto is that kit-shape witnesses cannot
 earn on the corrected tape and the cert question becomes a criteria decision again.
+
+### sweep-4 anatomy (R5-B law, dd-sized configs): 0/9 — but binding walls collapsed to TWO narrow ones
+Deep fold-level autopsy of the replay reports (per cost scenario, non-advisory checks only):
+- tlC (tilt vt 0.22 mom 168 stop 1.5): EVERYTHING passes — crisis wall clean at both costs —
+  except full-path drawdown 12.53% vs the 12.00% cap. One clause, 0.53pp.
+- tlE (tilt vt 0.18 mom 504): full path clean at both costs; fails ONLY crisis fold-2 loss
+  -3.88% vs the -2.25% per-fold cap. One fold, 1.63pp.
+- carry/nrv legs: crisis fold-1 (the -58% quarter that CONTAINS the +62% melt-up window) loss
+  -5.3..-6.1% vs -2.25% — structural for short-crowd books; sign_test and footprint entries on
+  these legs live in the advisory scorecard under wall law, confirmed non-binding.
+- breakout legs still activity/breadth-starved at bd10/sd3/ps12.
+Rally 3% bans never bind the development certificate (scorecard advisory on visible slice) —
+they bind at sealed verdicts, which is teams' future problem to engineer for, honestly disclosed.
+Cert bar: >=2 fully clean legal witnesses (feasible = len(legal_passing) >= 2).
+Sweep-5 (5 tilt legs, SDK knobs only): tlF/tlG/tlJ downsize the tlC shape through the dd cap;
+tlH/tlI re-time the tlE shape (336h) to exit fold-2 earlier. If >=2 come clean -> WITNESS_SOURCES
+rebind -> re-cert f5 -> kit/release/field under the banked go. If 0 -> escalation with the
+crisis-fold-1/-2 numbers and the melt-up-inside-crisis-fold intersection as the named residual.
