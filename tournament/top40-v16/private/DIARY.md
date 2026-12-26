@@ -315,3 +315,17 @@ no longer counts as winning; (2) bear fold set is empty on the visible slice —
 is vacuous there BY CONSTRUCTION, sealed tiering re-derives it; (3) rally 3% endpoint ban kept
 absolute (that is C's domain — not adopted; witnesses must pass it honestly); (4) witnesses may
 still fail re-cert f4 — if they do, the honest report goes to Roberto before any further move.
+
+### f4 re-cert anatomy (R5-B law, sweep-3 configs): LAW NOT CERTIFIED 0/6 — walls moved again
+Underwater and fold-positivity walls GONE (R5-B works: pos_frac moved carry 0.40->0.45, nrv
+->0.55 on sleeve scale; degeneracy probes still fail). Binding now: 12% full-path drawdown
+(carry 13.2 / nrv 13.7 / tilt 15.1 + halt), breakout activity/footprint starvation, nrv/tilt
+net-exposure breaches at oversized vt. Rally bans appear in the scorecard, which is ADVISORY
+on the visible slice under wall law — they did NOT bind the cert. Gate-puppet profitability
+probe: 34/108 causal short-gate rules net-profitable (+2..+9%, Sharpe <=0.39) — the honest
+tape pays for correctly sized books. Conclusion: NO further law change indicated; the witness
+configs were sized for a gentler tape. Sweep-4 (9 legs, SDK knobs only, all sized under the
+dd cap; tilt vt0.18-0.26, carry vt0.14-0.18, nrv vt0.18-0.22, breakout bd10/sd3/ps12) in
+flight; pass -> WITNESS_SOURCES rebind -> re-cert f5. If sweep-4 is 0/9 with dd<12% legs
+still failing on economics, the honest report to Roberto is that kit-shape witnesses cannot
+earn on the corrected tape and the cert question becomes a criteria decision again.
