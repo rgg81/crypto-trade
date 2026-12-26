@@ -260,3 +260,20 @@ for the organizer's decision, never as a silent edit.
   1ec752e7ddba687d; stage ~/.top40v64-stage provisioned; CPU18 (V63-era runtime literal caught
   live). Suite 178/178. V65 runs concurrently in its own worktree; neither reads the other's
   sealed results; heavy jobs stay inside the two-CPU budget.
+
+## V64 R4: path-relative rally law (2026-12-26)
+
+After sizing sweep (0/6) and timing sweep (0/24 legs) proved the endpoint-anchored rally
+clause a pincer on the corrected tape — 18 drawdown / 13 rally_large_loss / 10 capture
+failures; every corrected rally window carries a 31-54% intra-window drawdown before
+recovery — the rally participation test became PATH-relative: basket maximum intra-window
+run-up vs the book's best in-window mark, bars `vsc_runup >= 0.25` and `runup_capture >=
+0.08`, aggregated over round(2/3 x n) windows. Preserved unchanged: volatility-footprint
+floor (B2), endpoint hard loss ban (<= 3%), window-fraction aggregation, underpower
+rule. Anti-freeloader math holds: the OUTRIGHT 8%-of-run-up bar is size-dependent, so a
+shrink-to-nothing book cannot ride the ratio invariance (tests pin it). Discriminating
+test pair added: causal ride-then-flee book now PASSES (endpoint law punished it);
+short-through-rally still fails both bars. regimes schema -> top40-v64-regimes-v2;
+calibration f5 = 3e9395dd2f4ac305... rebound into frozen design; toolchain re-provisioned
+against R4 design; suite 179/179. Criteria change rests only on visible-tape evidence;
+sealed windows untouched.

@@ -19,7 +19,7 @@
    "start": "2021-10-04T00:00:00Z"
   }
  },
- "calibration": "1ec752e7ddba687dcb0edb393ea2aa7ec8aab6c7d4c3d920748b47a845c64e9c",
+ "calibration": "3e9395dd2f4ac30510951eef1d02091560106a3e222f071926c01cc14969cdee",
  "data": {
   "coverage": {
    "end": "2026-12-21T00:00:00Z",
@@ -425,7 +425,7 @@
     "stage": "training"
    }
   ],
-  "calibration": "1ec752e7ddba687dcb0edb393ea2aa7ec8aab6c7d4c3d920748b47a845c64e9c",
+  "calibration": "3e9395dd2f4ac30510951eef1d02091560106a3e222f071926c01cc14969cdee",
   "cost_multipliers": [
    1.0,
    2.0
@@ -539,8 +539,8 @@
    "rationale": "V64-A6: all 10 predeclared folds are the validation layer; team feedback shows every fold leg; the deep-dive ranker scores the minimax (worst fold mean Sharpe across cost scenarios). No hidden selection surface exists. Stage-2 ensemble is RETIRED (two editions, zero certified signal legs).",
    "schema": "top40-v64-fold-layers-v2"
   },
-  "frozen_at": "2026-12-25T21:27:27Z",
-  "frozen_by": "organizer-v64-rounds-3-amendment",
+  "frozen_at": "2026-12-26T06:45:00Z",
+  "frozen_by": "organizer-v64-r4-path-rally-law",
   "materiality": {
    "cost_multiplier": 1.0,
    "layer": "all",
@@ -662,7 +662,7 @@
  },
  "objective": "falsifiable_economics_generalization_resilience_reliable_net_sharpe",
  "regimes": {
-  "calibration": "basket path of generation a51f2dae: 13-week blocks with crash_return=-15% / crash_drawdown=35% (when net<0) / rally_gain=+20% yield 10 crash / 7 rally / 4 chop windows across the V64 visible slice 2021-10-04..2026-12-21. The forward gate windows (holdout 2027-01-18..2029-01-16, catchup 2029-01-22..2029-05-14) do not exist at freeze; their blocks are classified at gate close with these frozen thresholds. | V64: ladder is IS -> forward ONLY (organizer order 2026-12-25, 'do not leak any data, we must find generic models without cheating'); the burned 2023-07..2026-11 span is training-only and organizer retrospective diagnostics, never a promotion step.",
+  "calibration": "R4 PATH RALLY LAW (2026-12-26, corrected universe a51f2dae; visible data only, zero team evidence): rally participation is now measured against the basket's intra-window MAX RUN-UP and the book's best in-window mark (vsc_runup >= 0.25 AND runup_capture >= 0.08, aggregated over round(2/3 x n) windows; endpoint loss ban <= 3% unchanged; underpower/tier rules unchanged). Derivation: after the universe correction every rally block is a round-trip (+25..+76% boundary, 31-54% intra-window drawdown); the endpoint conjunction (raw>=8% AND dd<=12% AND weekly decisions) was proven empty-or-hindsight for causal books by a 72-rule constructive search (best 2/7 windows, dd -35%) and 12 engine witness runs (0/6 across sizing+sweeps; failure census: drawdown 18, underwater 18, rally_large_loss 13, capture 10). Endpoint measures reported unchanged alongside the path measures. No other criteria moved.",
   "classification": {
    "block_weeks": 13,
    "crash_drawdown": 0.35,
@@ -681,8 +681,8 @@
    "regime_gated_mean_reversion": "market_neutral",
    "trend": "directional"
   },
-  "frozen_at": "2026-12-25T21:27:27Z",
-  "frozen_by": "organizer-v64-rounds-3-amendment",
+  "frozen_at": "2026-12-26T06:45:00Z",
+  "frozen_by": "organizer-v64-r4-path-rally-law",
   "risk_budget": {
    "beta_ceiling": 0.5,
    "chop_alpha_tolerance": 0.01,
@@ -700,7 +700,7 @@
    "rally_min_window_fraction": 0.6666666666666666,
    "rally_vol_capture_fraction": 0.25
   },
-  "schema": "top40-v64-regimes-v1"
+  "schema": "top40-v64-regimes-v2"
  },
  "research_budget": {
   "active_seconds_per_round": 5400,

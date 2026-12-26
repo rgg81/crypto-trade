@@ -226,7 +226,7 @@ def _validate_regimes(value, *, frozen):
             raise ValueError("regimes.family_tiers must name every frozen strategy family exactly once")
         if any(tier not in ("market_neutral", "directional") for tier in tiers.values()):
             raise ValueError("regimes.family_tiers values must be market_neutral or directional")
-    if value["schema"] != "top40-v64-regimes-v1":
+    if value["schema"] != "top40-v64-regimes-v2":
         raise ValueError("regimes requires the V64 regime schema")
     scope = value["evaluation_scope"]
     if not isinstance(scope, list) or not scope or not set(scope) <= {"training", "development", "holdout", "catchup"}:

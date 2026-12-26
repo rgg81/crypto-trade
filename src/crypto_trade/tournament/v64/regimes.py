@@ -139,6 +139,14 @@ def _window_metrics(book_equity: pd.Series, basket_equity: pd.Series, window: Re
         return None
     book_return = float(book.iloc[-1] / book.iloc[0] - 1.0)
     basket_return = float(basket.iloc[-1] / basket.iloc[0] - 1.0)
+    # R4 (2026-12-26, corrected universe): path facts for the rally obligation. On the honest
+    # tape the basket's "rally" blocks are round-trips (every corrected rally window carries a
+    # 31-54% intra-window drawdown while boundary returns run +25..+76%), so an ENDPOINT-only
+    # participation test asks books for intra-window foresight — and foresight demanded is
+    # overfitting manufactured. The clause instead credits the causal, mark-to-marketable leg:
+    # how much of the basket's MAXIMUM RUN-UP was in the book's own best in-window mark.
+    basket_runup = float((basket / basket.iloc[0] - 1.0).max())
+    book_max_profit = float((book / book.iloc[0] - 1.0).max())
     daily = book.pct_change().dropna()
     basket_daily = basket.pct_change().dropna()
     book_vol = float(daily.std(ddof=1) * np.sqrt(365.0)) if len(daily) >= 2 else 0.0
@@ -150,6 +158,8 @@ def _window_metrics(book_equity: pd.Series, basket_equity: pd.Series, window: Re
     return dict(
         book_return=book_return,
         basket_return=basket_return,
+        basket_runup=basket_runup,
+        book_max_profit=book_max_profit,
         book_drawdown=_drawdown(book),
         basket_drawdown=_drawdown(basket),
         worst_day=float(daily.min()) if len(daily) else 0.0,
@@ -217,14 +227,30 @@ def regime_gates(book_equity: pd.Series, basket_equity: pd.Series, windows: list
             )
             metrics["capture"] = raw_capture
             metrics["vol_scaled_capture"] = vol_scaled_capture
+            # R4 rally participation (corrected universe): measured against the basket's MAX
+            # RUN-UP and the book's best in-window mark — both causal, mark-to-market quantities
+            # available to the grader and computable by the book itself. The absolute floor
+            # survives (scaled to the run-up, so it still kills shrunk freeloaders: a near-zero
+            # book has near-zero best mark no matter the ratio), the vsc bar survives, and the
+            # hard per-window loss ban (book_return below -rally_max_loss at window END) survives.
+            runup = metrics["basket_runup"]
+            best_mark = metrics["book_max_profit"]
+            runup_capture = best_mark / runup if runup > 1e-12 else 0.0
+            vsc_runup = (
+                best_mark / (runup * vol_ratio)
+                if runup > 1e-12 and vol_ratio > 1e-12
+                else 0.0
+            )
+            metrics["runup_capture"] = runup_capture
+            metrics["vsc_runup"] = vsc_runup
             if budget.rally_capture_fraction is not None:
                 capture_met = raw_capture >= budget.rally_capture_fraction
             else:
-                # B1: BOTH the vol-scaled bar and the absolute raw floor must hold; shrinking
-                # exposure below the raw floor costs participation, so the bar is not vacuous.
+                # B1/R4: BOTH bars, path-anchored: vol-scaled participation AND the absolute
+                # floor (as a fraction of the realized up-leg). Aggregation + loss ban as before.
                 capture_met = (
-                    vol_scaled_capture >= budget.rally_vol_capture_fraction
-                    and raw_capture >= budget.rally_min_raw_capture
+                    vsc_runup >= budget.rally_vol_capture_fraction
+                    and runup_capture >= budget.rally_min_raw_capture
                 )
             if metrics["book_return"] < -budget.rally_max_loss:
                 failures.append("rally_large_loss")

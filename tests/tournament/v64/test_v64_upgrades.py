@@ -55,14 +55,16 @@ def test_v64_rally_capture_requires_raw_floor_not_only_vol_scaling():
     windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
     assert windows[0].regime == "rally"
     budget = regimes.RiskBudget()
-    # degenerate near-zero book: vol-scaled capture alone would pass, raw capture is ~0 -> FAILS
+    # degenerate near-zero book: vsc-style ratios are exposure-invariant, but the OUTRIGHT floor
+    # is now path-anchored — a shrunk book's BEST IN-WINDOW MARK is ~0, so it still dies (R4
+    # preserves the V58 anti-vacuity property without demanding endpoint foresight)
     tiny = _equity_from_returns(1e-11 * basket_r)
     v_tiny = regimes.regime_gates(tiny, basket, windows, budget)[0]
-    assert v_tiny["vol_scaled_capture"] >= budget.rally_vol_capture_fraction
-    assert v_tiny["capture"] < budget.rally_min_raw_capture
+    assert v_tiny["vsc_runup"] >= budget.rally_vol_capture_fraction  # ratio alone would pass...
+    assert v_tiny["runup_capture"] < budget.rally_min_raw_capture    # ...the outright bar refuses
     assert v_tiny["capture_met"] is False
-    # old escape route (8%-vol, ~6% raw) is also illegal now
-    low = _equity_from_returns(0.08 * basket_r + 0.0001)
+    # a below-floor scaled book (5% of the run-up) is also illegal
+    low = _equity_from_returns(0.05 * basket_r)
     assert regimes.regime_gates(low, basket, windows, budget)[0]["capture_met"] is False
     # a properly participated book meets both bars
     real = _equity_from_returns(0.45 * basket_r)
@@ -70,20 +72,50 @@ def test_v64_rally_capture_requires_raw_floor_not_only_vol_scaling():
     assert v_real["capture_met"] is True and v_real["passed"]
 
 
+def test_v64_r4_credits_the_causal_ride_then_flee_and_still_kills_the_short():
+    """R4's discriminating pair: the honest up-leg rider the ENDPOINT law punished now passes,
+    while books that were absent or wrong on the up-leg still fail."""
+    rng = np.random.default_rng(59)
+    # up-leg (+~120% peak run-up) then a violent break; window ENDS still +63% — a round-trip
+    up = rng.normal(0.0135, 0.030, 55)
+    down = rng.normal(-0.0105, 0.038, 36)
+    basket = _equity_from_returns(np.concatenate([up, down]))
+    windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
+    assert windows[0].regime == "rally"
+    budget = regimes.RiskBudget()
+    # ride the up-leg at 0.45 net, then FULLY de-risk into the break (causal; ends ~flat)
+    ride_then_flee = np.concatenate([0.45 * up, 0.0 * down])
+    v = regimes.regime_gates(_equity_from_returns(ride_then_flee), basket, windows, budget)[0]
+    assert v["capture_met"] is True and v["passed"], (v["failures"], v["runup_capture"])
+    # the wrong-way twin: short through the whole window. Its path never rides the up-leg (best
+    # mark ~0 -> outright floor fails) AND it ends far below the loss ban -> both guards fire
+    short = _equity_from_returns(np.concatenate([-0.45 * up, -0.45 * down]))
+    vs = regimes.regime_gates(short, basket, windows, budget)[0]
+    assert vs["runup_capture"] < budget.rally_min_raw_capture
+    assert vs["capture_met"] is False
+    assert "rally_large_loss" in vs["failures"]
+    # a flat/absent book: no best mark at all -> fails the outright floor
+    vflat = regimes.regime_gates(
+        _equity_from_returns(np.zeros(len(ride_then_flee))), basket, windows, budget
+    )[0]
+    assert vflat["capture_met"] is False
+
+
 # 2b. I3: rally participation is AGGREGATED — missing the bar in 1 of 3 rally windows no longer
 #     fails the whole scorecard (the V58 unanimity trap), but a large rally loss still does.
 def test_v64_rally_capture_aggregated_not_unanimous():
     rng = np.random.default_rng(51)
     windows_r, book_r = [], []
-    # windows 1-2: follow the rally (scaled capture ~1.0, meets bar)
-    # window 3: near-flat return swamped by independent noise -> scaled capture ~0.19, soft miss
-    for spec in (0.08, 0.08, None):
+    # window 1-2: clearly above the OUTRIGHT path bar; window 3: barely present -> soft miss
+    for spec in (0.12, 0.12, None):
         r_rally = rng.normal(0.0055, 0.039, 91)
         windows_r.append(r_rally)
         if spec is not None:
             book_r.append(spec * r_rally + 0.0001)
         else:
-            book_r.append(0.02 * r_rally + rng.normal(0.0, 0.004, 91) - 0.00005)
+            # R4: soft miss must MISS THE PATH BAR — a book barely present on the up-leg
+            # (best mark ~1-2% of a ~+100% run-up) fails the outright 8% floor.
+            book_r.append(0.005 * r_rally - 0.00002)
     basket = _equity_from_returns(np.concatenate(windows_r))
     book = _equity_from_returns(np.concatenate(book_r))
     windows = regimes.classify_regimes(basket, block_days=91, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20)
