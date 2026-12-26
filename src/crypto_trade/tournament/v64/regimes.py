@@ -18,6 +18,14 @@ V64 fixes both structurally:
 - Chop obligation is **basket-relative** (I2): beat the basket within ``chop_alpha_tolerance`` plus
   an absolute ``chop_max_loss`` floor, instead of the V58 absolute ``>= 0`` carry that judged the
   market, not the model.
+
+R4 (2026-12-26, corrected universe): rally participation is PATH-relative — judged against the
+basket's maximum intra-window run-up and the book's best in-window mark (``vsc_runup >=
+rally_vol_capture_fraction`` AND ``runup_capture >= rally_min_raw_capture``); the endpoint capture
+pair (``capture`` / ``vol_scaled_capture``) is still COMPUTED for feedback transparency but no
+longer decides, and ``rally_capture_fraction`` is a DEPRECATED endpoint override — set only for
+legacy reproductions, never in the frozen V64 design. Rationale: on the honest tape every rally
+block is a round-trip, and an endpoint-only bar manufactures a demand for intra-window foresight.
 """
 
 from __future__ import annotations
