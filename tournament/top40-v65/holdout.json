@@ -1,0 +1,165 @@
+{
+ "data": {
+  "exam_a": "2e3bdf915a9f361298867d59ca5473ec49646db41be9f1ebf97a7f8b74bbce03",
+  "exam_b": "a940cfeee187d103c983dd5e4f10b69eb445053d3475392ce0cefa2a4431c013"
+ },
+ "kit": "1267fb5f31ee9deee8fd5b83a7f2920d9e53aacd21edad0115ea1583ed21f4f0",
+ "books": {
+  "team-01": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "a6d1722c07118692167111e9675cf9d26e713738a85dd8ab99ab10c59be3c675",
+   "configuration": {
+    "family": "trend",
+    "fast_days": 21,
+    "slow_days": 63,
+    "per_side": 9,
+    "crowding_weight": 0.8,
+    "target_volatility": 0.1
+   }
+  },
+  "team-02": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "5bdbeaa764a491fd70fa47694bd634b736da1865de58eb554647d6e471e95b0e",
+   "configuration": {
+    "family": "neutral_relative_value",
+    "per_side": 10,
+    "forecast_volatility": 0.1,
+    "blend": 0.15,
+    "knife": 0.22,
+    "stop_multiple": 2.0
+   }
+  },
+  "team-03": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "876f0525df6519fe16da92a779af3e644d6d50186a7aeda26ed0c67724b8c825",
+   "configuration": {
+    "family": "carry",
+    "funding_days": 28,
+    "per_side": 8,
+    "target_vol": 0.1,
+    "stop_multiple": 1.2,
+    "regime_gain": 0.8
+   }
+  },
+  "team-04": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "8f500662e83cd7184421cd8c88f5c99949a27a5974e22ce04105ff961fad29a7",
+   "configuration": {
+    "family": "regime_gated_mean_reversion",
+    "carry_weight": 0.55,
+    "per_side": 10,
+    "target_volatility": 0.1,
+    "barrier_weight": 1.5,
+    "stabilise": 0.3
+   }
+  },
+  "team-05": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "f5442d914e925ed4ddd17a0f766c1d62907f8934c1a4ec0b8db09cd7e7a921ad",
+   "configuration": {
+    "family": "convex_vol_breakout",
+    "per_side": 12,
+    "gross": 1.0,
+    "target_vol": 0.15,
+    "stop_mult": 0.8,
+    "carry_w": 0.8
+   }
+  },
+  "team-06": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "7aaf4c6adb391e3f2df9935a06eba572baa4fe5a419f8d29683d794273069356",
+   "configuration": {
+    "family": "trend",
+    "target_volatility": 0.095,
+    "flow_weight": 0.55,
+    "trend_weight": 0.3,
+    "tstat_weight": 0.15,
+    "gross_cap": 0.66
+   }
+  },
+  "team-07": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "849167fb2fe606819dba814ab4f7bb7786ca962b3ecf7cfd85a519d807bb4c7b",
+   "configuration": {
+    "family": "neutral_relative_value",
+    "per_side": 10,
+    "vol_window_hours": 1008,
+    "forecast_volatility": 0.1,
+    "stop_multiple": 3.0,
+    "beta_neutralise": true
+   }
+  },
+  "team-08": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "c9741537c722c185d14617556cd94d8934b2ac9bd6b064dfa096702774f894e3",
+   "configuration": {
+    "family": "carry",
+    "funding_days": 7,
+    "per_side": 14,
+    "leg_cap": 0.27,
+    "dd_gov": 0.05,
+    "health": 0.5
+   }
+  },
+  "team-09": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "94c4e3c596d87c44dd124842adcb829b8339b6321c6476dc23e42250fa3c5f6d",
+   "configuration": {
+    "family": "regime_gated_mean_reversion",
+    "names_per_side": 8,
+    "bleed_veto": 0.15,
+    "target_volatility": 0.22,
+    "long_share": 0.65,
+    "blend": 0.5
+   }
+  },
+  "team-10": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "96c2bf1eb36e9c4c7d08c6f29762f697ac3074d139ba9b9536edaf3c2cc74866",
+   "configuration": {
+    "family": "convex_vol_breakout",
+    "per_side": 10,
+    "target_vol": 0.1,
+    "gross_max": 1.0,
+    "edge_cut": 0.75,
+    "stop_multiple": 1.6
+   }
+  },
+  "team-11": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "a35a167e9ecd6cf65af705d59297cd1ed9e1ee2e0664b6f80399d7b1af9ce191",
+   "configuration": {
+    "family": "trend",
+    "per_side": 10,
+    "target_vol": 0.11,
+    "stop_multiple": 2.4,
+    "leader": 0.4,
+    "max_gross": 1.0
+   }
+  },
+  "team-12": {
+   "round": 3,
+   "chosen_by_team": true,
+   "strategy_sha256": "d68587504297badc98a8d3916ae4d2ebda135d213c953e8545761b82bb9f6cf7",
+   "configuration": {
+    "family": "neutral_relative_value",
+    "per_side": 8,
+    "target_vol": 0.1,
+    "deadband": 0.7,
+    "stop_mult": 3.0,
+    "smooth": 0.3
+   }
+  }
+ }
+}
