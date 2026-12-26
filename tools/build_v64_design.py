@@ -140,10 +140,30 @@ def main() -> int:
     basket = regime_evaluation.basket_daily_equity(store)
     cls = design["regimes"]["classification"]
     windows = regime_mod_classes(basket, cls, DATA_START, HOLDOUT[0])
-    crisis_ids, bear_ids = tier_folds(folds, windows, basket)
+    crisis_ids, bear_ids = tier_folds(
+        folds, windows, basket,
+        crash_return=float(cls["crash_return"]), crash_drawdown=float(cls["crash_drawdown"]),
+    )
     thr = design["evaluation"]["thresholds"]
     thr["crisis_fold_ids"] = crisis_ids
     thr["bear_fold_ids"] = bear_ids
+    # R5-B (organizer ruling 2026-12-26, option B): sleeve-relative verdict references.
+    # Fold wins and block signs are judged against the book's own beta-clamped / vol-matched
+    # sleeve (generalization.fold_gates / block_sign_reliability), and the underwater clause is
+    # measured RELATIVE to the tape's own longest burial in the window — "judge the model, not
+    # the market". Thresholds themselves (0.625, 0.60, 13140h) are unchanged from the frozen V64
+    # design; only the reference point moves from zero to the book's own market exposure.
+    thr["fold_reference"] = "sleeve"
+    thr["underwater_reference"] = "sleeve"
+    for _pg in design["evaluation"]["phase_gates"].values():
+        _pg["sign_test"]["reference"] = "sleeve"
+    # R5-CF2: the crisis-SET budget follows V63's frozen derivation formula
+    # `per_fold_loss * n_crisis * 2/3` (V63: 0.0225 x 2 x 2/3 = 0.03, unchanged provenance) with
+    # the tier set RE-DERIVED on the corrected tape. Per-fold loss/DD caps stay frozen.
+    if crisis_ids:
+        thr["crisis_set_maximum_loss"] = round(
+            float(thr["crisis_fold_maximum_loss"]) * len(crisis_ids) * 2.0 / 3.0, 6
+        )
 
     counts = {}
     for w in windows:
@@ -202,16 +222,31 @@ def regime_mod_classes(basket: pd.Series, cls: dict, start: str, stop: str) -> l
     ]
 
 
-def tier_folds(folds: list, windows: list, basket: pd.Series) -> tuple:
-    """crisis fold = its outcome window contains a crash block; bear fold = the outcome window's
-    own basket return is net-negative (drift-down tape) — the V63 definitions, applied to V64 folds."""
+def tier_folds(folds: list, windows: list, basket: pd.Series, *, crash_return: float,
+               crash_drawdown: float) -> tuple:
+    """R5-CF1 (organizer ruling 2026-12-26, option B): fold-outcome tiering.
+
+    A fold is CRISIS when its own basket outcome satisfies the design's frozen crash rule:
+    `return <= crash_return` OR (`drawdown >= crash_drawdown` AND net-down). A fold is BEAR when
+    its basket outcome is net-negative and not crisis (drift-down tape). The previous tiering
+    flagged a fold crisis when it OVERLAPPED any crash regime block — on the corrected tape crash
+    blocks are dense enough that all 10 folds became crisis, silently demanding ten consecutive
+    crisis survivals. That was a data-correction artifact, not an editorial choice: the tier set
+    is re-derived here from the frozen thresholds, and qualification._tier_sealed_verdict applies
+    the identical rule to sealed windows. `windows` is retained for signature compatibility and
+    diagnostics only.
+    """
     crisis, bear = [], []
     for f in folds:
         s, e = pd.Timestamp(f["start"], tz="UTC"), pd.Timestamp(f["end"], tz="UTC")
-        if any(s <= w["start"] < e and w["regime"] == "crash" for w in windows):
-            crisis.append(f["id"])
         head = basket[(basket.index >= s) & (basket.index < e)]
-        if len(head) > 1 and float(head.iloc[-1] / head.iloc[0] - 1.0) < 0.0:
+        if len(head) < 2:
+            continue
+        b_ret = float(head.iloc[-1] / head.iloc[0] - 1.0)
+        b_dd = float((1 - head / head.cummax()).max())
+        if b_ret <= crash_return or (b_dd >= crash_drawdown and b_ret < 0.0):
+            crisis.append(f["id"])
+        elif b_ret < 0.0:
             bear.append(f["id"])
     return crisis, bear
 

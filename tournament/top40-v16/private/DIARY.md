@@ -277,3 +277,41 @@ short-through-rally still fails both bars. regimes schema -> top40-v64-regimes-v
 calibration f5 = 3e9395dd2f4ac305... rebound into frozen design; toolchain re-provisioned
 against R4 design; suite 179/179. Criteria change rests only on visible-tape evidence;
 sealed windows untouched.
+
+## V64 R5-B — sleeve-relative verdicts (2026-12-26, organizer ruling "B")
+
+Evidence chain that forced the change: f2 0/4 (endpoint rally trap -> R4 87cf53ba); f3 0/6
+(footprint/underwater/folds + 2022-01 melt-up ban); sweeps 1-3 = 0/6, 0/24, 0/8 legs; puppet
+searches 144 + 180 + 108 causal rules = zero clean. Anatomy: the last walls were ABSOLUTE
+market-direction demands (win >=7/10 folds, >=12/20 blocks, outlive a never-recovering tape's
+burial streak) inherited from the survivorship-inflated generation. On a tape ending ~-87%
+these are market verdicts mislabeled as model verdicts.
+
+Presented options A (defect-fix only), B (A + judge-model-not-market), C (B + rally-ban tier
+exemption). Roberto chose B. Committed law (schema top40-v64-regimes-v3):
+- R5-CF1: crisis folds = fold-OUTCOME under the frozen crash rule (ret <= -15% OR dd >= 35%
+  net-down), visible set re-derived: folds 1,2,6,7,8,9; sealed tiering uses the identical rule
+  (_tier_sealed_verdict), overlap geometry deleted. bear_visible = [] (all net-down folds qualify).
+- R5-CF2: crisis_set_maximum_loss = 0.0225 x 6 x 2/3 = 0.09 — V63's own derivation formula;
+  per-fold caps frozen.
+- R5-UW: underwater clause = max(0, book_streak - basket_streak_in_window) <= 13,140h;
+  reduces to absolute on healthy tapes; fail-closed on missing basket evidence.
+- R5-SIGN: fold wins = beat beta-clamped sleeve (clamp(fold_beta, +/-0.5) x basket_fold_ret);
+  block sign = beat VOL-MATCHED sleeve per block (same doctrine as the pre-registered signal
+  test's vol_matched groups). Thresholds 0.625 / 0.60 UNCHANGED — only the reference point moves.
+- WITNESS_SOURCES rebound to sweep-3 retuned shapes (organizer fixtures, not team criteria):
+  tilt vt0.40/stop1.5/mom168, carry vt0.25/stop1.5/mom168, breakout vt0.35/20d/7d/stop2.0,
+  nrv vt0.30/stop1.5/ps8/mom504. Degeneracy probes untouched.
+- All injections measured from the store at the call site (basket_net_return,
+  basket_underwater_hours per graded window in _attach_market_beta); positive_fold_fraction
+  re-derived post-beta (visible AND sealed) — no participant number enters the wall.
+- Calibration f6 = dc050526557e10a2...; refreeze 2026-12-26T16:24:35Z; toolchain re-provisioned
+  (f5 record kept as toolchain.json.f5-stale); suite 184/184 (5 new R5 tests incl. the
+  sleeve-cuts-both-ways discriminator and a leak-guard catch: the first participant-doc rewrite
+  leaked prior-edition prose and test_participant_surface blocked the commit path — blindness
+  law working as designed).
+Adversarial notes: (1) sleeve mode HURTS books that lag their own beta — free-riding exposure
+no longer counts as winning; (2) bear fold set is empty on the visible slice — bear Sharpe gate
+is vacuous there BY CONSTRUCTION, sealed tiering re-derives it; (3) rally 3% endpoint ban kept
+absolute (that is C's domain — not adopted; witnesses must pass it honestly); (4) witnesses may
+still fail re-cert f4 — if they do, the honest report goes to Roberto before any further move.

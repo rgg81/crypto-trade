@@ -66,6 +66,11 @@ OPTIONAL_THRESHOLDS = (
     "crisis_set_maximum_loss",
     "sealed_fold_ids",
     "research_fold_ids",
+    # R5-B (organizer ruling 2026-12-26, option B): verdict reference selectors. "sleeve" judges
+    # fold wins and the underwater clause against the book's own market exposure (see
+    # generalization.fold_gates / _underwater_check); "absolute" preserves the legacy reading.
+    "fold_reference",
+    "underwater_reference",
 )
 
 
@@ -226,7 +231,7 @@ def _validate_regimes(value, *, frozen):
             raise ValueError("regimes.family_tiers must name every frozen strategy family exactly once")
         if any(tier not in ("market_neutral", "directional") for tier in tiers.values()):
             raise ValueError("regimes.family_tiers values must be market_neutral or directional")
-    if value["schema"] != "top40-v64-regimes-v2":
+    if value["schema"] != "top40-v64-regimes-v3":
         raise ValueError("regimes requires the V64 regime schema")
     scope = value["evaluation_scope"]
     if not isinstance(scope, list) or not scope or not set(scope) <= {"training", "development", "holdout", "catchup"}:
@@ -1021,9 +1026,17 @@ def validate_design(value, *, require_frozen=False):
                 if not value.get("regimes"):
                     raise ValueError("scorecard phases require the frozen regimes classification")
                 sign = gate["sign_test"]
-                _keys(sign, {"block_weeks", "minimum_positive_fraction"}, "block sign rule")
+                # R5-B: an optional "reference" selector ("absolute" default; "sleeve" counts a
+                # block positive when the book beats its own vol-matched sleeve — see
+                # generalization.block_sign_reliability).
+                _expected_sign = {"block_weeks", "minimum_positive_fraction"}
+                if "reference" in sign:
+                    _expected_sign |= {"reference"}
+                _keys(sign, _expected_sign, "block sign rule")
                 _integer(sign["block_weeks"], "sign block weeks", minimum=4)
                 _number(sign["minimum_positive_fraction"], "sign positive fraction")
+                if "reference" in sign and sign["reference"] not in ("absolute", "sleeve"):
+                    raise ValueError("sign_test reference must be 'absolute' or 'sleeve'")
                 if not 0.5 < sign["minimum_positive_fraction"] <= 1.0:
                     raise ValueError("the block sign rule requires a majority-positive fraction")
             else:
@@ -1088,6 +1101,10 @@ def validate_design(value, *, require_frozen=False):
                 isinstance(x, str) and x for x in thresholds["bear_fold_ids"]
             ):
                 raise ValueError("bear_fold_ids must be a list of nonempty fold id strings")
+        # R5-B: the verdict-reference selectors are enums, not free text.
+        for name in ("fold_reference", "underwater_reference"):
+            if name in thresholds and thresholds[name] not in ("absolute", "sleeve"):
+                raise ValueError(f"{name} must be 'absolute' or 'sleeve'")
         # V64-A6: hidden fold layers are deleted law; a design still naming them is refused with
         # an explicit reason (the names stay in OPTIONAL_THRESHOLDS only to produce this error).
         for gone in ("sealed_fold_ids", "research_fold_ids"):

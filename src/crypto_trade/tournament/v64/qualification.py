@@ -694,6 +694,15 @@ def _attach_market_beta(report, run, store, design, sleeve_family=None):
     windows += [(name, block) for name, block in (report.get("sealed_folds") or {}).items()]
     windows += [("sealed_path", report.get("sealed_path"))]
     daily = run.simulation.daily_returns
+    # R5-B (organizer ruling 2026-12-26, option B): every graded window also carries the BASKET's
+    # own outcome over the same window — its net return (the fold/block sleeve reference) and its
+    # longest underwater streak (the relative-underwater reference). Both are measured from the
+    # store at the call site, exactly like market_beta, so no participant-supplied number enters.
+    from .regime_evaluation import basket_daily_equity
+    from .generalization import sleeve_longest_underwater_hours
+
+    basket_eq = basket_daily_equity(store)
+    basket_daily = basket_eq.pct_change()
     for name, block in windows:
         if not isinstance(block, dict):
             continue
@@ -701,6 +710,12 @@ def _attach_market_beta(report, run, store, design, sleeve_family=None):
         if not period:
             continue
         block["market_beta"] = market_beta(daily, store, period=period)
+        s, e = interval(period)
+        head = basket_eq[(basket_eq.index >= s) & (basket_eq.index < e)]
+        block["basket_net_return"] = (
+            float(head.iloc[-1] / head.iloc[0] - 1.0) if len(head) >= 2 else None
+        )
+        block["basket_underwater_hours"] = sleeve_longest_underwater_hours(basket_eq, s, e)
 
     # The gates were computed inside _report_run, before beta existed. Recompute them for the
     # windows whose gates are already present, so a null beta cannot silently fail a book that is
@@ -727,7 +742,7 @@ def _attach_market_beta(report, run, store, design, sleeve_family=None):
                 block, thresholds, require_point=False, require_inference=False
             )
             sign = block_sign_reliability(
-                daily, period=period, rule=gate["sign_test"]
+                daily, period=period, rule=gate["sign_test"], basket_daily=basket_daily
             )
             card = phase_scorecard(
                 store,
@@ -779,6 +794,27 @@ def _attach_market_beta(report, run, store, design, sleeve_family=None):
     # V64 sealed-fold law: tier the sealed windows from the sealed basket (store lives here, at
     # the call site) and set the bear/crisis walls on them BEFORE the summary refresh reads them.
     _tier_sealed_verdict(report, run, store, design)
+
+    # R5-B: the positive-fold fraction was counted at report construction from pre-injection
+    # (absolute) fold gates. Re-derive it from the sleeve-aware post-beta gates so the summary
+    # matches the fold blocks the report displays — sealed windows alone on a wall-crossing
+    # verdict (V64 sealed-fold law), visible folds otherwise. Same base/stress cost floors.
+    _summary = report.get("generalization") or {}
+    _gchecks = _summary.get("checks") or {}
+    if "positive_fold_fraction" in _gchecks:
+        _blocks = report.get("sealed_folds") or report.get("folds") or {}
+        if _blocks:
+            _frac = (
+                sum(bool((b.get("gates") or {}).get("positive")) for b in _blocks.values())
+                / len(_blocks)
+            )
+            _base = float(thresholds["minimum_positive_fold_fraction"])
+            _stress = float(thresholds.get("minimum_positive_fold_fraction_stress", _base))
+            _cm = float(getattr(run.simulation, "cost_multiplier", 1.0) or 1.0)
+            _mult = _cm / 10_000.0 if _cm > 100.0 else _cm
+            _floor = _stress if _mult > 1.0 + 1e-9 else _base
+            _gchecks["positive_fold_fraction"] = _frac >= _floor
+            _summary["positive_fold_fraction_value"] = round(_frac, 4)
 
     # The generalization summary is what `numerical_status` reads: it was built inside _report_run
     # from the same pre-beta gates, so it kept reporting "all_fold_risk_activity_costs" and
@@ -961,19 +997,37 @@ def _tier_sealed_verdict(report, run, store, design):
         return f if f == f and f not in (float("inf"), float("-inf")) else None
 
     bear_ids, crisis_ids = [], []
+    # R5-CF1 (organizer ruling 2026-12-26, option B): crisis tiering is a FOLD-OUTCOME verdict
+    # under the design's own frozen crash rule — a fold is crisis when its basket outcome
+    # satisfies `return <= crash_return` OR (`drawdown >= crash_drawdown` AND net-down). The
+    # previous "overlaps any crash regime block" geometry silently flagged EVERY fold on the
+    # corrected tape (crash blocks are dense), turning the crisis set into a demand that a book
+    # survive ten consecutive crises — a data-correction artifact, not an editorial choice.
+    # The same rule is applied by tools/build_v64_design.py to the visible folds, so sealed and
+    # visible verdicts share one definition. Crash thresholds come from the frozen design
+    # classification; nothing here is fitted to outcomes.
+    crash_return = float(cls.get("crash_return", -0.15))
+    crash_drawdown = float(cls.get("crash_drawdown", 0.35))
     for fid, blk in sealed.items():
         p = blk.get("period") or {}
-        s, e = pd.Timestamp(p["start"]), pd.Timestamp(p["end"])
-        if any(
-            b["regime"] == "crash" and s < pd.Timestamp(b["end"]) and e > pd.Timestamp(b["start"])
-            for b in blocks
-        ):
-            crisis_ids.append(fid)
+        if not p:
             continue
+        s, e = pd.Timestamp(p["start"]), pd.Timestamp(p["end"])
         head = basket[(basket.index >= s) & (basket.index < e)]
-        if len(head) > 1 and float(head.iloc[-1] / head.iloc[0] - 1.0) < 0.0:
+        if len(head) < 2:
+            continue
+        b_ret = float(head.iloc[-1] / head.iloc[0] - 1.0)
+        b_dd = float((1 - head / head.cummax()).max())
+        if b_ret <= crash_return or (b_dd >= crash_drawdown and b_ret < 0.0):
+            crisis_ids.append(fid)
+        elif b_ret < 0.0:
             bear_ids.append(fid)
-    tiers = {"bear_fold_ids": bear_ids, "crisis_fold_ids": crisis_ids, "basket_blocks": blocks}
+    tiers = {
+        "bear_fold_ids": bear_ids,
+        "crisis_fold_ids": crisis_ids,
+        "basket_blocks": blocks,
+        "tier_rule": "fold-outcome-crash-v3",
+    }
     report["sealed_tiers"] = tiers
     generalization = report.get("generalization") or {}
     checks = generalization.get("checks") or {}

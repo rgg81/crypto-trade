@@ -129,10 +129,19 @@ def test_design_frozen_calendar_and_scorecard_gates():
         assert gate["require_inference"] is False
         assert gate["sign_test"]["block_weeks"] == 13
     th = validated["evaluation"]["thresholds"]
-    # Corrected generation a51f2dae: the whole 2021-10..2026-12 visible slice is crisis-tiered
-    # (the survivor-only universe had hidden this); bear folds come from the basket-path tiering.
-    assert th["crisis_fold_ids"] == [f"fold-{i}" for i in range(1, 11)]
-    assert th["bear_fold_ids"] == ["fold-1", "fold-2", "fold-6", "fold-7", "fold-8", "fold-9"]
+    # R5-B (organizer ruling 2026-12-26, option B): fold-outcome crisis tiering on the corrected
+    # generation — a fold is crisis when its basket outcome satisfies the frozen crash rule
+    # (return <= -15% OR drawdown >= 35% and net down). On a51f2dae exactly folds 1,2,6,7,8,9
+    # qualify; every net-down fold qualifies, so the visible bear set is empty. Fold/block
+    # positivity and the underwater clause run sleeve-relative; the crisis-set cap follows the
+    # V63 formula 0.0225 x 6 x 2/3 = 0.09.
+    assert th["crisis_fold_ids"] == ["fold-1", "fold-2", "fold-6", "fold-7", "fold-8", "fold-9"]
+    assert th["bear_fold_ids"] == []
+    assert th["fold_reference"] == "sleeve"
+    assert th["underwater_reference"] == "sleeve"
+    assert float(th["crisis_set_maximum_loss"]) == pytest.approx(0.09)
+    for name in ("development", "holdout", "catchup"):
+        assert validated["evaluation"]["phase_gates"][name]["sign_test"]["reference"] == "sleeve"
     assert float(th["crisis_fold_maximum_drawdown"]) <= 0.10
     assert Counter(a["model"] for a in validated["roster"]["assignments"]) == Counter(
         {"auto": 12}

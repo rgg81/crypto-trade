@@ -314,13 +314,26 @@ WITNESS_SOURCES: dict[str, dict] = {
         configuration={"mode": "cross_sectional", "vol_target": 1e-07, "per_side": 4},
     ),
     # Legal witnesses: the tier archetypes a team can actually build under the kit SDK.
+    # V64 R5-B rebind (2026-12-26, sweep-3 evidence, organizer fixtures NOT team criteria):
+    # the corrected generation is a ~10x wider universe with a far rougher equal-weight tape;
+    # the V63-era vol targets (0.08-0.12) left every witness under the vol-footprint floor and
+    # the melt-up clauses. These are the honest kit shapes that clear footprint at the sizes a
+    # real desk would run; they were swept blind on the visible slice only (state/top40v64/
+    # sweep-3.json, 0/8 passes under the pre-B law — the B package, not the configs, is what
+    # changes their verdict).
     "momentum_tilt": dict(
         family="trend",
-        configuration={"mode": "tilt", "vol_target": 0.12, "per_side": 10, "momentum_hours": 336},
+        configuration={
+            "mode": "tilt", "vol_target": 0.40, "stop_multiple": 1.5,
+            "per_side": 10, "momentum_hours": 168,
+        },
     ),
     "carry_harvest": dict(
         family="carry",
-        configuration={"mode": "carry", "vol_target": 0.08, "per_side": 7, "momentum_hours": 336},
+        configuration={
+            "mode": "carry", "vol_target": 0.25, "stop_multiple": 1.5,
+            "per_side": 7, "momentum_hours": 168,
+        },
     ),
     # V64 I1 run-4: the CTA archetype. The bear-slice cadence wall (4/5 absolute-positive
     # quarters across 2022's collapse-year folds) is exactly what squeeze-release breakouts
@@ -329,14 +342,15 @@ WITNESS_SOURCES: dict[str, dict] = {
     "breakout_rider": dict(
         family="trend",
         configuration={
-            "mode": "breakout", "vol_target": 0.10, "per_side": 8,
-            "breakout_days": 40, "squeeze_days": 14,
+            "mode": "breakout", "vol_target": 0.35, "per_side": 8,
+            "breakout_days": 20, "squeeze_days": 7, "stop_multiple": 2.0,
         },
     ),
     "template_nrv": dict(
         family="neutral_relative_value",
         configuration={
-            "mode": "cross_sectional", "vol_target": 0.08, "per_side": 6, "momentum_hours": 504,
+            "mode": "cross_sectional", "vol_target": 0.30, "stop_multiple": 1.5,
+            "per_side": 8, "momentum_hours": 504,
         },
     ),
 }

@@ -1328,3 +1328,145 @@ def test_v64_f7_sign_not_run_is_a_failure_not_a_pass():
     out2 = scorecard_gate(structural, card, sign_failed)
     assert out2["status"] == "failed"
     assert [f for f in out2["failures"] if f.startswith("sign_test:")] == ["sign_test:2/4<0.60"]
+
+
+# ---------------------------------------------------------------- R5-B (2026-12-26, option B)
+
+
+def _r5_thr(**over):
+    thr = dict(
+        maximum_drawdown=0.12,
+        maximum_worst_day_loss=0.04,
+        minimum_active_hour_fraction=0.10,
+        maximum_annual_turnover=104.0,
+        maximum_annual_fill_cost_fraction=0.05,
+        maximum_symbol_gross_share=0.15,
+        minimum_effective_breadth=4.0,
+        maximum_absolute_net_exposure=0.5,
+        maximum_market_beta=0.5,
+        maximum_underwater_hours=13140.0,
+    )
+    thr.update(over)
+    return thr
+
+
+def _r5_block(**over):
+    rep = dict(
+        maximum_hourly_drawdown=0.05,
+        worst_day_return=-0.01,
+        active_hour_fraction=0.5,
+        halted=False,
+        ruined=False,
+        annualized_one_way_turnover=10.0,
+        annualized_fill_cost_fraction=0.01,
+        maximum_symbol_gross_share=0.10,
+        mean_effective_breadth=10.0,
+        maximum_absolute_net_exposure=0.3,
+        maximum_declared_net_exposure=0.3,
+        market_beta=None,
+        maximum_underwater_hours=1000.0,
+        net_return=0.0,
+        net_sharpe=0.0,
+        uncertainty=None,
+    )
+    rep.update(over)
+    return rep
+
+
+def test_v64_r5b_fold_sleeve_cuts_both_ways():
+    """Sleeve fold wins must punish tape-luck AND free absolute-negative passes."""
+    from crypto_trade.tournament.v64.generalization import fold_gates
+
+    thr = _r5_thr(fold_reference="sleeve")
+    thr_legacy = dict(thr)
+    thr_legacy.pop("fold_reference")
+    crash_fold = _r5_block(net_return=-0.10, net_sharpe=-1.0, market_beta=0.3,
+                           basket_net_return=-0.578)
+    # sleeve 0.3 x -57.8% = -17.34%: losing 10% BEATS the sleeve your beta rode.
+    assert fold_gates(crash_fold, thr)["positive"] is True
+    assert fold_gates(crash_fold, thr_legacy)["positive"] is False  # legacy absolute
+    short_ride = _r5_block(net_return=0.08, net_sharpe=1.0, market_beta=-0.25,
+                           basket_net_return=-0.578)
+    # sleeve -0.25 x -57.8% = +14.45%: +8% on a book that was short the crash LAGS its beta.
+    assert fold_gates(short_ride, thr)["positive"] is False
+    assert fold_gates(short_ride, thr_legacy)["positive"] is True
+    missing = _r5_block(net_return=0.05, net_sharpe=1.0, market_beta=0.0)
+    assert fold_gates(missing, thr)["positive"] is False  # fail-closed without basket evidence
+    assert fold_gates(missing, thr)["fold_reference"] == "sleeve"
+
+
+def test_v64_r5b_underwater_is_relative_to_the_tape():
+    from crypto_trade.tournament.v64.generalization import _underwater_check
+
+    sleeve = _r5_thr(underwater_reference="sleeve")
+    legacy = dict(sleeve)
+    legacy.pop("underwater_reference")
+    assert _underwater_check({"maximum_underwater_hours": 60000.0,
+                              "basket_underwater_hours": 59000.0}, sleeve) is True
+    assert _underwater_check({"maximum_underwater_hours": 40000.0,
+                              "basket_underwater_hours": 1000.0}, sleeve) is False
+    assert _underwater_check({"maximum_underwater_hours": 40000.0}, sleeve) is False
+    assert _underwater_check({"maximum_underwater_hours": 12000.0}, legacy) is True
+    assert _underwater_check({"maximum_underwater_hours": 14000.0}, legacy) is False
+    assert _underwater_check({"maximum_underwater_hours": 14000.0,
+                              "basket_underwater_hours": 99000.0}, legacy) is False  # ignored
+
+
+def test_v64_r5b_block_sign_sleeve_vs_absolute():
+    """A positive-alpha book on a collapsing tape: absolute FAILS, vol-matched sleeve PASSES."""
+    from crypto_trade.tournament.v64.generalization import block_sign_reliability
+
+    rng = np.random.default_rng(20261226)
+    idx = pd.date_range("2024-01-01", periods=273, freq="D", tz="UTC")
+    m = rng.normal(-0.02, 0.02, size=273)  # basket: hard crash tape
+    b = 0.5 * m + 0.004  # book: half-beta, REAL positive daily alpha -> absolute-negative blocks
+    book = pd.Series(b, index=idx)
+    basket = pd.Series(m, index=idx)
+    period = {"start": "2024-01-01T00:00:00Z", "end": "2024-10-01T00:00:00Z"}
+    rule_abs = {"block_weeks": 13, "minimum_positive_fraction": 0.6}
+    rule_sleeve = dict(rule_abs, reference="sleeve")
+    absolute = block_sign_reliability(book, period=period, rule=rule_abs)
+    sleeve = block_sign_reliability(book, period=period, rule=rule_sleeve, basket_daily=basket)
+    assert absolute["status"] == "failed" and absolute["positive_blocks"] == 0
+    assert sleeve["status"] == "passed" and sleeve["positive_blocks"] == sleeve["blocks"]
+    assert sleeve["reference"] == "sleeve"
+    naked = block_sign_reliability(book, period=period, rule=rule_sleeve)
+    assert naked["status"] == "failed"  # sleeve mode without a basket fails closed
+
+
+def test_v64_r5b_tier_folds_uses_fold_outcome_crash_rule():
+    import importlib.util
+    from pathlib import Path as _P
+
+    spec = importlib.util.spec_from_file_location(
+        "b64d", str(_P(__file__).resolve().parents[3] / "tools" / "build_v64_design.py")
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    # fold-1 (91d): straight -20% -> crisis. fold-2 (91d): V to -37.5% dd ending +5% net ->
+    # NOT crisis (the rule demands net<0 alongside the deep dd) and NOT bear (net up).
+    # fold-3 (182d): drifts to -8% with shallow dd -> bear.
+    f1 = np.linspace(1.0, 0.80, 91)
+    f2 = np.concatenate([np.linspace(0.80, 0.50, 46), np.linspace(0.52, 0.84, 45)])
+    f3 = np.linspace(0.84, 0.77, 182)
+    idx = pd.date_range("2025-01-06", periods=len(f1) + len(f2) + len(f3), freq="D", tz="UTC")
+    basket = pd.Series(np.concatenate([f1, f2, f3]), index=idx)
+    folds = [
+        {"id": "fold-1", "start": str(idx[0].date()), "end": str(idx[90].date())},
+        {"id": "fold-2", "start": str(idx[91].date()), "end": str(idx[181].date())},
+        {"id": "fold-3", "start": str(idx[182].date()), "end": str(idx[-1].date())},
+    ]
+    crisis, bear = mod.tier_folds(folds, [], basket, crash_return=-0.15, crash_drawdown=0.35)
+    assert crisis == ["fold-1"]
+    assert bear == ["fold-3"]  # fold-2 bounced net-positive: not crisis, not bear
+
+
+def test_v64_r5b_design_rejects_bogus_reference_selectors():
+    from crypto_trade.tournament.v64 import design as D
+
+    raw = json.loads(
+        (Path(__file__).resolve().parents[3] / "tournament" / "top40-v64" / "design.json").read_text()
+    )
+    raw["evaluation"]["thresholds"]["fold_reference"] = "vibes"
+    with pytest.raises(ValueError):
+        D.validate_design(raw, require_frozen=False)

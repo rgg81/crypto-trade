@@ -389,7 +389,30 @@ def holdout_consistency(daily, *, period, rule):
     )
 
 
-def block_sign_reliability(daily, *, period, rule):
+def sleeve_longest_underwater_hours(basket_daily_equity, start, end):
+    """R5-B (organizer ruling 2026-12-26): the tape's own longest burial inside one window.
+
+    Measured exactly like the book's `maximum_underwater_hours` (hourly equity below its own
+    running all-time high, 24h days), restricted to [start, end). Used by the sleeve-relative
+    underwater clause so a book is punished for staying buried LONGER THAN THE MARKET ITSELF,
+    not for living on a tape that never recovered. On a healthy tape the basket streak is short
+    and the clause reduces to its original force.
+    """
+    head = basket_daily_equity[
+        (basket_daily_equity.index >= start) & (basket_daily_equity.index < end)
+    ]
+    if len(head) < 2:
+        return None
+    path = head.to_numpy(dtype=float)
+    under = (path / np.maximum.accumulate(path)) - 1.0 < -1e-9
+    best = cur = 0
+    for flag in under:
+        cur = cur + 1 if flag else 0
+        best = max(best, cur)
+    return best * 24
+
+
+def block_sign_reliability(daily, *, period, rule, basket_daily=None):
     """Cadence-honest reliability substitute for windows too short for CI inference.
 
     V53 lesson: the holdout carried ~52 weekly decisions, where a lower-confidence-bound-above-zero
@@ -398,28 +421,81 @@ def block_sign_reliability(daily, *, period, rule):
     whose account return is positive: it is weak-power by nature, so it is a SCREEN, never a
     certification (certification belongs to the forward paper tier). A trailing block shorter than
     half a block period is dropped rather than annualized.
+
+    R5-B (organizer ruling 2026-12-26, option B "judge the model, not the market"): when
+    ``rule["reference"] == "sleeve"`` a block counts as positive when the book beats its own
+    VOL-MATCHED sleeve inside that block (``b_blk - m_blk * sd_b/sd_m``), the same vol-matched
+    doctrine the pre-registered signal test already applies — not when it made money on a tape
+    that ends down. Sleeve mode without a basket path fails closed.
     """
     start, end = interval(period)
     block_days = 7 * int(rule["block_weeks"])
     minimum_fraction = float(rule["minimum_positive_fraction"])
+    sleeve = str(rule.get("reference") or "absolute") == "sleeve"
     if not 0.5 < minimum_fraction <= 1.0:
         raise ValueError("the block sign rule requires a majority-positive fraction")
     values = daily
-    if isinstance(values, pd.Series):
+    market = None
+    if sleeve:
+        if basket_daily is None:
+            return dict(
+                status="failed", reason="sleeve block sign requires a basket daily path"
+            )
+        book_s = values if isinstance(values, pd.Series) else pd.Series(values)
+        frame = pd.concat(
+            [book_s.rename("book"), basket_daily.rename("market")], axis=1
+        )
+        frame = frame.loc[(frame.index >= start) & (frame.index < end)].dropna()
+        values = frame["book"].to_numpy(dtype=float)
+        market = frame["market"].to_numpy(dtype=float)
+    elif isinstance(values, pd.Series):
         values = values.loc[(values.index >= start) & (values.index < end)].to_numpy(dtype=float)
     values = np.asarray(values, dtype=float)
     if values.size < block_days * 2:
         return dict(status="not_run", reason="window too short for two whole blocks")
     if not np.isfinite(values).all():
         raise ValueError("block sign reliability requires a finite daily return path")
-    chunks = [values[i : i + block_days] for i in range(0, values.size, block_days)]
-    full = [c for c in chunks if c.size >= block_days // 2]
-    block_returns = [float(np.prod(1.0 + c) - 1.0) for c in full]
-    positive = sum(1 for r in block_returns if r > 0)
-    fraction = positive / len(block_returns)
+    if market is not None and not np.isfinite(market).all():
+        raise ValueError("sleeve block sign requires a finite basket daily path")
+    book_chunks = [values[i : i + block_days] for i in range(0, values.size, block_days)]
+    if market is None:
+        chunks = list(book_chunks)
+    else:
+        chunks = [
+            (book_chunks[k], market[k * block_days : (k + 1) * block_days])
+            for k in range(len(book_chunks))
+        ]
+    _min_len = block_days // 2
+
+    def _chunk_len(c):
+        return c.size if isinstance(c, np.ndarray) else c[0].size
+
+    full = [c for c in chunks if _chunk_len(c) >= _min_len]
+    block_returns = []
+    positives = []
+    for c in full:
+        if isinstance(c, np.ndarray):
+            r = float(np.prod(1.0 + c) - 1.0)
+            block_returns.append(r)
+            positives.append(r > 0)
+        else:
+            b_blk, m_blk = c
+            if len(b_blk) < 2:
+                continue
+            sd_b = float(np.std(b_blk, ddof=1))
+            sd_m = float(np.std(m_blk, ddof=1))
+            excess_mean = (
+                float(np.mean(b_blk - m_blk * (sd_b / sd_m))) if sd_m > 1e-15
+                else float(np.mean(b_blk))
+            )
+            block_returns.append(float(np.prod(1.0 + b_blk) - 1.0))
+            positives.append(excess_mean > 0.0)
+    positive = sum(1 for p in positives if p)
+    fraction = positive / len(block_returns) if block_returns else 0.0
     return dict(
         status="passed" if fraction >= minimum_fraction else "failed",
         block_weeks=rule["block_weeks"],
+        reference="sleeve" if sleeve else "absolute",
         blocks=len(block_returns),
         positive_blocks=positive,
         positive_fraction=fraction,
@@ -472,6 +548,27 @@ def invalid_decisions_allowed(report_or_count, thresholds, *, decisions=None):
     return invalid <= allowance
 
 
+def _underwater_check(report, thresholds):
+    """R5-B (organizer ruling 2026-12-26, option B): relative-underwater semantics.
+
+    ``thresholds["underwater_reference"] == "sleeve"`` measures how long the BOOK stays buried
+    BEYOND the tape's own longest burial in the same window: the clause punishes capital that is
+    underwater longer than the market itself is, not capital that lives on a tape which never
+    recovered (the corrected 2021-2026 basket ends ~-87% and makes no new highs — under the old
+    absolute reading every book inherited the tape's burial streak, a market verdict mislabeled
+    as a model verdict). On a healthy tape the basket streak is short and the clause reduces to
+    its original force. Missing basket measurement in sleeve mode fails closed.
+    """
+    book = report["maximum_underwater_hours"]
+    cap = float(thresholds["maximum_underwater_hours"])
+    if str(thresholds.get("underwater_reference") or "absolute") != "sleeve":
+        return book <= cap
+    basket = report.get("basket_underwater_hours")
+    if basket is None or not isinstance(basket, (int, float)) or basket != basket:
+        return False
+    return max(0.0, float(book) - float(basket)) <= cap
+
+
 def numerical_gates(
     report, thresholds, *, require_inference=True, require_point=True, minimum_net_sharpe=None
 ):
@@ -495,8 +592,7 @@ def numerical_gates(
         <= thresholds.get("maximum_net_to_gross_ratio", thresholds["maximum_absolute_net_exposure"]),
         market_beta=report.get("market_beta") is not None
         and abs(report["market_beta"]) <= thresholds["maximum_market_beta"],
-        underwater_duration=report["maximum_underwater_hours"]
-        <= thresholds["maximum_underwater_hours"],
+        underwater_duration=_underwater_check(report, thresholds),
     )
     if require_point:
         if minimum_net_sharpe is None:
@@ -573,19 +669,47 @@ def scorecard_gate(structural, scorecard, sign, *, concentration=None):
 
 
 def fold_gates(report, thresholds):
-    """Stability uses point economics; uncertainty is measured without quarter-by-quarter tests."""
+    """Stability uses point economics; uncertainty is measured without quarter-by-quarter tests.
+
+    R5-B (organizer ruling 2026-12-26, option B): with ``thresholds["fold_reference"] == "sleeve"``
+    a fold is WON when the book beats its own BETA-CLAMPED sleeve over the fold window
+    (``net_return - clamp(market_beta, +/-maximum_market_beta) * basket_net_return > 0``) — the
+    same beta-clamped doctrine the chop regime gate applies. This removes market-direction luck
+    from the fold count: an up-tape no longer lends free wins to longs and does not demand
+    impossible ones from defensive books; skill per unit of taken exposure is what counts.
+    Sleeve mode with missing measurements fails closed (V64 doctrine: absent evidence is a FAIL,
+    never a vacated wall). The legacy absolute mode is preserved for reference designs.
+    """
     complete = numerical_gates(report, thresholds, require_inference=False, require_point=False)
     risk = {
         key: value
         for key, value in complete["checks"].items()
         if key not in ("net_sharpe", "mean_reliability", "sharpe_reliability")
     }
+    mode = str(thresholds.get("fold_reference") or "absolute")
+    excess = None
+    if mode == "sleeve":
+        b = report.get("basket_net_return")
+        beta = report.get("market_beta")
+        if b is None or beta is None or not isinstance(b, (int, float)) or b != b:
+            positive = False
+        else:
+            cap = float(thresholds.get("maximum_market_beta", 0.5))
+            clamped = max(-cap, min(cap, float(beta)))
+            excess = float(report["net_return"]) - clamped * float(b)
+            positive = excess > 0.0
+    else:
+        positive = (
+            report["net_return"] > 0
+            and report["net_sharpe"] is not None
+            and report["net_sharpe"] > 0
+        )
     return dict(
         status="passed" if all(risk.values()) else "failed",
         checks=risk,
-        positive=report["net_return"] > 0
-        and report["net_sharpe"] is not None
-        and report["net_sharpe"] > 0,
+        positive=positive,
+        fold_reference=mode,
+        fold_excess_vs_sleeve=excess,
         inference_reported=True,
         individual_fold_significance_required=False,
     )

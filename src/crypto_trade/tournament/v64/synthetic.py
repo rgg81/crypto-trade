@@ -182,7 +182,7 @@ def fixture_design(data_identity, symbols=None):
         dollar_cap=None,
     )
     design["regimes"] = dict(
-        schema="top40-v64-regimes-v2",
+        schema="top40-v64-regimes-v3",
         evaluation_scope=["development", "holdout", "catchup"],
         classification=dict(block_weeks=13, crash_drawdown=0.35, crash_return=-0.15, rally_gain=0.20),
         risk_budget=dict(

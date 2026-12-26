@@ -393,7 +393,7 @@ def build_prompt(
             f"   - If Round {number - 1} failed any gate (at 1x or 2x cost, or any crisis), diagnose the exact failure and fix the underlying mechanism or risk control.\n"
             f"   - If Round {number - 1} passed the book gates, push for real out-of-sample generalization: repair your weakest regime in the "
             f"walk-forward feedback (crash / rally / chop), increase net excess return over the risk-matched equal-weight hold control "
-            f"(certification requires >= 2%/yr material excess and >= 4/5 positive folds), reduce 2x-cost drag, and verify robustness across parameter neighbors.\n"
+            f"(certification requires >= 2%/yr material excess and >= 4/5 folds won versus your beta sleeve), reduce 2x-cost drag, and verify robustness across parameter neighbors.\n"
         )
 
     _body2 = (
@@ -436,10 +436,10 @@ def build_prompt(
         f"- Static AST review: ONLY allowlisted imports (t62sdk, numpy, pandas, scipy, sklearn, statsmodels, lightgbm, math, statistics, "
         f"collections, itertools, functools, dataclasses, typing, enum, heapq, bisect, operator, random). NO os/sys/pathlib/json/datetime/time; "
         f"NO ticker literals (except 'BTC'/'ETH' as first positional arg to ctx.benchmark); NO ISO dates; NO epoch integers; NO `.open` attribute (use df['open']).\n"
-        f"- Book gates (1x AND 2x; process discipline, NOT a dev-Sharpe race): max hourly drawdown <= 12%, crash drawdown <= 10%, worst day >= -4%, underwater <= 13,140 h, "
+        f"- Book gates (1x AND 2x; process discipline, NOT a dev-Sharpe race): max hourly drawdown <= 12%, crash drawdown <= 10%, worst day >= -4%, underwater EXCESS over the equal-weight basket's own longest in-window burial <= 13,140 h, "
         f"annual 1-way turnover <= 104, annual fill cost <= 5%, max single-symbol gross share <= 25%, effective breadth 1/sum(w_share^2) >= 12, "
         f"|net exposure| <= 0.45 AND |net|/gross <= 0.50, |market beta| <= 0.50, active hours >= 10%, every fold clearing ALL risk gates at 1x AND 2x, "
-        f"AND crisis-fold resilience on fold-2/fold-4 (Terra, FTX: max DD <= 10% each, compounded set-loss cap). Fold POSITIVITY (>= 4/5 at 1x, >= 3/5 at 2x) and the bear-block mean-Sharpe wall are RECORDED as advisory on the visible slice under the wall law — they bind your SEALED replays, not your IS admission.\n"
+        f"AND crisis-fold resilience on every fold whose basket outcome meets the frozen crash rule (return <= -15% OR DD >= 35% net-down: max DD <= 10% each, fold net >= -2.25% each, compounded set-loss cap -9%). Fold WINS are sleeve-relative: a fold counts when your fold return beats your own beta-clamped basket exposure; needing >= 4/5 won at 1x, >= 3/5 at 2x, and the bear-block mean-Sharpe wall are RECORDED as advisory on the visible slice under the wall law — they bind your SEALED replays, not your IS admission.\n"
         f"- All-weather & certification bar: to WIN, your book must satisfy the V64 regime law (the AGGREGATED, beta-relative "
         f"obligations in ACHIEVABLE ENVELOPE below) across crash / rally / chop windows, "
         f"pass all 19 stress shocks across the five classes (<= 15% DD/loss), AND certify on the 24-block beta-neutralized pooled signal test (>= 2%/yr alpha, positive 5% LB, non-negative down-regime alpha).\n\n"
