@@ -347,3 +347,15 @@ Sweep-5 (5 tilt legs, SDK knobs only): tlF/tlG/tlJ downsize the tlC shape throug
 tlH/tlI re-time the tlE shape (336h) to exit fold-2 earlier. If >=2 come clean -> WITNESS_SOURCES
 rebind -> re-cert f5 -> kit/release/field under the banked go. If 0 -> escalation with the
 crisis-fold-1/-2 numbers and the melt-up-inside-crisis-fold intersection as the named residual.
+
+### adversarial catch (sweep-5 re-audit): "clean" legs were stress-contaminated
+The certificate bar is the grader's root numerical_status, which integrates the eight host
+stresses — per-scenario check lists alone are NOT cert-clean. Re-audit: ALL five sweep-5 tilt
+legs failed exactly one stress: execution_liquidity (8h window 2022-08-01, volume x0.008, bps
+x3, 2h delay; specs maximum_drawdown 0.15 / maximum_loss 0.15). tlJ (vt 0.19) stress dd =
+15.07% vs the 15.0% cap — over by 0.07pp, plus a governor halt. Stress dd scales with vt
+~linearly: vt 0.17-0.18 clears it with margin (13.5-14.3%). Sweep-6 (vt 0.17/0.175/0.18 +
+tlN stop 1.25 + tlO per_side 14 diversification probe) must be judged at THREE levels:
+per-scenario checks, per-scenario 2x costs, root stresses. Predicted thread: tlK/tlL/tlM all
+cert-clean -> WITNESS_SOURCES rebind (momentum_tilt = vt 0.17/stop 1.5/mom 168; second witness
+tlO if clean, else tlK) -> re-cert f5 -> kit/release/field under banked go.
