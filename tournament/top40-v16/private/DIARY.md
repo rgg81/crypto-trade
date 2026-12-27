@@ -359,3 +359,20 @@ tlN stop 1.25 + tlO per_side 14 diversification probe) must be judged at THREE l
 per-scenario checks, per-scenario 2x costs, root stresses. Predicted thread: tlK/tlL/tlM all
 cert-clean -> WITNESS_SOURCES rebind (momentum_tilt = vt 0.17/stop 1.5/mom 168; second witness
 tlO if clean, else tlK) -> re-cert f5 -> kit/release/field under banked go.
+
+### el stress = the structural wall for high-turnover families; V65 carries no host stresses at all
+Sweep-6 re-audit (three-level): tlK/tlN pass EVERY per-scenario check at 1x+2x (crisis folds all
+inside cap, dd 11.995/11.860) but BOTH die at root: execution_liquidity halts them (15.02/15.03
+vs 15.00 cap). Across sweeps 5-6 ALL ten tilt legs halt at 15.0x% regardless of vt 0.17-0.40 —
+the coherent-stress-v1 execution stress replays the WHOLE five-year path with bps x3 and +2h
+delay: chronic drag ~1.6%/yr at ~5.9x annual turnover, and passing el requires never touching
+the 15% engine halt. Fold-2 crisis loss floors at ~-2.3% below vt 0.18 (non-monotone) while el
+needs roughly vt<=0.12 -> the tilt/carry/nrv window is EMPTY on the corrected tape. Breakouts
+and degenerates PASS el (sparse engagement); f4's breakout leg failed ONLY activity/concentration/
+breadth. Sweep-7: five denser breakout shapes (bd 3-5d, sd 2-3d, ps 12, vt 0.30-0.45) judged at
+checks+stresses+root status. If >=2 clean -> WITNESS_SOURCES rebind (two distinct breakout
+shapes) -> re-cert f5 -> kit/release/field under banked go. If 0 -> criteria-level escalation:
+the el spec (max_drawdown == governor halt, 15%) plus 3x-cost-chronic damage is then the named
+residual wall and belongs to Roberto, not to more config roulette. Cross-edition note (read-only):
+V65 runs the same corrected tape with NO host-stress suite in its frozen design — its session
+solved this wall by law-shape, not tuning; V64's stress armor stays unless Roberto re-opens it.
