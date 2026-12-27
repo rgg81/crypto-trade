@@ -125,7 +125,7 @@ Roberto sees every result, whatever the verdict.
 | 2 | Data: spot archive, stores (`tools/v66_build_data.py`), the teams' copy | Done |
 | 3 | Rules in code, frozen before any hidden result (`FROZEN.json`) | Done |
 | 4 | Kit with the unique Sharpe, twelve ideas, field runner; one short trial | Done. The trial (2 teams, 2 rounds) changed the volatility target above. It also led to a test of the 18% stop limit on visible data: a wider one helped nothing consistently, so it stays |
-| 5 | Field: 36 rounds (`tools/run_v66_field.py`) | Started 2026-12-27; stopped 13:26 UTC because the computer ran short of memory (other programs), resumed the same hour. Teams 01–04 began their open round again and kept their files, so they had 15–67 extra minutes. Stopped again 16:42, resumed 16:51: from here a stopped round goes on with the time it had left, a team program gets 2 GB, and grading waits until 8 GB are free |
+| 5 | Field: 36 rounds (`tools/run_v66_field.py`) | Started 2026-12-27; stopped 13:26 UTC because the computer ran short of memory (other programs), resumed the same hour. Teams 01–04 began their open round again and kept their files, so they had 15–67 extra minutes. Stopped again 16:42, resumed 16:51: from here a stopped round goes on with the time it had left, a team program gets 2 GB, and grading waits until 8 GB are free. Stopped a third time 22:48, resumed 23:07 (other programs again); teams 10, 11 and 12 go on with the time they had left |
 | 6 | Hidden coins, final book fixed and committed, then the hidden era once (`tools/v66_tests.py`) | |
 | 7 | Catchup desk | |
 
