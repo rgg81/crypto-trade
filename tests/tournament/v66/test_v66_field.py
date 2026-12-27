@@ -205,10 +205,10 @@ def test_the_result_of_a_round_is_stored_as_json(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(not (field.STAGE / "training").exists(), reason="needs the teams' data")
-def test_teams_get_the_copy_of_the_visible_coins_and_the_shared_bet():
+def test_teams_get_the_copy_of_the_visible_coins_and_the_market():
     runner = field.Field(False, 5400, 3)
     end = json.loads((runner.mount / "manifest.json").read_text())["end"]
     assert end[:10] == d.load()["calendar"]["visible"]["end"][:10] == "2026-12-21"
     days = design_days(d.load()["calendar"]["visible"])
-    assert runner.common.index.equals(days) and list(runner.common) == ["v65", "market"]
+    assert runner.common.index.equals(days) and list(runner.common) == ["market"]
     assert not any(map(hidden, CausalStore.open(runner.mount, kind="mount").symbols))

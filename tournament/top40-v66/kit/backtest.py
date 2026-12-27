@@ -320,7 +320,7 @@ COMMON = pd.read_csv(KIT / "docs/common.csv", index_col=0, parse_dates=True)
 
 
 def unique(daily) -> float:
-    """The Sharpe ratio of what the shared bet and the average of the 40 coins do not explain."""
+    """The Sharpe ratio of what the average of the 40 coins does not explain."""
 
     common = COMMON.reindex(daily.index).to_numpy(float)
     own = daily.to_numpy(float) - daily.mean()

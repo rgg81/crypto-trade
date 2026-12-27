@@ -66,8 +66,7 @@ IDEAS = {
         "One machine-learning model. Build many simple features per coin, all relative to the "
         "other coins of the same week, and learn next week's relative return with a strongly "
         "restrained model, trained inside decide() on past weeks only and refreshed a few times "
-        "a year. The model must earn something that following trends does not: consider "
-        "teaching it on returns with the trend part removed."
+        "a year."
     ),
     "free_choice": (
         "Your own idea, one that does not appear on the usual lists: not trend or momentum, not "

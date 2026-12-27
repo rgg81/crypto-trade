@@ -25,7 +25,7 @@ _YEAR = 365
 
 
 def unique(daily: pd.Series, common: pd.DataFrame) -> float:
-    """The yearly Sharpe ratio of what ``common`` does not explain: V65's final book, the market."""
+    """The yearly Sharpe ratio of what ``common``, the market, does not explain."""
 
     if not daily.index.equals(common.index) or not np.isfinite(common.to_numpy()).all():
         raise ValueError("the common series do not cover exactly the book's days")

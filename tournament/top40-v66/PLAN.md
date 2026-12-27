@@ -57,9 +57,13 @@ direction. V65's rules hold unless this file changes them.
 | 11 | One machine-learning model over many features, trained only on the past inside `decide()` |
 | 12 | Free choice: an idea that is on nobody else's list |
 
-- **Copying the shared bet earns nothing.** Teams are scored on what is left after removing two things
-  from their returns: V65's final book and the average of the 40 coins. Teams get both series for the
-  visible years, and the local simulator shows the same **unique Sharpe**.
+- **Holding coins earns nothing.** Teams are scored on what is left after removing the average of the 40
+  coins from their returns. Teams get that series for the visible years, and the local simulator shows
+  the same **unique Sharpe**.
+- **Changed on 2026-12-27, 21:15 UTC, at Roberto's request:** "Every tournament version should forget
+  about the previous one." Until then V65's final book was removed as well, and it was to run in both
+  hidden tests for comparison. No hidden test had run yet. Teams 01–08 had finished under the old score
+  and teams 09–12 had not; every finished round was measured again from its stored daily returns.
 - Bets on market direction are allowed: the limit on longs minus shorts as a share of what is
   invested is gone. The limits of 45% of capital and a market beta of 0.5 stay. The kit's helper stops
   at 35%, so that price moves do not carry a one-sided book over the limit.
@@ -85,7 +89,7 @@ on the next 40:
 | **Positive** | Sharpe above zero, but not all of the above |
 | **Failed** | Sharpe zero or below: the edition ends without a final book |
 
-V65's final book and 40 random books run through the same test for comparison. The other teams' books
+40 random books and a few simple ones run through the same test for comparison. The other teams' books
 run there only for information, after the verdict is written.
 
 How often this verdict falls, for a final book of known skill (simulated with the real code):
@@ -121,4 +125,4 @@ Roberto sees every result, whatever the verdict.
 | 6 | Hidden coins, final book fixed and committed, then the hidden era once (`tools/v66_tests.py`) | |
 | 7 | Catchup desk | |
 
-CPUs 0 and 19 only. V65's paper desk uses CPU 19 for about two minutes a day and must not be disturbed.
+CPUs 0 and 19 only. A paper desk uses CPU 19 for about two minutes a day and must not be disturbed.

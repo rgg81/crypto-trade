@@ -93,7 +93,7 @@ def test_both_tests_run_end_to_end_and_resume(tmp_path):
     book = t.controls()["momentum"]
     joined = tests.join("momentum", book)
     assert set(joined) == {"joins", "failed", "sharpe", "unique"}
-    assert (tmp_path / f"hidden/{t.V65}.json").exists()
+    assert [p.stem for p in (tmp_path / "hidden").glob("*.json")] == ["momentum"]
 
     found = tests.prove({"momentum": book}, {"momentum": 1.0}, 0.1)
     assert found["sharpe"] == pytest.approx(joined["sharpe"], abs=0.05)  # same coins, less money

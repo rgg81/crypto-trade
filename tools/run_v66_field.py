@@ -109,7 +109,9 @@ def prompt(
         )
     start = (
         "The organizers stopped your last session in this round, through no fault of yours. What "
-        "you wrote is still in /work/lane: look at it first and go on from there. "
+        "you wrote is still in /work/lane: look at it first and go on from there. The score has "
+        "become simpler since you began: only the average of the coins is removed from your "
+        "returns, no longer a trend book (see RULES.md and docs/common.csv). "
         if stopped
         else ""
     )
@@ -144,9 +146,9 @@ def prompt(
         f"around one idea that no other team has. It will be judged on coins and on dates you "
         f"cannot see. This is round {number} of {rounds}.\n\n"
         f"Your idea: {name}\n{IDEAS[name]}\n\n"
-        f"What counts is your unique Sharpe: what is left of your returns after removing a "
-        f"trend-following book that everybody finds, and the average of the coins. A disguised "
-        f"trend book earns nothing. Be bold with the mechanism and simple in the code.\n\n"
+        f"What counts is your unique Sharpe: what is left of your returns after removing "
+        f"the average of the coins. Simply holding coins earns nothing. Be bold with the "
+        f"mechanism and simple in the code.\n\n"
         f"/work/lane is your folder and the only place that is kept: this conversation is not. "
         f"/work/kit is the kit and /work/data/training the visible data, both read-only. There is "
         f"no network. In the terminal, run Python as /work/kit/py: any other Python here, the code "

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pandas as pd
@@ -14,10 +13,8 @@ from crypto_trade.tournament.v9.store import CausalStore
 from crypto_trade.tournament.v65 import exam as v65
 from crypto_trade.tournament.v65.feedback import engine_runs
 
-from . import verdict
 from .design import ROOT, interval
 
-V65_HOME = ROOT / "tournament/top40-v65"
 PERIOD = {"visible": "visible", "hidden": "hidden", "era_top": "era", "era_next": "era"}
 
 
@@ -51,31 +48,7 @@ def daily(equity: pd.Series, period: dict) -> pd.Series:
     return _daily_returns(equity, 1.0, *interval(period))
 
 
-def common(v65_equity: pd.Series, market: CausalStore, period: dict) -> pd.DataFrame:
-    """What a book must add to: V65's final book, and the average of the week's coins."""
+def common(market: CausalStore, period: dict) -> pd.DataFrame:
+    """What a book gets no credit for: the average of the week's coins."""
 
-    basket = v65.basket_returns(market, period)
-    frame = pd.DataFrame({"v65": daily(v65_equity, period), "market": basket})
-    if not frame.index.equals(basket.index):
-        raise ValueError("V65's book and the market cover different days")
-    return frame
-
-
-def v65_final_book(market: CausalStore, design: dict, part: str) -> tuple[pd.Series, list[str]]:
-    """Hourly equity of V65's final book, with the shares fixed in its catchup.json."""
-
-    shares = json.loads((V65_HOME / "catchup.json").read_text())["weights"]
-    fixed = json.loads((V65_HOME / "holdout.json").read_text())["books"]
-    runs = {
-        team: replay(
-            V65_HOME / "entries" / team / "strategy.py",
-            V65_HOME / "kit",
-            fixed[team]["configuration"],
-            market,
-            design,
-            part,
-        )
-        for team in shares
-    }
-    errors = [f"{team} {error}" for team, run in runs.items() for error in run["errors"]]
-    return verdict.combine({team: run["equity"] for team, run in runs.items()}, shares), errors
+    return v65.basket_returns(market, period).to_frame("market")

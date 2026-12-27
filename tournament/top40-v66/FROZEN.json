@@ -17,5 +17,24 @@
       "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
       "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a"
     }
+  },
+  {
+    "at": "2026-12-27T21:14:50+00:00",
+    "reason": "At the user's request: a tournament forgets the previous one. V65's book is no longer removed from returns nor run for comparison. No hidden test has run.",
+    "files": {
+      "tournament/top40-v66/design.json": "d5ca6cfb4ba846c59929502a59cf9be3c4394b0a29ce3d9ef46794605d249446",
+      "tournament/top40-v66/data.json": "6b33d324703ed965b4cd6032fabd557697528ce430b3f56c37c10d196a5ec417",
+      "src/crypto_trade/tournament/v66/design.py": "44c7f997586f02acf580322e9c908b882c7f57be9fafe9f9387e8aac6d80237c",
+      "src/crypto_trade/tournament/v66/data.py": "46057239bbbfc0f44242b2a74e61c9a0ddedf8da4ffad806f83a1d20cdd3f338",
+      "src/crypto_trade/tournament/v66/exam.py": "ef88cada9d25a57d2fe0042f08bb7893d6b90f51a55b2a0e12303d8637370179",
+      "src/crypto_trade/tournament/v66/verdict.py": "20290fc0769a41a1948843c94fc93ae4f640860e6c75a48211a1b69a43509ea4",
+      "src/crypto_trade/tournament/v65/design.py": "ac9b2746a17a71bbdab93d3728b1d7707ba4bc37d35973535be831647d5d3bdd",
+      "src/crypto_trade/tournament/v65/exam.py": "ba17572113117fd1f0739eb716b5552367f2b4f6a74d34045d9a59ab38adf9f4",
+      "src/crypto_trade/tournament/v65/verdict.py": "59cebc194d2268f1d9ae3fc2afb4bb381fedebc1cc02934d5066d1daf36d460f",
+      "src/crypto_trade/tournament/v63/generalization.py": "208a1f89ac33eca45299a6405b4c025336bec96977ec6b362132b8431b047f62",
+      "src/crypto_trade/tournament/v63/regime_evaluation.py": "5f733dee0c95c0533044e5442f3c4c6a54113e44c5d4b86983aceb50a1224d76",
+      "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
+      "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a"
+    }
   }
 ]

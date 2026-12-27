@@ -24,10 +24,9 @@ or flat.
 Your idea is yours alone: no other team has it, so stay with it. A mixture of several known effects is
 not an idea.
 
-**What everybody finds earns nothing.** An earlier tournament ended with a book that mostly follows
-trends. `/work/kit/docs/common.csv` holds the daily returns of that book (`v65`) and the average of the
-coins (`market`). Your **unique Sharpe** is the Sharpe ratio of what is left of your returns after both
-are removed by a regression. The simulator prints it. A trend book scores about zero.
+**Holding coins earns nothing.** `/work/kit/docs/common.csv` holds the daily return of the average of
+the coins (`market`). Your **unique Sharpe** is the Sharpe ratio of what is left of your returns after
+that is removed by a regression. The simulator prints it.
 
 ## How the edition is decided
 

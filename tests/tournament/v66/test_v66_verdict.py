@@ -1,4 +1,4 @@
-"""The verdict: only skill that V65's book and the market do not explain counts."""
+"""The verdict: only skill that the market does not explain counts."""
 
 from __future__ import annotations
 
@@ -22,19 +22,19 @@ def returns(sharpe, days=DAYS):
     return (noise(days) + sharpe / 365**0.5) * 0.10 / 365**0.5
 
 
-COMMON = pd.DataFrame({"v65": returns(1.5), "market": returns(0.5) * 7})
+COMMON = pd.DataFrame({"market": returns(0.5) * 7})
 
 
-def test_a_copy_of_the_shared_bet_has_no_unique_sharpe():
-    copy = COMMON["v65"] * 0.8 + COMMON["market"] * 0.02
-    assert v.sharpe(copy) > 1
+def test_holding_the_market_has_no_unique_sharpe():
+    copy = COMMON["market"] * 0.1
+    assert v.sharpe(copy) > 0.4
     assert abs(v.unique(copy, COMMON)) < 1e-6
 
 
-def test_what_is_left_after_the_shared_bet_is_measured():
+def test_what_is_left_after_the_market_is_measured():
     own = returns(1.0)
-    assert v.unique(own + COMMON["v65"], COMMON) == pytest.approx(1.0, abs=0.15)
-    assert v.unique(own - 2 * COMMON["v65"], COMMON) == pytest.approx(1.0, abs=0.15)
+    assert v.unique(own + COMMON["market"], COMMON) == pytest.approx(1.0, abs=0.15)
+    assert v.unique(own - 2 * COMMON["market"], COMMON) == pytest.approx(1.0, abs=0.15)
     assert v.unique(own * 0, COMMON) == 0.0
 
 
@@ -42,7 +42,7 @@ def test_the_common_series_must_cover_the_same_days():
     with pytest.raises(ValueError, match="exactly"):
         v.unique(returns(1.0), COMMON.iloc[1:])
     with pytest.raises(ValueError, match="exactly"):
-        v.unique(returns(1.0), COMMON.where(COMMON["v65"] > -0.005))
+        v.unique(returns(1.0), COMMON.where(COMMON["market"] > -0.005))
 
 
 def test_a_book_joins_only_if_it_is_safe_and_both_ratios_are_positive():
@@ -50,7 +50,7 @@ def test_a_book_joins_only_if_it_is_safe_and_both_ratios_are_positive():
     assert v.joins(good, COMMON, SAFE)["joins"]
     assert v.joins(good, COMMON, SAFE | {"drawdown": False})["failed"] == ["drawdown"]
     assert v.joins(-good, COMMON, SAFE)["failed"] == ["sharpe", "unique"]
-    borrowed = COMMON["v65"] * 2 - returns(1.0)
+    borrowed = COMMON["market"] - returns(1.0)
     assert v.joins(borrowed, COMMON, SAFE)["failed"] == ["unique"]
 
 

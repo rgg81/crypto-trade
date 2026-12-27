@@ -1,6 +1,6 @@
 """Write the parts of V66's kit that come from the frozen rules, and the teams' copy of the data.
 
-taskset -c 19 uv run python tools/v66_build_kit.py common  # docs/common.csv, 3 minutes
+taskset -c 19 uv run python tools/v66_build_kit.py common  # docs/common.csv
 taskset -c 0 uv run python tools/v66_build_kit.py          # docs/RULES.json and the data copy
 """
 
@@ -52,11 +52,7 @@ def rules() -> dict:
 def common() -> pd.DataFrame:
     """The returns that a book gets no credit for, over the visible years."""
 
-    value, market = design.load(), exam.store(data()["visible"])
-    equity, errors = exam.v65_final_book(market, value, "visible")
-    if errors:
-        raise SystemExit(f"V65's final book did not trade every week: {errors[:3]}")
-    return exam.common(equity, market, value["calendar"]["visible"])
+    return exam.common(exam.store(data()["visible"]), design.load()["calendar"]["visible"])
 
 
 def main() -> None:

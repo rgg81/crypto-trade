@@ -29,7 +29,6 @@ from crypto_trade.tournament.v66 import design, exam, verdict
 HOME = design.HOME
 OUT = field.STATE / "tests"
 CONTROLS = {name: c for name, c in v65_controls.CONTROLS.items() if name != "cash"}
-V65 = "v65-final"
 ERA = ("era_top", "era_next")
 
 
@@ -86,8 +85,7 @@ def entered(home: Path = HOME) -> dict[str, tuple]:
 
 
 def controls() -> dict[str, tuple]:
-    kit = exam.V65_HOME / "kit"
-    return {name: (field.CONTROLS, kit, c) for name, c in CONTROLS.items()}
+    return {name: (field.CONTROLS, field.KIT, c) for name, c in CONTROLS.items()}
 
 
 def committed() -> None:
@@ -111,19 +109,15 @@ class Tests:
         return self.design["calendar"][exam.PERIOD[part]]
 
     def run(self, part: str, name: str, book: tuple | None = None) -> pd.Series:
-        """Hourly equity of a book in one part, replayed once and kept. No book: V65's final one."""
+        """Hourly equity of a book in one part, replayed once and kept."""
 
         path = self.out / part / f"{name}.json"
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             market = self.markets[part]
-            if name == V65:
-                equity, errors = exam.v65_final_book(market, self.design, part)
-                found = {"errors": errors}
-            else:
-                result = exam.replay(*book, market, self.design, part)
-                equity = result["equity"]
-                found = {key: result[key] for key in ("errors", "safety", "report")}
+            result = exam.replay(*book, market, self.design, part)
+            equity = result["equity"]
+            found = {key: result[key] for key in ("errors", "safety", "report")}
             equity.rename("equity").to_frame().to_parquet(path.with_suffix(".parquet"))
             atomic_json(path, found)
             print(part, name, "done", flush=True)
@@ -132,12 +126,12 @@ class Tests:
     def join(self, name: str, book: tuple) -> dict:
         """The hidden coins' judgement of one book."""
 
-        common = exam.common(self.run("hidden", V65), self.markets["hidden"], self.period("hidden"))
+        common = exam.common(self.markets["hidden"], self.period("hidden"))
         daily = exam.daily(self.run("hidden", name, book), self.period("hidden"))
         safety = read(self.out / "hidden" / f"{name}.json")["safety"]
         return verdict.joins(daily, common, safety)
 
-    def in_era(self, books: dict[str, tuple | None], shares: dict[str, float]) -> pd.Series:
+    def in_era(self, books: dict[str, tuple], shares: dict[str, float]) -> pd.Series:
         """Hourly equity of a team of books, half of the money on each group of coins."""
 
         parts = [
@@ -195,7 +189,7 @@ def era() -> None:
         committed()
         atomic_json(path, tests.prove(books, final["shares"], final["volatility"]))
         print("The verdict is written:", read(path)["verdict"], flush=True)
-    for name, book in ({V65: None} | controls() | books).items():
+    for name, book in (controls() | books).items():
         atomic_json(OUT / f"era-{name}.json", tests.prove({name: book}, {name: 1.0}, None))
 
 
