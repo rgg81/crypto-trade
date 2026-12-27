@@ -2,7 +2,7 @@
 
 To start or resume, and a separate dry run:
 
-    systemd-run --user --scope --unit=v66-field -p MemoryMax=14G -p MemorySwapMax=0 -- \\
+    systemd-run --user --scope --unit=v66-field -p MemoryMax=6G -p MemorySwapMax=0 -- \\
         choom -n 700 -- nice -n 10 taskset -c 19 .venv/bin/python tools/run_v66_field.py
     taskset -c 19 uv run python tools/run_v66_field.py --trial --teams team-01 --rounds 2 \\
         --seconds 900
@@ -10,7 +10,8 @@ To start or resume, and a separate dry run:
 A team is an LLM agent in a sealed jail (v66_jail.py). It sees its own folder, the kit and the
 visible data, and reaches no address but the model's. Quota waits and gateway checks are V63's.
 Grading runs on CPU 19, one book at a time; the teams share CPUs 0 and 19.
-The memory limit matters: a team's own script once took 41 GB, which starves the paper desks.
+The memory limit matters: a team's own script once took 41 GB, which starves the paper desks. A
+backtest needs 0.6 GB. A stopped round starts again with full time and the files already written.
 
 A round is lost only if its files stay invalid after two repairs; then the last valid book stands.
 When the gateway or our own code fails, the round is not counted: run the tool again.
