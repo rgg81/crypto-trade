@@ -1,0 +1,29 @@
+{
+ "entries": [
+  {
+   "description": "DEFECTIVE legacy generation 3766c1c6... (80 survivor-only coins, no delistings): consumed by every retrospective edition V14..V63 and by V64's first certificate attempt; voided by the 2026-12-25 survivorship-flaw discovery. Two live paper desks read it for DIAGNOSTIC ONLY (no promotion authority). V64 participant lanes never mount it.",
+   "evidence": "3766c1c651119b7e427e18929f693bf24bbe7b9dd8663edffbcca1015c32bbe0",
+   "period": {
+    "end": "2026-11-24T00:00:00Z",
+    "start": "2021-10-04T00:00:00Z"
+   }
+  },
+  {
+   "description": "CORRECTED generation a51f2dae... (805-coin universe incl. delisted collapses, built 2026-12-26). Organizer-side consumption to date: V64 calibrations f4-f8, certificates f2-f5, witness sweeps 1-8, and the parallel V65 edition (independent blind lanes; no cross-team visibility). The visible slice 2021-10-04..2026-12-21 is organizer-burned diagnostic history and carries NO promotion authority in V64. Promotion windows are STRICTLY FUTURE and unseen by teams and organizer alike at criteria freeze: sealed holdout 2027-01-18..2029-01-15, catchup 2029-01-22..2029-05-14. V63's revealed 104-week holdout (2023-07-03..2025-06-30) is disclosed training history on this tape (design.data.prior_exposure), never a V64 gate.",
+   "evidence": "a51f2dae5bf535c16bbb56aa64be6575eef06fafffe9c44b9c8c4e3a1ab94438",
+   "period": {
+    "end": "2026-12-21T00:00:00Z",
+    "start": "2021-10-04T00:00:00Z"
+   }
+  },
+  {
+   "description": "V64 organizer toolchain: ~/.top40v64-stage re-provisioned 2026-12-27 against the R6 design (schema top40-v64-regimes-v4, calibration f8 binding 5054680a333358fc21ca9f09d4cd147e86ed2547382a34c181cf07003290156a) under CPU18 single-thread identity; pinned native CLI; sealed generation read by reference from ~/crypto-trade-data (zero edition-owned market bytes).",
+   "evidence": "toolchain-stage",
+   "period": {
+    "end": "2026-12-27T00:00:00Z",
+    "start": "2026-12-27T00:00:00Z"
+   }
+  }
+ ],
+ "schema": "top40-v64-exposures-v1"
+}
