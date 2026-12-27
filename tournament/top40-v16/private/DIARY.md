@@ -490,3 +490,19 @@ calibration-v64-f7-stale-pre-episode-fix (kept for provenance, never bound to de
 re-minted from the frozen final src. Mistake class: launched the stage-transition build BEFORE
 the mandatory re-attack of the same change — the review is a gate BEFORE expensive runs, not a
 tax after them. src/ frozen from f8 launch until cert f5 completes.
+
+### 2026-12-27 — cert f5 watcher caveats (recorded at field launch, no law change)
+The f5 watcher independently confirmed the R6 repair anatomy: episode_path populated ONLY for
+execution_liquidity (0.93%/0.98% vs whole-path 15.02%/15.03% — ceilings untouched, no witness rescued
+by a widened number), and bounded_loss whole-path still condemns carry_harvest (-15.17% net). Two
+caveats accepted as design properties, not bugs:
+1. Both passing witnesses miss the FULL gate card (rally capture 1/6 < 4, sign 5-6/20 < 0.60). They
+   certify because development==training runs under the frozen `process_only_visible_slice` policy
+   (R5-B, Roberto-approved): the certificate bar is grader numerical_status + folds + account +
+   generalization, never the IS scorecard. Consequence stated plainly: regime-capture weakness is
+   UNTESTED by the pass bar — the sealed forward windows (2027+) carry the full binding tests, and
+   0/N at the seal remains an honest possible outcome of this edition.
+2. positive_fold_fraction (0.3) sits in advisory_checks for the same policy reason; sealed folds
+   re-apply it per R5-B sleeve-relative law.
+Field launched with this knowledge; nothing about the seal was relaxed.
+
