@@ -835,7 +835,11 @@ def test_v64_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
     dev = report["books"]["development"]
     assert dev["momentum_tilt"]["passed"] is True
     assert dev["flat_cash"]["passed"] is False and dev["near_zero"]["passed"] is False
-    assert report["development_passing_books"] == ["carry_harvest", "momentum_tilt"]
+    assert report["development_passing_books"] == [
+        "carry_harvest",
+        "momentum_tilt",
+        "momentum_tilt_fast",
+    ]
     assert ("trend", "development", "tilt") in seen  # family + phase plumbing reached the grader
     assert dev["momentum_tilt"]["source_review_passed"] is True
     assert dev["momentum_tilt"]["scorecard_status"] == "passed"
@@ -845,14 +849,20 @@ def test_v64_feasibility_engine_certificate_verdicts_and_bindings(tmp_path):
     path.write_text(json.dumps(report))
     ok = F.verify_certificate(design, path, require_artifacts=False)
     assert ok["ok"] is True, ok
-    assert ok["passing_books"] == ["carry_harvest", "momentum_tilt"]
+    assert ok["passing_books"] == sorted(
+        {"carry_harvest", "momentum_tilt", "momentum_tilt_fast"}
+    )
     # A1 ≥2 law: exactly one legal passing witness must NOT certify the ladder.
+    # (R6: the witness set carries two tilt shapes; only one is made to pass here.)
+    def _one_tilt(cfg):
+        return cfg.get("mode") == "tilt" and cfg.get("vol_target") == 0.18
+
     only_one = F.feasibility_report(
         design, None, phases=("development",),
         evaluate=lambda sp, cfg, root, fam, ph: {
-            "scenarios": {sc: _engine_scenario(cfg.get("mode") == "tilt", ph)
+            "scenarios": {sc: _engine_scenario(_one_tilt(cfg), ph)
                           for sc in ("cost-1.0", "cost-2.0")},
-            "numerical_status": "passed" if cfg.get("mode") == "tilt" else "failed"})
+            "numerical_status": "passed" if _one_tilt(cfg) else "failed"})
     assert only_one["feasible"] is False and only_one["nontrivial"] is True
     one_path = tmp_path / "feasibility-one.json"
     one_path.write_text(json.dumps(only_one))
@@ -1470,3 +1480,136 @@ def test_v64_r5b_design_rejects_bogus_reference_selectors():
     raw["evaluation"]["thresholds"]["fold_reference"] = "vibes"
     with pytest.raises(ValueError):
         D.validate_design(raw, require_frozen=False)
+
+
+# ---------------------------------------------------------------- V64 R6 (el episode scoping)
+
+def _synthetic_stress_run(path_values, start="2022-07-29T00:00:00Z", freq="h"):
+    """Minimal run stand-in exposing only simulation.hourly_equity (what R6 reads)."""
+    import types
+
+    idx = pd.date_range(start, periods=len(path_values), freq=freq, tz="UTC")
+    marks = pd.Series([float(v) for v in path_values], index=idx)
+    sim = types.SimpleNamespace(hourly_equity=marks)
+    return types.SimpleNamespace(simulation=sim)
+
+
+def test_v64_r6_episode_dd_is_window_scoped_not_chronic():
+    # Reviewer-found hole, now pinned behaviorally: chronic slide to 88 BEFORE the window plus
+    # exactly 10% damage INSIDE it -> whole-path dd 22% fails the old check; episode passes.
+    from crypto_trade.tournament.v64.qualification import _episode_drawdown
+
+    # Hourly marks from 2022-07-29T00:00Z. Window: 07-31T04:00 -> 08-08T12:00.
+    pre = list(np.linspace(100.0, 88.0, 53))              # ..07-31T04:00 (opening mark 88)
+    slide = list(np.linspace(88.0, 79.2, 169))[1:-1]      # ..08-07T04:00 (10% inside window)
+    flat = [79.2] * 33                                    # ..08-08T12:00 (window end)
+    tail = [78.0] * 12                                    # chronic damage AFTER the window
+    run = _synthetic_stress_run(pre + slide + flat + tail)
+    lo = pd.Timestamp("2022-07-31T04:00:00", tz="UTC")
+    hi = pd.Timestamp("2022-08-08T12:00:00", tz="UTC")
+    episode_dd = _episode_drawdown(run, lo, hi)
+    assert episode_dd == pytest.approx(0.10, abs=0.001)  # window-scoped, under the frozen cap
+    whole_path = run.simulation.hourly_equity
+    chronic_dd = float(((whole_path.cummax() - whole_path) / whole_path.cummax()).max())
+    assert chronic_dd > 0.20  # the OLD whole-path grade would fail this book
+
+
+def test_v64_r6_episode_dd_still_fails_real_episode_damage():
+    from crypto_trade.tournament.v64.qualification import _episode_drawdown
+
+    pre = list(np.linspace(100.0, 100.0, 24 * 3 + 1))
+    crash = list(np.linspace(100.0, 83.0, 24 * 4 + 1))[1:]  # 17% damage INSIDE the window
+    rest = list(np.linspace(83.0, 84.0, 24 * 30))[1:]       # partial recovery after
+    run = _synthetic_stress_run(pre + crash + rest)
+    lo = pd.Timestamp("2022-07-31T04:00:00", tz="UTC")
+    hi = pd.Timestamp("2022-08-08T12:00:00", tz="UTC")
+    assert _episode_drawdown(run, lo, hi) > 0.15  # not vacuous: episode damage still kills
+
+
+def test_v64_r6_episode_dd_is_total_on_unmeasurable_slices():
+    from crypto_trade.tournament.v64.qualification import _episode_drawdown
+
+    lo = pd.Timestamp("2022-07-31T04:00:00", tz="UTC")
+    hi = pd.Timestamp("2022-08-08T12:00:00", tz="UTC")
+    # Marks start after the window: unmeasurable -> None (check fails closed, never raises).
+    run = _synthetic_stress_run([100.0, 101.0, 102.0], start="2022-08-05T00:00:00Z")
+    assert _episode_drawdown(run, lo, hi) is None
+    # Ruined opening mark: None, not a division blow-up.
+    flat = _synthetic_stress_run([0.0] * (24 * 12))
+    assert _episode_drawdown(flat, lo, hi) is None
+    # NaN on the window slice: None. (k=100h -> 2022-08-02T04:00Z, inside the window.)
+    bad = _synthetic_stress_run(
+        [100.0 + (float("nan") if k == 100 else 0.0) for k in range(24 * 12)]
+    )
+    assert _episode_drawdown(bad, lo, hi) is None
+
+
+def test_v64_r6_el_damage_window_is_episode_scoped_and_clamped():
+    from crypto_trade.tournament.v64.design import utc
+    from crypto_trade.tournament.v64.qualification import _el_damage_window
+
+    o, e = utc("2021-01-02T00:00:00Z"), utc("2026-12-21T00:00:00Z")
+    spec = {"parameters": {"start": "2022-08-01T04:00:00Z", "end": "2022-08-01T12:00:00Z"}}
+    lo, hi = _el_damage_window(spec, o, e)
+    assert lo == utc("2022-07-31T04:00:00Z")  # episode start minus the 24h lead
+    assert hi == utc("2022-08-08T12:00:00Z")  # episode end plus the 168h unwind
+
+
+def test_v64_r6_el_damage_window_fails_closed():
+    from crypto_trade.tournament.v64.design import utc
+    from crypto_trade.tournament.v64.qualification import _el_damage_window
+
+    o, e = utc("2021-01-02T00:00:00Z"), utc("2026-12-21T00:00:00Z")
+    assert _el_damage_window({}, o, e) is None
+    assert _el_damage_window({"parameters": {}}, o, e) is None
+    # Unparsable stamps must yield None (fail closed), never raise out of a replay.
+    assert _el_damage_window({"parameters": {"start": "yesterday", "end": "today"}}, o, e) is None
+    assert _el_damage_window({"parameters": {"start": "2022-08-01T04:00:00", "end": "2022-08-01T12:00:00"}}, o, e) is None
+    assert _el_damage_window({"parameters": {"start": "2027-01-01T00:00:00Z",
+                                             "end": "2027-01-02T00:00:00Z"}}, o, e) is None
+    clamped = _el_damage_window({"parameters": {"start": "2020-12-31T00:00:00Z",
+                                                "end": "2021-01-01T00:00:00Z"}}, o, e)
+    assert clamped is not None and clamped[0] == o  # origin clamp, still gradeable
+
+
+def test_v64_r6_live_el_spec_window_is_measurable():
+    # The adversarial review's blocker: the FIRST implementation produced an hour-aligned
+    # window fed to the day-granular calendar reporter, which rejects it -> every production
+    # stress replay would have crashed. The window for the LIVE design spec must resolve and
+    # the inline measurer must accept it on a well-formed mark series (no interval() anywhere
+    # on this path).
+    from crypto_trade.tournament.v64.design import interval, utc
+    from crypto_trade.tournament.v64.qualification import _el_damage_window
+
+    el = [s for s in json.loads((ROOT / "tournament/top40-v64/design.json").read_text())
+          ["evaluation"]["stresses"] if s["id"] == "execution_liquidity"][0]
+    o = utc(json.loads((ROOT / "tournament/top40-v64/design.json").read_text())
+            ["calendar"]["training"]["start"])
+    e = utc(json.loads((ROOT / "tournament/top40-v64/design.json").read_text())
+            ["calendar"]["catchup"]["end"])
+    window = _el_damage_window(el, o, e)
+    assert window is not None
+    lo, hi = window
+    assert lo.hour == 4 and hi.hour == 12  # hour-precise: NOT widened to midnight by design
+    assert o <= lo < hi <= e
+    run = _synthetic_stress_run([100.0 + k * 0.01 for k in range(24 * 400)],
+                                start="2022-07-20T00:00:00Z")
+    from crypto_trade.tournament.v64.qualification import _episode_drawdown
+    assert _episode_drawdown(run, lo, hi) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_v64_r6_live_el_spec_ceilings_are_frozen_and_grading_is_episode_scoped():
+    # The ruling re-scoped what is MEASURED; no published number moved.
+    el = [s for s in json.loads((ROOT / "tournament/top40-v64/design.json").read_text())
+          ["evaluation"]["stresses"] if s["id"] == "execution_liquidity"][0]
+    assert el["maximum_drawdown"] == 0.15
+    assert el["maximum_loss"] == 0.15
+    src = (ROOT / "src/crypto_trade/tournament/v64/qualification.py").read_text()
+    # The el clause keys on family, grades the inline episode dd, fail-closed on unmeasurable.
+    assert 'specification.get("family") == "execution_liquidity"' in src
+    assert "_episode_drawdown(" in src
+    assert "bounded_drawdown=damage_dd is not None" in src
+    assert 'result["episode_path"] = dict(' in src
+    # The repair must not have been quietly reverted to the calendar reporter for a window
+    # that the day-granular reporter rejects (the crash the adversarial review caught).
+    assert "period_statistics(\n                    stressed" not in src

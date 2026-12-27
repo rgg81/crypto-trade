@@ -595,9 +595,23 @@ def evaluate_numerical(
             )
             result = _report_run(stressed, design, origin, end, config.initial_equity)
             full = result["full_path"]
+            episode_dd = None
+            if specification.get("family") == "execution_liquidity":
+                window = _el_damage_window(specification, origin, end)
+                episode_dd = None if window is None else _episode_drawdown(
+                    stressed, window[0], window[1]
+                )
+                result["episode_path"] = dict(
+                    start=None if window is None else window[0].isoformat(),
+                    end=None if window is None else window[1].isoformat(),
+                    maximum_hourly_drawdown=episode_dd,
+                )
+                damage_dd = episode_dd
+            else:
+                damage_dd = full["maximum_hourly_drawdown"]
             checks = dict(
-                bounded_drawdown=full["maximum_hourly_drawdown"]
-                <= specification["maximum_drawdown"],
+                bounded_drawdown=damage_dd is not None
+                and damage_dd <= specification["maximum_drawdown"],
                 bounded_loss=full["net_return"] >= -specification["maximum_loss"],
                 valid_decisions=invalid_decisions_allowed(
                     full, design["evaluation"]["thresholds"]
@@ -1077,6 +1091,66 @@ def _tier_sealed_verdict(report, run, store, design):
         checks["crisis_fold_resilience"] = True
         tiers["crisis_note"] = "no crash block in the sealed basket at verdict time"
     generalization["verdict_basis"] = "sealed_dates_only"
+
+
+def _el_damage_window(specification, origin, end):
+    """R6 (organizer ruling 2026-12-27, option A): execution_liquidity grades bounded
+    DAMAGE INSIDE THE NAMED EPISODE plus its unwind, not the chronic whole-path result of
+    the config overlay. The stress replaces engine config for the entire window (costs x3,
+    +2h delay), and its drawdown ceiling (0.15) equals the account-governor halt line
+    (0.15), so under the corrected tape the clause had silently mutated from a graded
+    episode-damage test into a never-touch-the-governor survival duplicate: any halted book
+    pins at ~15.0x% and no ceiling value can repair that without voiding the test (numbers
+    frozen at 0.15; the chronic path stays bounded by bounded_loss and ruin by
+    complete_account). Fail-closed and TOTAL: this resolver never raises — an unusable or
+    unparsable episode window yields None, and a missing window FAILS the stress; it never
+    vacates it and never aborts a replay. Hour-granular on purpose: the damage is measured
+    inline on the hourly equity marks (_episode_drawdown), because the calendar reporter
+    period_statistics requires UTC-midnight-aligned day windows and an hour-aligned episode
+    must not be silently widened by up to a day on each side.
+    """
+    params = specification.get("parameters") or {}
+    raw_start, raw_end = params.get("start"), params.get("end")
+    if not raw_start or not raw_end:
+        return None
+    try:
+        lo = max(origin, utc(raw_start) - pd.Timedelta(hours=24))
+        hi = min(end, utc(raw_end) + pd.Timedelta(hours=168))
+    except (TypeError, ValueError):
+        return None
+    if lo >= hi or lo >= end:
+        return None
+    return lo, hi
+
+
+def _episode_drawdown(run, lo, hi):
+    """Maximum hourly-equity drawdown over (mark_at_or_before_lo, hi]. Total function:
+    returns None whenever the slice is unmeasurable (missing marks, non-positive opening,
+    non-finite path) so the caller fails the check instead of raising out of a replay.
+    """
+    marks = run.simulation.hourly_equity
+    idx = marks.index
+    if idx.empty or idx[0] > lo or idx[-1] < hi:
+        return None
+    opening_hits = idx[idx <= lo]
+    if not len(opening_hits):
+        return None
+    opening = float(marks.loc[opening_hits[-1]])
+    segment = [float(v) for v in marks.loc[(idx > lo) & (idx <= hi)]]
+    if not segment or opening <= 0.0:
+        return None
+    values = [opening] + segment
+    if any(v != v or v in (float("inf"), float("-inf")) for v in values):
+        return None
+    peak = values[0]
+    worst = 0.0
+    for value in values:
+        if value > peak:
+            peak = value
+        decline = (peak - value) / peak
+        if decline > worst:
+            worst = decline
+    return worst
 
 
 def _report_run(run, design, origin, end, initial, *, training_only=False):

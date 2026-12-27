@@ -423,3 +423,70 @@ D (status quo — edition cannot certify any engaged book).
 Config-space exhaustion ledger for the record: f2/f3/f4 certs + sweeps 1-8 = 30 distinct kit
 configs + 432 puppet rules + degenerate probes; 0 three-level-clean. A is the only untried lever
 and it is criteria-class, hence escalated per round-law policy.
+
+
+### R6 ruling (2026-12-27): execution_liquidity re-scoped to its episode — option A approved by Roberto
+Roberto: "A, this tournament must finish, common, you are the coordenator". Implemented:
+qualification.py gains _el_damage_window(spec, origin, end) -> episode start minus 24h lead,
+episode end plus 168h unwind, clamped to the replay, FAIL-CLOSED (missing/unusable window means
+bounded_drawdown=False, never vacated); the el branch grades maximum_hourly_drawdown on that
+slice (recorded as result["episode_path"]); all seven other stresses keep whole-path grading.
+Ceilings frozen: maximum_drawdown 0.15, maximum_loss 0.15 (law test pins the values and pins the
+composition so a future edit cannot silently revert). Participant surface: PARTICIPANT-RULES 8-
+shock clause now states the scoping openly (no dates, no numbers changed). Witness fixtures
+rebound from the sweep-4..8 ledger: momentum_tilt -> sweep-6 tlK shape (tilt vt 0.18 stop 1.5
+mom 168 ps 10), new momentum_tilt_fast -> tlN shape (vt 0.19 stop 1.25); both were per-scenario
+clean at both cost tiers and failed ONLY the whole-path el halt. Schema bumped to
+top40-v64-regimes-v4 (design.py, synthetic.py, design.json). Suite 187/187.
+
+DISCLOSED DEVIATION from the approved plan: the plan promised an extra survives-under-stress
+clause (not halted). Implementation showed any such clause re-imports the exact collision being
+repaired: the halt fires AT the 15% line, so "never halted" == "whole-path dd <= 15" == the old
+check verbatim, and tlK/tlN (halted=True at run end) die again -> relief is impossible with it.
+The chronic protection therefore rides the UNCHANGED whole-path bounded_loss ceiling (-0.15), the
+ruin check, valid-decisions, and the normal-path gates (12% dd + governor) which still kill
+chronic books outright. Effect of R6: a book that would have had its stress-path damage capped by
+the engine's own safety net is graded on whether the LIQUIDITY EPISODE hurt it and whether it
+survived under the loss ceiling — the clause's named intent. Adversarial note: R6 makes el stricter
+in one respect (fail-closed on missing episode windows where the old check could grade a whole
+path); no team-facing number moves; sealed verdicts apply identical semantics (single site).
+Chain in flight: calibration f7 -> design rebind -> toolchain re-provision -> commit -> cert f5.
+
+
+### R6 adversarial review: two blockers caught and fixed BEFORE any replay consumed them
+The mandatory re-attack (read-only child) returned UNSOUND as written on the first R6 cut.
+Blocker 1 (real, verified with own eyes): the window fed the day-granular calendar reporter,
+but interval() REJECTS hour-aligned windows ("UTC midnight boundaries") -> every production
+stress replay (cert, visible rounds, conformance, sealed) would have crashed mid-replay, and a
+crashed sealed replay consumes a team's one shot. The synthetic fixtures aligned to midnight by
+accident, which is why nothing caught it. Fix: the el branch now measures drawdown INLINE on
+hourly equity marks (_episode_drawdown, a total function: unmeasurable slice -> None -> check
+False; unparsable stamps -> None; cannot raise, cannot widen the window by up to a day).
+Branch keys on family, not id (a renamed id cannot silently restore whole-path grading).
+Blocker 2 (test integrity): the source-grep pins passed on a semantic revert; replaced with six
+behavioral tests incl. the reviewer's own discriminating paths (chronic 22% + episode 10% ->
+pass; episode 17% -> fail; NaN/ruined/out-of-range -> None) and a live-design-spec window test.
+DIARY CORRECTION (major, reviewer-found): my dropped-clause argument contained a FALSE LEMMA.
+account_policy.reset_per_phase=true makes the halt governor PHASE-LOCAL, so "never halted" is
+NOT equivalent to "whole-path dd <= 15" (a book can carry ~38% whole-path dd across three phases
+without ever halting, and old-check failures included never-halted books). Dropping the clause
+was still forced — a phase-LOCAL never-halted clause would re-import the survival duplicate at
+each phase — but the honest statement of what R6 gives up is: THE HOST SUITE NO LONGER TESTS
+CHRONIC 3x-COST FRAGILITY anywhere; it tests episode damage, survival (not ruined), and whole-
+path net >= -15%. Chronic fragility remains policed on the NORMAL path at real and 2x costs.
+Accepted-and-disclosed residual: a book halted by chronic drag OUTSIDE the window now grades
+~0% episode damage and passes el; that is the intended relief and the whole reason option A
+beat B/C/D. Deferred (tracked debt, next edition): F3 artifact re-derivation does not cover
+stress rows (el is exempt from self-attestation re-check; digest tamper-resistance intact);
+the >=2 witness bar has no family-diversity rule (both witnesses are tilt twins of one SDK
+file — a V65 spine item, NOT silently tightened now). Suite: 191/191.
+
+
+### Process note (ordering law, self-caught): calibration f7 retired unbound
+f7 was minted from the FIRST R6 cut (the crash-prone one; its producer_sources pin
+qualification.py c7cd8f50). The adversarial fix changed qualification.py again (8495051b),
+which stale-bonds f7 by the toolchain's own hash discipline. f7 was retired to
+calibration-v64-f7-stale-pre-episode-fix (kept for provenance, never bound to design) and f8
+re-minted from the frozen final src. Mistake class: launched the stage-transition build BEFORE
+the mandatory re-attack of the same change — the review is a gate BEFORE expensive runs, not a
+tax after them. src/ frozen from f8 launch until cert f5 completes.

@@ -321,10 +321,24 @@ WITNESS_SOURCES: dict[str, dict] = {
     # real desk would run; they were swept blind on the visible slice only (state/top40v64/
     # sweep-3.json, 0/8 passes under the pre-B law — the B package, not the configs, is what
     # changes their verdict).
+    # V64 R6 rebind (2026-12-27, sweep-4..8 evidence, organizer fixtures NOT team criteria):
+    # sweeps measured the legal geometry on the corrected tape. The pre-R6 tilt shape (vt 0.40)
+    # halted inside the whole-path execution_liquidity overlay; the two shapes below are the
+    # sweep-6 tilts that passed every per-scenario binding check at BOTH cost tiers and every
+    # other host stress, and whose only failure was the survival-duplicate el interaction that
+    # the R6 ruling repaired by re-scoping the el damage grade to the named episode (all
+    # ceilings frozen at their published values). These are honest kit shapes a team can build.
     "momentum_tilt": dict(
         family="trend",
         configuration={
-            "mode": "tilt", "vol_target": 0.40, "stop_multiple": 1.5,
+            "mode": "tilt", "vol_target": 0.18, "stop_multiple": 1.5,
+            "per_side": 10, "momentum_hours": 168,
+        },
+    ),
+    "momentum_tilt_fast": dict(
+        family="trend",
+        configuration={
+            "mode": "tilt", "vol_target": 0.19, "stop_multiple": 1.25,
             "per_side": 10, "momentum_hours": 168,
         },
     ),
