@@ -1,0 +1,5 @@
+#!/bin/sh
+# Python with numpy, pandas, scipy, sklearn, statsmodels and lightgbm, this kit, one thread.
+exec env PYTHONPATH=/work/kit PYTHONDONTWRITEBYTECODE=1 T14_TRAINING_DATA=/work/data/training \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
+    "$HOME/.top40v65-stage/venv/bin/python" "$@"

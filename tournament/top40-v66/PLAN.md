@@ -33,6 +33,8 @@ direction. V65's rules hold unless this file changes them.
   added. Coins that vanished are included and closed at the worst price of their last 7 days.
 - A coin priced below 100 satoshi without a USDT pair is left out of that week's list: there, one price
   step is more than 1% and looks like profit for a model that buys dips.
+- Six coins have a single stray hour of volume a week or more after they stopped trading. That hour is
+  dropped, so that a position closes when trading really stopped.
 
 ## Field
 
@@ -59,7 +61,8 @@ direction. V65's rules hold unless this file changes them.
   from their returns: V65's final book and the average of the 40 coins. Teams get both series for the
   visible years, and the local simulator shows the same **unique Sharpe**.
 - Bets on market direction are allowed: the limit on longs minus shorts as a share of what is
-  invested is gone. The limits of 45% of capital and a market beta of 0.5 stay.
+  invested is gone. The limits of 45% of capital and a market beta of 0.5 stay. The kit's helper stops
+  at 35%, so that price moves do not carry a one-sided book over the limit.
 - A single book may have a weak market condition. The final book may not.
 
 ## How it is decided
@@ -82,9 +85,18 @@ on the next 40:
 V65's final book and 40 random books run through the same test for comparison. The other teams' books
 run there only for information, after the verdict is written.
 
+How often this verdict falls, for a final book of known skill (simulated with the real code):
+
+| True Sharpe | Proven there | Positive | Failed |
+|---|---|---|---|
+| 0 | 5% | 45% | 50% |
+| 0.5 | 20% | 60% | 20% |
+| 1.0 | 50% | 45% | 5% |
+| 1.5 | 79% | 20% | 1% |
+
 **3. Catchup.** A book that is proven there or positive goes on paper, by V65's catchup rules.
 
-Books see every result, and so does Roberto, whatever the verdict.
+Roberto sees every result, whatever the verdict.
 
 ## What the hidden era cannot show
 
@@ -99,11 +111,11 @@ Books see every result, and so does Roberto, whatever the verdict.
 | # | Step | Status |
 |---|---|---|
 | 1 | Plan and rules | Written 2026-12-27 |
-| 2 | Data: spot archive, three stores, the teams' copy | |
-| 3 | Rules in code, frozen before any hidden result | |
-| 4 | Kit with the unique Sharpe, twelve ideas, field runner; one short trial | |
-| 5 | Field: 36 rounds | |
-| 6 | Hidden coins, final book fixed and committed, then the hidden era once | |
+| 2 | Data: spot archive, stores (`tools/v66_build_data.py`), the teams' copy | Done |
+| 3 | Rules in code, frozen before any hidden result (`FROZEN.json`) | Done |
+| 4 | Kit with the unique Sharpe, twelve ideas, field runner; one short trial | Built, trial next |
+| 5 | Field: 36 rounds (`tools/run_v66_field.py`) | |
+| 6 | Hidden coins, final book fixed and committed, then the hidden era once (`tools/v66_tests.py`) | |
 | 7 | Catchup desk | |
 
 CPUs 0 and 19 only. V65's paper desk uses CPU 19 for about two minutes a day and must not be disturbed.

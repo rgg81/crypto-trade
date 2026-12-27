@@ -1,0 +1,7 @@
+{
+  "idea": "market_trend",
+  "lookback_hours": 672,
+  "per_side": 10,
+  "forecast_volatility": 0.08,
+  "stop_multiple": 3.0
+}

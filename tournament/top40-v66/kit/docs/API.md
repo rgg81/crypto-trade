@@ -1,0 +1,64 @@
+# Strategy API
+
+```python
+from t62sdk import Book, Position
+
+def build_strategy(configuration):
+    class Strategy:
+        def decide(self, ctx):
+            return Book((Position("...", 0.05, 0.10),))   # symbol, weight, stop distance
+    return Strategy()
+```
+
+A weight is a share of capital: positive is long, negative is short. A stop of `0.10` closes the
+position after a 10% move against it. `Book(())` holds nothing. The object lives for the whole
+replay, so it can remember things between weeks.
+
+## `ctx`: only what was known at the decision
+
+| | |
+|---|---|
+| `ctx.decision_time` | this Monday, 00:00 UTC |
+| `ctx.universe` | this week's coins: `symbol`, `rank`, `median_quote_volume` |
+| `ctx.bars(field, hours=, symbols=None)` | table of hourly bars, one column per coin. Fields: `open high low close volume quote_volume trades taker_buy_volume taker_buy_quote_volume`. Missing hours are NaN. At most 17,520 hours |
+| `ctx.benchmark("BTC", field, hours=)` | the same for BTC or ETH, as one series |
+| `ctx.funding(days=, symbols=None)` | funding payments: `funding_time symbol rate mark_price interval_hours`. A positive rate is paid by longs to shorts. Empty in one hidden test |
+| `ctx.membership_history(weeks=)` | the coin lists of past weeks |
+| `ctx.notices()` | announced delistings: `symbol kind announced_at settlement_at` |
+| `ctx.account` | `equity cash high_water maximum_drawdown halted positions` |
+| `ctx.previous_book` | your last valid book, or `None` |
+| `ctx.limits` | the limits of a book. Use these, do not type the numbers |
+
+`symbols` may name any coin that has been in the list up to this week.
+
+## Helpers in `t62sdk`
+
+- `enforce_exposure_limits(weights, ctx.limits)`: trims weights until they respect every limit.
+- `dual_window_vol(hourly_returns, weights)`: yearly volatility of a book, the larger of its last 7
+  and 21 days.
+- `stop_from_vol(daily_volatility, multiple, limits=ctx.limits)`: stop distances per coin.
+- `drawdown_risk_scale(ctx.account)`: 1.0 near the peak, falling to 0.2 at a 9% drawdown. It protects
+  the account from the 15% limit, but a book that stays below its peak stays small.
+- `factor_health_scale(weekly_returns)`: smaller while a signal's own recent weeks are bad.
+- `crash_de_risk_scale(close)`: smaller during a market fall or a volatility jump.
+- `xs_rank`, `xs_zscore`, `winsorize`, `ewm_vol`, `realized_vol`, `funding_annualised`,
+  `make_valid`, `neutralize`, `covariance`.
+
+## Research
+
+```python
+import sys; sys.path.insert(0, "/work/kit")
+from t14data import TrainingData        # raw tables: .panel("close"), .funding(), .membership()
+from backtest import Tape, simulate, summary
+
+tape = Tape()                                            # load once
+result = simulate(tape, build_strategy, configuration)   # about 15 seconds for all years
+print(summary(result))                                   # Sharpe, unique Sharpe, limits
+```
+
+`simulate` follows the official engine closely: on the reference books the Sharpe ratios differ by
+less than 0.01. Pass `start=` and `end=` (Mondays) to replay part of the years.
+`tape.remove_funding()` turns the tape into a market without funding payments.
+
+To test an idea on coins it was not tuned on, tune it on one half of the coins and look at the other
+half once: keep only some columns of the coins inside your own `decide()` while you research.
