@@ -5,7 +5,7 @@ Runs all 12 teams through 3 sequential IS research rounds each:
 - Every team runs inside a kernel-isolated `bwrap` jail with ONLY:
   - /work/lane (writable team workspace),
   - /work/kit (read-only audited participant kit),
-  - /work/data/training (read-only training mount strictly clipped at the published wall 2023-06-26T00:00:00Z),
+  - /work/data/training (read-only training mount strictly clipped at the published wall 2026-12-21T00:00:00Z),
   - locked Python 3.13 venv (read-only),
   - the pinned Hermes agent runtime (read-only install + per-team isolated HERMES home carrying
     ONLY the alibaba-token-plan provider config and key; the organizer's own ~/.hermes config,
@@ -401,7 +401,7 @@ def build_prompt(
         f"You are operating inside the Hermes agent harness with terminal, file and code-execution tools. This conversation is your ONLY "
         f"round session and it will be discarded: everything you want to keep MUST be written to /work/lane before you finish.\n"
         f"Your ONLY workspace is /work/lane. The read-only kit is /work/kit and the clipped training mount is /work/data/training "
-        f"(2021-10-04 up to the PUBLISHED WALL at 2023-06-26 UTC exclusive; no bar beyond the wall exists in your mount).\n\n"
+        f"(2021-10-04 up to the PUBLISHED WALL at 2026-12-21 UTC exclusive; no bar beyond the wall exists in your mount).\n\n"
         f"ASSIGNED STRATEGY FAMILY: {family}\n"
         f"  Mechanism: {family_obj.mechanism}\n"
         f"  Typical regime profile: {family_obj.expected_regime_strength}\n"
