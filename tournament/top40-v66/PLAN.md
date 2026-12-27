@@ -130,3 +130,15 @@ Roberto sees every result, whatever the verdict.
 | 7 | Catchup desk | |
 
 CPUs 0 and 19 only. A paper desk uses CPU 19 for about two minutes a day and must not be disturbed.
+
+## For the next edition
+
+Found while running this one. Roberto, 2026-12-27: the next edition is strict about these.
+
+1. **Blind from the first minute.** No earlier edition in rules, prompts, feedback or data, nor in a
+   name that a team can see: the Python folder and the paths in the jail's process list still say V65.
+   `test_teams_hear_nothing_about_earlier_editions` must pass before the trial, and must cover names too.
+2. **The score stands on its own** and is the same for every team from the first round to the last.
+3. **The same time for every team.** A stopped round goes on with the time it had left, from the start.
+4. **Memory limits from the start**, in the trial too: 2 GB a team program, 7 GB in all, and grading (5 GB)
+   waits for free memory.
