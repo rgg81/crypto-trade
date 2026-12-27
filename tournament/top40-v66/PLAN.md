@@ -1,0 +1,109 @@
+# Top 40 V66: "Time Machine"
+
+Approved by Roberto on 2026-12-26: "yes go ahead with V66", including spot data and bets on market
+direction. V65's rules hold unless this file changes them.
+
+## Why
+
+- V65's 12 teams were largely one bet: one driver explains about half of their holdout returns.
+  All 12 together scored -0.07 on the top 40 and -0.31 on the next 40.
+- V65's holdout is opened, so it cannot test anything again. It becomes training data.
+- V65 needs two years of paper trading for proof. V66 looks for proof in a market that no edition and no
+  team here has used: Binance spot before futures data starts.
+
+## Data
+
+| Part | What | Who sees it |
+|---|---|---|
+| **Visible** | Futures 2020-07-06 to 2026-12-20, two thirds of all coins, graded from 2021-01-18 | Teams |
+| **Hidden coins** | The other third of all coins, 2022-04-04 to 2026-12-20 | Nobody until the field ends |
+| **Hidden era** | Spot, spring 2018 to 2020-06-28, top 40 and next 40 | Nobody until the final book is fixed |
+| **Catchup** | Live, all coins, from the first Monday after the result | Nobody |
+
+- **Coins are split by a formula, not by rank.** The plan Roberto saw said "coins ranked 81 to 160". The
+  teams' copy holds full price histories, and many of those coins were in the top 40 in other weeks,
+  so teams could have seen them. Instead a coin is hidden if `sha256("top40-v66:" + ticker) % 3 == 0`.
+  The formula was written down once and not tried in other versions. BTC and ETH are visible.
+- Each part has its own weekly list of 40 by V65's rule, ranked among its own coins. The visible list
+  has 26 coins in January 2021 and 40 from April 2021. The hidden list has 40 from April 2022.
+- Teams' data starts on 2020-07-06, after the hidden era ends. They are told that one hidden test has
+  no funding payments, not which years it covers.
+- **Spot prices.** Most coins traded against Bitcoin then. A price in dollars is the USDT pair once that
+  pair is 30 days old, before that the Bitcoin pair times the price of Bitcoin. Volumes of both pairs are
+  added. Coins that vanished are included and closed at the worst price of their last 7 days.
+- A coin priced below 100 satoshi without a USDT pair is left out of that week's list: there, one price
+  step is more than 1% and looks like profit for a model that buys dips.
+
+## Field
+
+12 `auto` teams, 3 rounds of 90 minutes, at most 5 parameters, V65's jail, engine and doubled costs.
+
+**One idea per team.** Nobody else has it, and the team must stay with it:
+
+| Team | Idea |
+|---|---|
+| 01 | Market direction by trend: be long or short the whole market |
+| 02 | Market direction by crowd behaviour: breadth, buying pressure, how much coins move together |
+| 03 | Coin age: how coins behave after listing and as they get old |
+| 04 | Aftermath of forced selling and buying: long wicks with extreme volume |
+| 05 | Late followers: coins that react to Bitcoin, Ether or leading coins with a delay |
+| 06 | Clock patterns: hours and weekdays at which a coin is bought or sold |
+| 07 | Lottery coins: extreme past jumps and high risk are overpaid, calm coins underpaid |
+| 08 | Attention: unusual volume, and what follows when it comes with or without a price move |
+| 09 | Close relatives: groups of coins that move together, and the return after one drifts away |
+| 10 | Trapped holders: today's price against the prices at which past buyers bought |
+| 11 | One machine-learning model over many features, trained only on the past inside `decide()` |
+| 12 | Free choice: an idea that is on nobody else's list |
+
+- **Copying the shared bet earns nothing.** Teams are scored on what is left after removing two things
+  from their returns: V65's final book and the average of the 40 coins. Teams get both series for the
+  visible years, and the local simulator shows the same **unique Sharpe**.
+- Bets on market direction are allowed: the limit on longs minus shorts as a share of what is
+  invested is gone. The limits of 45% of capital and a market beta of 0.5 stay.
+- A single book may have a weak market condition. The final book may not.
+
+## How it is decided
+
+**1. Hidden coins choose the team.** Every book runs once. A book joins the final book if it is safe
+(V65's limits), its Sharpe is above zero and its unique Sharpe is above zero. All that pass join.
+A member's share of risk is proportional to its unique Sharpe; its volatility comes from the visible
+years. In a simulation this was as good as or better than taking the best 1, 3, 4, 5 or 6
+(`tools/v66_pass_rates.py`).
+
+**2. The hidden era tests the final book.** One book, one try, half of the money on the top 40 and half
+on the next 40:
+
+| Verdict | Rule |
+|---|---|
+| **Proven there** | Sharpe above zero with 95% one-sided confidence, drawdown below 15%, and no loss above 7.5% in all crash, all rally or all flat quarters together, at 10% volatility |
+| **Positive** | Sharpe above zero, but not all of the above |
+| **Failed** | Sharpe zero or below: the edition ends without a final book |
+
+V65's final book and 40 random books run through the same test for comparison. The other teams' books
+run there only for information, after the verdict is written.
+
+**3. Catchup.** A book that is proven there or positive goes on paper, by V65's catchup rules.
+
+Books see every result, and so does Roberto, whatever the verdict.
+
+## What the hidden era cannot show
+
+- Spot had no funding payments and shorting was hard. It tests whether an idea works, not what it would
+  have earned. Costs are today's doubled futures costs, because that is where it would trade.
+- Everybody knows roughly what Bitcoin did in those years, the AI behind the teams too. Coin names and
+  dates are forbidden in the code, and teams are not told that this era is used.
+- The account is small enough there that the volume limit does not bind.
+
+## Steps
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Plan and rules | Written 2026-12-27 |
+| 2 | Data: spot archive, three stores, the teams' copy | |
+| 3 | Rules in code, frozen before any hidden result | |
+| 4 | Kit with the unique Sharpe, twelve ideas, field runner; one short trial | |
+| 5 | Field: 36 rounds | |
+| 6 | Hidden coins, final book fixed and committed, then the hidden era once | |
+| 7 | Catchup desk | |
+
+CPUs 0 and 19 only. V65's paper desk uses CPU 19 for about two minutes a day and must not be disturbed.
