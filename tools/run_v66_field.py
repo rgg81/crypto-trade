@@ -1,12 +1,16 @@
 """Run V66's field: 12 teams, 3 rounds each, graded by the same exam as the hidden tests.
 
-    taskset -c 19 uv run python tools/run_v66_field.py                    # starts or resumes
+To start or resume, and a separate dry run:
+
+    systemd-run --user --scope --unit=v66-field -p MemoryMax=14G -p MemorySwapMax=0 -- \\
+        choom -n 700 -- nice -n 10 taskset -c 19 .venv/bin/python tools/run_v66_field.py
     taskset -c 19 uv run python tools/run_v66_field.py --trial --teams team-01 --rounds 2 \\
-        --seconds 900                                                     # a separate dry run
+        --seconds 900
 
 A team is an LLM agent in a sealed jail (v66_jail.py). It sees its own folder, the kit and the
 visible data, and reaches no address but the model's. Quota waits and gateway checks are V63's.
 Grading runs on CPU 19, one book at a time; the teams share CPUs 0 and 19.
+The memory limit matters: a team's own script once took 41 GB, which starves the paper desks.
 
 A round is lost only if its files stay invalid after two repairs; then the last valid book stands.
 When the gateway or our own code fails, the round is not counted: run the tool again.
