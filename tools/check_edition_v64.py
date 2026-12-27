@@ -51,9 +51,12 @@ def main(argv=None) -> int:
     assert validated["evaluation"]["thresholds"]["maximum_absolute_net_exposure"] == 0.45
     assert validated["generalization"]["signal_test"]["vol_matched"] is True
     assert validated["generalization"]["signal_test"]["groups"] == 24
-    # V64 I6: family threshold must be REACHABLE for a 12-team field; 2 is the edition law
-    # (a 3-family blind stage-2 stayed hypothetical in the previous edition).
-    assert validated["generalization"]["stage2_ensemble"]["min_families"] == 2
+    # V64 I6 successor: the frozen V64 design carries NO stage-2 ensemble gate (the V63
+    # ensemble plan died with its edition). The checker follows the design, not stale pins:
+    # if a design ever re-adds the block, its family law must say 2.
+    ens = validated["generalization"].get("stage2_ensemble")
+    if ens is not None:
+        assert ens["min_families"] == 2
 
     # 1b. I1 feasibility-before-freeze: a valid certificate bound to THIS design must exist.
     cert_path = Path(args.feasibility) if args.feasibility else ROOT / "state/top40v64/feasibility.json"
