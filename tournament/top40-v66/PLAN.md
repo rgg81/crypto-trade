@@ -64,6 +64,9 @@ direction. V65's rules hold unless this file changes them.
   invested is gone. The limits of 45% of capital and a market beta of 0.5 stay. The kit's helper stops
   at 35%, so that price moves do not carry a one-sided book over the limit.
 - A single book may have a weak market condition. The final book may not.
+- **Teams aim for 5.5% volatility, not V65's 10%.** The hidden coins cover 4.7 years. At 10% a book with a
+  true Sharpe of 0.5 breaks the 15% drawdown limit 58% of the time, at 5.5% about one time in ten. The
+  final book's shares correct for volatility, so a small book loses nothing.
 
 ## How it is decided
 
@@ -113,8 +116,8 @@ Roberto sees every result, whatever the verdict.
 | 1 | Plan and rules | Written 2026-12-27 |
 | 2 | Data: spot archive, stores (`tools/v66_build_data.py`), the teams' copy | Done |
 | 3 | Rules in code, frozen before any hidden result (`FROZEN.json`) | Done |
-| 4 | Kit with the unique Sharpe, twelve ideas, field runner; one short trial | Built, trial next |
-| 5 | Field: 36 rounds (`tools/run_v66_field.py`) | |
+| 4 | Kit with the unique Sharpe, twelve ideas, field runner; one short trial | Done. The trial (2 teams, 2 rounds) changed the volatility target above. It also led to a test of the 18% stop limit on visible data: a wider one helped nothing consistently, so it stays |
+| 5 | Field: 36 rounds (`tools/run_v66_field.py`) | Started 2026-12-27 |
 | 6 | Hidden coins, final book fixed and committed, then the hidden era once (`tools/v66_tests.py`) | |
 | 7 | Catchup desk | |
 

@@ -15,7 +15,7 @@ import pandas as pd
 from crypto_trade.tournament.v9 import data_repository as repo
 from crypto_trade.tournament.v9.snapshot import build_is_mount
 from crypto_trade.tournament.v65 import exam as v65
-from crypto_trade.tournament.v66 import design, exam, verdict
+from crypto_trade.tournament.v66 import design, exam, feedback, verdict
 
 KIT = design.HOME / "kit"
 TRAINING = Path.home() / ".top40v66-stage/training"
@@ -43,7 +43,7 @@ def rules() -> dict:
             "book_limits": engine["book_limits"],
         },
         "safety": value["safety"] | {"maximum_drawdown": verdict.MAXIMUM_DRAWDOWN},
-        "target_volatility": verdict.TARGET_VOLATILITY,
+        "target_volatility": feedback.AIM,
         "maximum_parameters": value["field"]["maximum_parameters"],
         "quarters": {str(pd.Timestamp(day).date()): kind for day, kind in blocks.items()},
     }

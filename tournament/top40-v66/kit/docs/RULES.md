@@ -61,8 +61,12 @@ What this means for your code:
 | Trading costs | at most 5% of capital per year |
 | Weeks with an invalid book | at most 1%, and **the first one closes the account for good** |
 
-**Aim for 10% yearly volatility.** Feedback flags anything outside 8% to 12%. A Sharpe ratio does
-not improve with size, but a book that is too large meets the 15% drawdown limit.
+**Aim for 5.5% yearly volatility, between 4% and 7%.** The hidden test lasts almost five years, and in
+that time a good book of 10% volatility meets the 15% drawdown limit more often than not. A small book
+loses nothing: its share in the combined book is raised to match.
+
+**Measure with stops and costs from the start.** Ideas look much better in a quick study without them.
+Use `simulate` early, and take its number, not the study's.
 
 **A weak market condition is allowed.** Your book is one part of a team. Do not add a second effect only
 to repair a bad quarter.

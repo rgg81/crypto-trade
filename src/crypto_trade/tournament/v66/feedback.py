@@ -10,6 +10,9 @@ from crypto_trade.tournament.v65 import feedback as v65
 
 from . import verdict
 
+# Over the hidden coins' 4.7 years a good book of 10% volatility often meets the 15% drawdown limit.
+AIM, VOLATILITY_RANGE = 0.055, (0.04, 0.07)
+
 
 def measure(result: Mapping, common: pd.DataFrame) -> dict:
     """V65's measurements and the unique Sharpe. ``common`` covers the same days."""
@@ -36,11 +39,11 @@ def text(
     """The feedback file. ``rounds`` are this team's own measurements so far, in order."""
 
     now = rounds[-1]
-    low, high = v65.VOLATILITY_RANGE
+    low, high = VOLATILITY_RANGE
     notes = [f"- **Breaks a limit of the hidden test: {name}.**" for name in now["failed"]]
     if not low <= now["volatility"] <= high:
         notes.append(
-            f"- Volatility is {now['volatility']:.1%}; aim for 10% "
+            f"- Volatility is {now['volatility']:.1%}; aim for {AIM:.1%} "
             f"(between {low:.0%} and {high:.0%})."
         )
     if now["halted"]:
