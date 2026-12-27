@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 from types import SimpleNamespace
 
@@ -117,6 +119,44 @@ def test_a_dead_service_costs_no_round(played):
 def test_a_session_that_dies_halfway_gets_its_time_back(played):
     given, research = played((1, 2000.0, "reset", GOOD), (0, 3000.0, "done", None))
     assert research() == ([], 1) and given == [5400, 3400]
+
+
+def test_a_round_stopped_from_outside_goes_on_with_the_time_left(played, tmp_path):
+    given, research = played((0, 3000.0, "done", GOOD))
+    log = tmp_path / "state/field/team-01/r1/session.log"
+    log.parent.mkdir(parents=True)
+    header = "\n=== {} model auto, cpu 0, {} s ===\n{{}}\n"
+    log.write_text(
+        header.format("2026-12-27T10:00:00Z", 5400) + header.format("2026-12-27T12:00:00Z", 4000)
+    )
+    stopped = pd.Timestamp("2026-12-27T12:10:00Z").timestamp()
+    os.utime(log, (stopped, stopped))
+    assert research() == ([], 1) and given == [3400]
+
+
+def test_a_team_that_was_stopped_is_told_so():
+    assert "Your folder is empty" in field.prompt("team-01", 1, 90)
+    told = field.prompt("team-01", 1, 60, stopped=True)
+    assert "Your folder is empty" not in told and "stopped your last session" in told
+
+
+def test_grading_waits_for_free_memory(monkeypatch):
+    assert field.free_gb() > 0
+    free, waited = iter([3.0, 7.9, 8.1]), []
+    monkeypatch.setattr(field, "free_gb", lambda: next(free))
+    monkeypatch.setattr(field.time, "sleep", waited.append)
+    field.wait_for_memory()
+    assert len(waited) == 2
+
+
+def test_a_teams_program_gets_two_gigabytes_and_is_killed_first(tmp_path):
+    folders = {"kit": tmp_path, "data": tmp_path, "home": tmp_path}
+    argv = field.v66_jail.v65_jail.jail(tmp_path, command=["true"], **folders)
+    before = argv[: argv.index("bwrap")]
+    script = "import resource as r; print(open('/proc/self/oom_score_adj').read(), end='');"
+    script += "print(r.getrlimit(r.RLIMIT_DATA)[1]); bytearray(3 << 30)"
+    ran = subprocess.run([*before, sys.executable, "-c", script], capture_output=True, text=True)
+    assert ran.stdout.split() == ["1000", str(2 << 30)] and "MemoryError" in ran.stderr
 
 
 def test_a_quota_stop_waits_and_goes_on(played):

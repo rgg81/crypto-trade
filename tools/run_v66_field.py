@@ -2,16 +2,17 @@
 
 To start or resume, and a separate dry run:
 
-    systemd-run --user --scope --unit=v66-field -p MemoryMax=6G -p MemorySwapMax=0 -- \\
-        choom -n 700 -- nice -n 10 taskset -c 19 .venv/bin/python tools/run_v66_field.py
+    systemd-run --user --scope --unit=v66-field -p MemoryMax=7G -p MemorySwapMax=0 -- \\
+        choom -n 500 -- nice -n 10 taskset -c 19 .venv/bin/python tools/run_v66_field.py
     taskset -c 19 uv run python tools/run_v66_field.py --trial --teams team-01 --rounds 2 \\
         --seconds 900
 
 A team is an LLM agent in a sealed jail (v66_jail.py). It sees its own folder, the kit and the
 visible data, and reaches no address but the model's. Quota waits and gateway checks are V63's.
 Grading runs on CPU 19, one book at a time; the teams share CPUs 0 and 19.
-The memory limit matters: a team's own script once took 41 GB, which starves the paper desks. A
-backtest needs 0.6 GB. A stopped round starts again with full time and the files already written.
+The memory limits (7 GB in all, 2 GB for a team's program) matter: a team's script once took 41 GB,
+which starves the paper desks. Grading needs 5 GB for a minute and waits until 8 GB are free.
+A stopped round goes on with the time it had left.
 
 A round is lost only if its files stay invalid after two repairs; then the last valid book stands.
 When the gateway or our own code fails, the round is not counted: run the tool again.
@@ -24,6 +25,7 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -50,6 +52,7 @@ TEAMS = list(IDEA)
 TEAM_CPUS = (0, 19)  # with the grading on 19, V66 uses two CPUs in all
 REFERENCES = ("long", "momentum", "trend", "carry", "mix")
 REPAIRS, REPAIR_SECONDS = 2, 1200
+GRADING_GB = 8
 FILES = ("strategy.py", "configuration.json")
 KEPT = (*FILES, "NOTES.md", "final.json")
 
@@ -65,6 +68,16 @@ def say(text: str) -> None:
     print(f"[{v63.utc_now()}] {text}", flush=True)
 
 
+def free_gb() -> float:
+    lines = Path("/proc/meminfo").read_text().splitlines()
+    return next(int(x.split()[1]) for x in lines if x.startswith("MemAvailable")) / 2**20
+
+
+def wait_for_memory() -> None:
+    while free_gb() < GRADING_GB:
+        time.sleep(15)
+
+
 def kit_hash() -> str:
     digest = hashlib.sha256()
     for path in sorted(p for p in KIT.rglob("*") if p.is_file() and "__pycache__" not in p.parts):
@@ -72,7 +85,19 @@ def kit_hash() -> str:
     return digest.hexdigest()
 
 
-def prompt(team: str, number: int, minutes: int, problems: list[str] | None = None) -> str:
+def time_left(log: Path) -> int | None:
+    """The seconds a session had left when it was stopped from outside, or None without one."""
+
+    if not log.exists():
+        return None
+    begun, given = re.findall(r"^=== (\S+) model .*, (\d+) s ===$", log.read_text(), re.M)[-1]
+    used = log.stat().st_mtime - pd.Timestamp(begun).timestamp()
+    return max(REPAIR_SECONDS, int(given) - round(used))
+
+
+def prompt(
+    team: str, number: int, minutes: int, problems: list[str] | None = None, stopped: bool = False
+) -> str:
     rounds, name = design.load()["field"]["rounds"], IDEA[team]
     check = f"/work/kit/py /work/kit/check_lane.py /work/lane --idea {name}"
     if problems:
@@ -82,16 +107,23 @@ def prompt(team: str, number: int, minutes: int, problems: list[str] | None = No
             f"{listed}\n\nRepair them, keep your idea, and run `{check}` until it prints CHECK "
             f"PASSED. The rules are in /work/kit/docs/RULES.md. You have {minutes} minutes.\n"
         )
+    start = (
+        "The organizers stopped your last session in this round, through no fault of yours. What "
+        "you wrote is still in /work/lane: look at it first and go on from there. "
+        if stopped
+        else ""
+    )
     if number == 1:
-        start = (
-            "Your folder is empty. Read /work/kit/docs/RULES.md and /work/kit/docs/API.md first. "
+        start += "" if stopped else "Your folder is empty. "
+        start += (
+            "Read /work/kit/docs/RULES.md and /work/kit/docs/API.md first. "
             "/work/kit/templates/ holds a book that shows the form; its signal is not yours. "
             "Before you build a book, measure your effect directly: what do coins (or the market) "
             "do in the week after your signal, and is it there in most years and in both halves of "
             "the coins?"
         )
     else:
-        start = (
+        start += (
             "Your folder holds everything you left in it. Read feedback.md first: it is the "
             "official result of your last round, next to simple reference books. Then read your "
             "NOTES.md. Work on your unique Sharpe with a better understanding of your idea, one "
@@ -118,7 +150,8 @@ def prompt(team: str, number: int, minutes: int, problems: list[str] | None = No
         f"/work/lane is your folder and the only place that is kept: this conversation is not. "
         f"/work/kit is the kit and /work/data/training the visible data, both read-only. There is "
         f"no network. In the terminal, run Python as /work/kit/py: any other Python here, the code "
-        f"tool's too, has no numpy.\n\n{start}\n{last}\n"
+        f"tool's too, has no numpy. A program gets at most 2 GB of memory: load only the columns "
+        f"you need, as float32, and run one heavy script at a time.\n\n{start}\n{last}\n"
         f"You have {minutes} minutes. After that your files are graded as they are.\n"
         f"1. By minute {minutes * 2 // 5}, have a book in /work/lane that passes `{check}`. "
         f"Improve it from there.\n"
@@ -180,6 +213,7 @@ class Field:
 
     def grade(self, strategy: Path, configuration: dict) -> tuple[dict, list[str]]:
         with self.grading:
+            wait_for_memory()
             result = exam.replay(strategy, KIT, configuration, self.store, self.design, "visible")
         return feedback.measure(result, self.common), result["errors"]
 
@@ -204,7 +238,8 @@ class Field:
         lane, log = stage / "lane", self.record(team, number) / "session.log"
         lane.mkdir(parents=True, exist_ok=True, mode=0o700)
         log.parent.mkdir(parents=True, exist_ok=True)
-        problems, attempt, failures, waits, seconds = None, 0, 0, 0, self.seconds
+        left = time_left(log)
+        problems, attempt, failures, waits, seconds = None, 0, 0, 0, left or self.seconds
         while True:
             before = {n: (lane / n).read_bytes() for n in FILES if (lane / n).is_file()}
             offset = log.stat().st_size if log.exists() else 0
@@ -213,7 +248,7 @@ class Field:
                 kit=KIT,
                 data=self.mount,
                 home=home,
-                prompt=prompt(team, number, seconds // 60, problems),
+                prompt=prompt(team, number, seconds // 60, problems, left is not None),
                 model=self.design["field"]["model"],
                 cpu=TEAM_CPUS[TEAMS.index(team) % len(TEAM_CPUS)],
                 seconds=seconds,
