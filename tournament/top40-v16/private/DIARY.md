@@ -376,3 +376,22 @@ the el spec (max_drawdown == governor halt, 15%) plus 3x-cost-chronic damage is 
 residual wall and belongs to Roberto, not to more config roulette. Cross-edition note (read-only):
 V65 runs the same corrected tape with NO host-stress suite in its frozen design — its session
 solved this wall by law-shape, not tuning; V64's stress armor stays unless Roberto re-opens it.
+
+### sweep-7 anatomy: densified breakouts pass el (dd 1.4-2.1%!) but never engage — flat ALL crisis folds
+boE..boI: activity/breadth/concentration fail at both costs; crisis folds net 0.0000 (flat);
+sign 0/20. The breakout mode at bd3-5/sd2-3/ps12 produced near-dust books on the corrected tape;
+boG (bd5/sd3) and boH (bd3/sd2) returned BIT-IDENTICAL paths -> the weekly decision grid likely
+snaps these knob pairs to the same signal schedule; noted, family dead for cert purposes anyway.
+### el curve measured across all archived legs (no more guessing)
+Pre-halt points (f2-era shapes): nrv vt~0.10 10.93% PASSED; carry vt~0.12 12.22% PASSED;
+tilt vt~0.12 13.19% PASSED. Every leg vt >= 0.17: halted, pinned 15.01-15.27% (fail 15.00 cap).
+Pivot vt ~0.15-0.17. Fold-2 floor: -2.36 at 0.17 / -2.28 at 0.175 / -2.19 at 0.18 / -2.17 stop-1.25.
+=> overlap band vt 0.15-0.17 x stop 1.25 (+ per_side 7 turnover relief) = sweep-8 (five legs).
+If sweep-8 yields >=2 three-level-clean witnesses: rebind -> re-cert f5 -> kit/release/field.
+If 0: EL-SPEC ESCALATION to Roberto — the stress maximum_drawdown 0.15 equals the engine halt
+governor 0.15, so ANY book that touches the governor auto-fails el; with corrected-tape chronic
+3x-cost damage the surviving band may require vt <= 0.16 books that then fail fold-2 — the window
+may be provably empty, making this a data-correction-era criteria mismatch, not a team failure.
+Candidate repair (evidence-derived, NOT witness-reverse-fit): raise ONLY execution_liquidity
+specs (maximum_drawdown/maximum_loss) to ~0.20 so el measures damage boundedness, leaving the
+governor to enforce survivability. Awaiting sweep-8 numbers before proposing.
