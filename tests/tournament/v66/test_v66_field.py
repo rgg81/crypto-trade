@@ -140,6 +140,12 @@ def test_a_team_that_was_stopped_is_told_so():
     assert "Your folder is empty" not in told and "stopped your last session" in told
 
 
+def test_teams_hear_nothing_about_earlier_editions():
+    texts = [field.prompt(t, n, 90, stopped=s) for t in field.TEAMS for n in (1, 3) for s in (0, 1)]
+    texts += [path.read_text() for path in (field.KIT / "docs").glob("*")]
+    assert not [w for t in texts for w in re.findall(r"(?i)\bv\d\d\b|earlier tourn|trend book", t)]
+
+
 def test_grading_waits_for_free_memory(monkeypatch):
     assert field.free_gb() > 0
     free, waited = iter([3.0, 7.9, 8.1]), []

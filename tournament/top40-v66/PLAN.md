@@ -64,6 +64,10 @@ direction. V65's rules hold unless this file changes them.
   about the previous one." Until then V65's final book was removed as well, and it was to run in both
   hidden tests for comparison. No hidden test had run yet. Teams 01–08 had finished under the old score
   and teams 09–12 had not; every finished round was measured again from its stored daily returns.
+- **Teams are blind to earlier editions** (Roberto, 2026-12-27). Until 21:15 UTC they were not fully: every
+  team had read that an earlier tournament ended with a trend book, and had that book's daily returns
+  on the visible coins and years. They never had its code, any other result of it, or anything about
+  the hidden tests.
 - Bets on market direction are allowed: the limit on longs minus shorts as a share of what is
   invested is gone. The limits of 45% of capital and a market beta of 0.5 stay. The kit's helper stops
   at 35%, so that price moves do not carry a one-sided book over the limit.

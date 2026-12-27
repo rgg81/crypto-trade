@@ -109,9 +109,7 @@ def prompt(
         )
     start = (
         "The organizers stopped your last session in this round, through no fault of yours. What "
-        "you wrote is still in /work/lane: look at it first and go on from there. The score has "
-        "become simpler since you began: only the average of the coins is removed from your "
-        "returns, no longer a trend book (see RULES.md and docs/common.csv). "
+        "you wrote is still in /work/lane: look at it first and go on from there. "
         if stopped
         else ""
     )
