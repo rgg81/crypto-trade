@@ -395,3 +395,31 @@ may be provably empty, making this a data-correction-era criteria mismatch, not 
 Candidate repair (evidence-derived, NOT witness-reverse-fit): raise ONLY execution_liquidity
 specs (maximum_drawdown/maximum_loss) to ~0.20 so el measures damage boundedness, leaving the
 governor to enforce survivability. Awaiting sweep-8 numbers before proposing.
+
+
+### sweep-8 final geometry: the el wall is an architecture collision, not a sizing failure (ESCALATED to Roberto)
+Sweep-8 (tilt band, stop 1.25): tlP/tlQ/tlR passed ALL EIGHT stresses (el 14.18-14.90 unhalted),
+both-cost dd caps, activity/breadth/survival/set budget — and failed exactly ONE item each:
+crisis fold-2 loss (-2.58 to -2.75 vs -2.25 cap, over by 0.32-0.50pp). Opposite of sweeps 5-6:
+bigger tilts (tlK 0.18, tlN 0.19) PASS fold-2 (-2.19/-2.17) and everything else, but halt in el
+(15.02/15.03) because the coherent-stress overlay (bps x3 + 2h delay, WHOLE five-year path) adds
+~6pp of chronic drawdown on the corrected tape. Fold-2 demands vt >= ~0.18; el demands vt <=
+~0.165; the window is EMPTY for the tilt family and structurally identical for carry/nrv (all
+halt). ps7 variants add breadth+fold-1 walls. V63 certificate on the old (defective, ~2x smoother)
+tape: feasible=True — the same law and kit passed el there. The wall is a silent data-correction
+consequence, not a team-model failure.
+Architecture finding: the el bounded_drawdown spec ceiling 0.15 equals the engine halt governor
+0.15, and the halt PINS measured path dd at ~15.0x. Any ceiling ABOVE 15% is therefore VACUOUS
+(every book passes); any ceiling AT 15% makes el a pure "never-touch-the-governor under 3x costs"
+survival test. Raising the number cannot repair this — only the measurement's scope can.
+Proposed repair (option A, awaiting ruling): re-scope execution_liquidity damage checks to the
+stress EPISODE window (+ unwind tail), keep both ceilings at 0.15 EXACTLY, and add an explicit
+survives-under-stress requirement (not halted / not ruined) so chronic governor touches still
+fail. Whole-path chronic damage stays governed by bounded_loss (-0.15 net) and the normal-path
+12% dd gate. Predicted effect: tlK+tlN become cert-clean (episode-internal damage ~1-2pp from
+fold deltas) -> feasible=2 -> re-cert f5 -> kit/release/field. No team-facing NUMBER changes.
+Rejected: B (raise ceiling — vacuous), C (drop host stresses a la V65 — loses mandated armor),
+D (status quo — edition cannot certify any engaged book).
+Config-space exhaustion ledger for the record: f2/f3/f4 certs + sweeps 1-8 = 30 distinct kit
+configs + 432 puppet rules + degenerate probes; 0 three-level-clean. A is the only untried lever
+and it is criteria-class, hence escalated per round-law policy.
