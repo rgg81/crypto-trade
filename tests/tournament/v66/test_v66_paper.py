@@ -55,8 +55,10 @@ def desk(tmp_path, monkeypatch):
     return run
 
 
-def test_nothing_happens_before_the_first_monday(desk):
+def test_nothing_happens_before_the_first_monday(desk, tmp_path, capsys):
     assert desk("2027-01-03T10:20Z") == ([], None)
+    p.status(MONDAY, tmp_path)
+    assert "no results yet: the desk starts on 2027-01-04" in capsys.readouterr().out
 
 
 def test_two_accounts_and_half_of_the_money_on_each(desk, tmp_path, capsys):

@@ -93,6 +93,8 @@ def cycle(store: CausalStore, first: pd.Timestamp, books: dict, out: Path) -> li
 
 
 def status(first: pd.Timestamp, out: Path) -> None:
+    if not (out / "status.json").exists():
+        return print(f"no results yet: the desk starts on {first.date()}")
     now = json.loads((out / "status.json").read_text())
     print(f"V66 on paper since {first.date()}, last run {now['at'][:16]} UTC")
     print("| Account | Return | Sharpe | Drawdown | Weeks | Data until | |")
