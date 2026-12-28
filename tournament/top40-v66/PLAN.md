@@ -146,3 +146,9 @@ Found while running this one. Roberto, 2026-12-27: the next edition is strict ab
    session that keeps the desks, 2026-12-28).
 6. **An hour without bars on the whole exchange must not empty a week's list.** It did for the week of
    2020-02-10 in the hidden era.
+7. **A proper holdout in time, not hidden coins.** Roberto, 2026-12-28: "I prefer to have a proper holdout
+   then hidding half of the coins." Teams get every coin, but nothing from the holdout period. Hidden coins
+   were a weak test for bets on the whole market: their market moved with the visible one (daily
+   correlation 0.97), so teams 01 and 02 had practically seen those years.
+   Proposed, not decided: the holdout is the last two years, and 2018 to mid 2020, now opened, becomes
+   training data.
