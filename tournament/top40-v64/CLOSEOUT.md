@@ -64,6 +64,10 @@ from this edition.
 4. Each edition improves idea/code/tests from the previous, but teams are always NEW and blind:
    no knowledge of past editions or strategies leaks to lanes.
 
+**Full failure ledger and the next edition's design law: see `NEXT-EDITION.md` (same directory).
+Machine tripwire: `tools/simple/lint_edition_design.py` — running it against this edition's own
+frozen design.json reproduces exactly why it was shut.**
+
 ## What failed here, honestly
 
 - The forward-only amendment (b2d372ac) mis-solved the burned-history problem: it made every

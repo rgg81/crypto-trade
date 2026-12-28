@@ -506,3 +506,22 @@ caveats accepted as design properties, not bugs:
    re-apply it per R5-B sleeve-relative law.
 Field launched with this knowledge; nothing about the seal was relaxed.
 
+### 2026-12-28 (post-close) — V64 reflection, Roberto law encoded, next-edition plan
+
+- `tournament/top40-v64/NEXT-EDITION.md`: full failure ledger (F1 holdout-rule break and its
+  false premise "unseen by organizer"; F2 the v64 validator ENFORCED the forward geometry —
+  design.py L854-866 — so check-edition GREEN certified an unrenderable edition; F3 the 47 h
+  certification tax, sub-causes a-e incl. the el-ceiling==governor collision as a silent
+  data-correction consequence; F4 open debts: cert pass bar skips the full gate card, witnesses
+  lack family diversity, stress rows exempt from F3 re-derivation, missing-strategy.py attempt
+  burn; F5 clock arithmetic) + the V67 design law: sealed 104-week holdout INSIDE the corrected
+  tape (training wall >= 104w + maturity gap before tape end — executable today, geometry as
+  run by V65), verdict <= 14 d after field close, 26-week paper catchup for winners, forward-
+  class gates rejected as law, certification timeboxed (<=12 h, two-failure escalation rule,
+  migration collision audit on every generation swap), single-command certify-rebind with the
+  review-before-expensive-run ordering pin.
+- Tripwire committed: `tools/simple/lint_edition_design.py` (stdlib-only, namespace-agnostic).
+  Verified: V64's own frozen design.json FAILS with L1 (forward class) + L2 x2 (holdout 2027-29,
+  catchup 2029 outside coverage); the Roberto-law reference fixture
+  `tools/simple/fixtures/edition_design_roboto_law_reference.json` PASSES; negative fixtures
+  prove L3 (78-week holdout), L4 (wall inside seal), L5 (undeclared burned tail) each bind.
