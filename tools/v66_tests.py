@@ -146,6 +146,8 @@ class Tests:
         equity, period = self.in_era(books, shares), self.period("era_top")
         if volatility is None:
             volatility = verdict.visible_volatility(exam.daily(equity, period))
+            if not volatility:  # carry has nothing to trade on in a market without funding
+                return dict(verdict="never traded", sharpe=0.0, total=0.0, failed=[])
         basket = basket_returns(self.markets["era_top"], period)
         return verdict.proof(equity, basket, volatility=volatility)
 

@@ -83,6 +83,15 @@ def test_the_final_book_and_its_visible_volatility():
     assert t.choose({"c": results["c"]}, daily)["volatility"] is None
 
 
+def test_a_comparison_book_that_never_trades_does_not_stop_the_others(monkeypatch):
+    tests = object.__new__(t.Tests)
+    tests.design = d.load()
+    start, end = d.interval(tests.period("era_top"))
+    flat = pd.Series(1.0, pd.date_range(start, end, freq="h"))
+    monkeypatch.setattr(tests, "in_era", lambda *_: flat, raising=False)
+    assert tests.prove({}, {"carry": 1.0}, None)["verdict"] == "never traded"
+
+
 @engine
 def test_both_tests_run_end_to_end_and_resume(tmp_path):
     value = copy.deepcopy(d.load())
