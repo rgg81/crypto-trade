@@ -163,3 +163,14 @@ Pre-flight wall budget: ≤ 24 h (V64 spent 47 h on certification alone — the 
   `changed_since_freeze() == []`.
 - Next: Step 4 kit build + team data mount (`v68_build_kit.py data`), blindness audit, two-team
   trial; then Step 5 field.
+
+## 11. Stage separation (found at Step 4, 2026-12-28)
+
+`v67_jail.STAGE` is `~/.book-lab` and `prepare()` replaces `STAGE/kit` **in place** whenever the
+repo kit changes digest. V67's field was live: a V68 trial on the shared path would have swapped
+V67's running teams' kit mid-round. V68 therefore runs on its own neutral stage:
+`v68_jail.STAGE = ~/.desk-lab` (venv/python copied from `~/.top40v65-stage` by `_toolchain`,
+data mounts rebuilt from the same sealed generations, `~/.book-lab` untouched). Rule recorded:
+**one live edition, one stage; never run two fields against one stage directory.**
+The teams' data mounts were audited sealed-clean: spot weeks end 2020-06-22, futures weeks end
+2024-06-17; no manifest, no generation ids, nothing from 2024-07 onward on the mount.
