@@ -104,7 +104,7 @@ def read_idea(path: Path) -> dict | None:
         return None
     if not isinstance(found, dict):
         return None
-    idea = {key: " ".join(str(found.get(key, "")).split())[:600] for key in IDEA_KEYS}
+    idea = {key: " ".join(str(found.get(key, "")).split())[:1200] for key in IDEA_KEYS}
     return idea if all(idea.values()) else None
 
 
@@ -316,7 +316,7 @@ class Field:
             seconds=seconds,
             log=log,
         )
-        usual = ("hermes-agent", "models.dev", "openrouter.ai", "githubusercontent")
+        usual = ("hermes-agent", "models.dev", "openrouter.ai", "githubusercontent", "/models")
         if other := {x for x in refused if not any(name in x for name in usual)}:
             say(f"{team}: refused {sorted(other)}")
         return code, spent
@@ -351,7 +351,8 @@ class Field:
         left, ideas = time_left(log), self.ideas()
         others = [ideas[t] for t in self.order if t != team]
         (lane / "taken.md").unlink(missing_ok=True)  # it could be a link to our own files
-        (lane / "taken.md").write_text(f"# Ideas of the other teams\n\n{listed(others)}\n")
+        if number == 1:  # only then may an idea be replaced; later texts would show results
+            (lane / "taken.md").write_text(f"# Ideas of the other teams\n\n{listed(others)}\n")
         problems, attempt, failures, waits, seconds = None, 0, 0, 0, left or self.seconds
         while True:
             before = {n: (lane / n).read_bytes() for n in FILES if (lane / n).is_file()}
@@ -416,7 +417,7 @@ class Field:
             for team in self.order:
                 if idea := read_idea(self.record(team, 1) / "idea.json"):
                     if idea != self.ideas()[team]:
-                        say(f"{team} replaced its idea: {idea['title']}")
+                        say(f"{team} changed its idea: {idea['title']}")
                         self.keep_idea(team, idea)
         references = self.references()
         shared = feedback.shared_part([references[name] for name in SHARED], self.averages)

@@ -17,7 +17,7 @@ PATH = "/compatible-mode/v1/chat/completions"
 PLAIN = frozenset(
     "messages stream stream_options tools tool_choice parallel_tool_calls max_tokens stop seed "
     "max_completion_tokens temperature top_p enable_thinking preserve_thinking thinking_budget "
-    "reasoning_effort".split()
+    "reasoning_effort response_format".split()
 )
 SILENCE = 900  # seconds without a byte from the model
 
