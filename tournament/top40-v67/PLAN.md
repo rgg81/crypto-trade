@@ -1,6 +1,6 @@
 # Top 40 V67: "All Weather"
 
-**Status: waiting for Roberto's approval.** Written 2026-12-28.
+**Status: approved by Roberto on 2026-12-28 ("yes go ahead, approved"); running.**
 
 **Goal:** general models that earn money in crash, rally and flat markets, proven on dates that no team has seen.
 
@@ -30,8 +30,8 @@ holdout and 6 months catch up", and yes to a catchup on past data, July to Decem
 - The first graded futures week is the first one with 40 coins. The half year before it is history only.
 - One free week lies between the teams' data and the holdout, so that no weekly return touches both.
 - **Types of market** (91 days; crash: the average coin loses 15% or more; rally: it gains 20% or more):
-  the teams see about 10 crash, 6 rally and 7 flat quarters. The holdout has 3 crash, 1 rally and 4 flat, the
-  catchup 1 rally and 1 crash. This was counted on two thirds of the coins; step 2 counts again with all.
+  the teams see 10 crash, 5 rally and 8 flat quarters (counted with all coins). The holdout has 3 crash, 1 rally and
+  4 flat, the catchup 1 rally and 1 crash (counted on two thirds of the coins before the start).
 - An hour that is missing on the whole exchange no longer empties a week's list.
 - Costs are twice today's futures costs, in every part.
 
@@ -72,20 +72,21 @@ the best three, and better than equal shares or the best one alone. The final bo
 | **Positive** | It makes money in the catchup, but misses something above |
 | **Failed** | It makes no money in the catchup, or no book passed the holdout: the edition ends without a final book |
 
-**Tournaments without skill** show what luck alone gives. 40 random books run through both periods. Their average result
-is set to zero, and 1,000 make-believe tournaments of 12 go through the same rules.
+**Tournaments without skill** show what luck alone gives. The 12 teams' own results get their average set to zero, and
+1,000 make-believe tournaments with reshuffled months go through the same rules. 20 random books also run through both periods, for
+information.
 
 After the verdict, every single book also runs in the catchup, for information. Roberto sees every result, with every positive
 Sharpe and the reasons for and against it, and decides what goes on paper.
 
-**How often the verdict falls** (`tools/v67_pass_rates.py`; repeated with the real code in step 3):
+**How often the verdict falls** (`tools/v67_pass_rates.py`, with the real code):
 
 | If in truth... | Proven | Positive | Failed |
 |---|---|---|---|
-| no team has skill | 4% | 45% | 51% |
-| 3 of 12 teams have a Sharpe of 0.7 | 20% | 45% | 34% |
-| 3 of 12 teams have 1.0 | 39% | 36% | 25% |
-| 6 of 12 teams have 0.7 | 37% | 38% | 25% |
+| no team has skill | 6% | 42% | 52% |
+| 3 of 12 teams have a Sharpe of 0.7 | 17% | 46% | 37% |
+| 3 of 12 teams have 1.0 | 36% | 42% | 22% |
+| 6 of 12 teams have 0.7 | 35% | 42% | 23% |
 
 So "proven" can be trusted, "positive" only earns a place on paper, and **a good edition still fails one time in
 four, because six months are short.** No rule can repair that.
@@ -141,3 +142,14 @@ two-market score, the idea draft, the overlap check, the time split and the make
 - **Data from outside crypto** (S&P 500, VIX, dollar). It can be had, but the engine that all paper desks share would have to change.
 - **More rounds or teams.** Roberto prefers new ideas and new editions over more tuning.
 - **Hidden coins.** They move with the visible ones (0.97) and were a weak test.
+
+## 10. Changed in step 3, before the freeze
+
+Random books pick unrelated coins, yet their results correlate at 0.6. The cause is the stop loss: on violent days it closes
+the losing side of every book, so all books then move alike. Two rules follow from that:
+
+1. **Overlap** is measured after removing this shared part. Otherwise different ideas would count as copies.
+2. **The line of luck** comes from the 12 teams' own books, not from random books. Random books move together more than
+   the teams' will, and would have made "proven" too easy.
+
+Random books lose on the teams' years (Sharpe -0.6 on spot, -0.3 on futures), so stops alone earn nothing.
