@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Check a lane before the round ends: the files, the rules for source code, and a short replay.
+"""Check a lane before the round ends: files, rules for source code, every week of both markets.
 
     /work/kit/py /work/kit/check_lane.py /work/lane
 
-The organizer runs the same checks, plus a stricter review of the source, before grading.
+FAIL lines must be repaired. LIMIT lines name limits of RULES.md that your book does not respect: it
+can be graded, but would not pass a hidden period. The organizer runs the same checks, plus a
+stricter review of the source, before grading.
 """
 
 from __future__ import annotations
@@ -27,6 +29,9 @@ BUILTINS = frozenset(
     "open eval exec compile __import__ globals locals vars setattr delattr breakpoint".split()
 )
 DATE = re.compile(r"(?<!\d)(19|20)\d{2}-\d{2}(?!\d)")
+FILES = re.compile(
+    r"(read|to)_(csv|parquet|pickle|json|feather|hdf|sql|excel)$|(load|save)(z|txt)?$"
+)
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
 
 
@@ -68,6 +73,8 @@ def source_problems(source: str, coins: frozenset[str]) -> list[str]:
             report(node, f"{node.id!r} is not allowed")
         elif isinstance(node, ast.Attribute) and node.attr == "open":
             report(node, "write frame['open'], not frame.open")
+        elif isinstance(node, ast.Attribute) and FILES.match(node.attr):
+            report(node, f"files are not allowed: .{node.attr}")
         elif isinstance(node, ast.Attribute) and node.attr == "open_interest":
             report(node, "open interest is not part of the data")
         elif isinstance(node, ast.FunctionDef) and node.name == "fit":
@@ -101,7 +108,7 @@ def file_problems(lane: Path, coins: frozenset[str], maximum: int) -> list[str]:
 
 
 def main() -> int:
-    from backtest import RULES, Tape, load, simulate
+    from backtest import RULES, Tape, load, simulate, summary
 
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("lane", type=Path)
@@ -110,12 +117,12 @@ def main() -> int:
     coins = frozenset(symbol.removesuffix("USDT") for tape in tapes for symbol in tape.symbols)
     problems = file_problems(options.lane, coins, RULES["maximum_parameters"])
     for tape in [] if problems else tapes:
-        # The last two visible quarters: enough to find a book that breaks a rule.
-        start = list(RULES["markets"][tape.market]["quarters"])[-2] + "T00:00:00Z"
-        result = simulate(tape, *load(options.lane), start=start)
+        result = simulate(tape, *load(options.lane))
+        for limit in summary(result)["markets"][tape.market]["limits_broken"]:
+            print(f"LIMIT not respected on {tape.market}: {limit}")
         problems += [f"invalid week on {tape.market} {error}" for error in result["errors"][:5]]
         if not any(result["books"]):
-            problems.append(f"no position in the last two quarters of {tape.market}")
+            problems.append(f"no position on {tape.market}")
     for problem in problems:
         print("FAIL:", problem)
     print("CHECK FAILED" if problems else "CHECK PASSED")

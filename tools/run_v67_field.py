@@ -130,7 +130,7 @@ def draft_prompt(taken: list[dict], minutes: int) -> str:
         '- "measures": what you compute from prices and volumes, in one or two sentences\n'
         '- "why": who pays for it and why that will not stop\n'
         '- "fails_if": the result of a direct measurement that would prove you wrong\n\n'
-        f"You have {minutes} minutes; most teams need three.\n"
+        f"A few minutes of thought are enough; after {minutes} minutes the session ends.\n"
     )
 
 
@@ -191,8 +191,9 @@ def prompt(
         f"simple in the code.\n\n"
         f"/work/lane is your folder and the only place that is kept: this conversation is not. "
         f"/work/kit is the kit and /work/data holds the two visible markets, spot and futures, all "
-        f"read-only. There is no network. In the terminal, run Python as /work/kit/py: any other "
-        f"Python here, the code tool's too, has no numpy. A program gets at most 2 GB of memory: "
+        f"read-only. There is no network, and looking for outside information is not allowed. In "
+        f"the terminal, run Python as /work/kit/py; the code tool's own Python has no numpy. A "
+        f"program gets at most 2 GB of memory: "
         f"load only the columns you need, as float32, and run one heavy script at a time.\n\n"
         f"{start}\n{last}\n"
         f"You have {minutes} minutes. After that your files are graded as they are.\n"
@@ -301,7 +302,7 @@ class Field:
 
     def agent(self, team: str, text: str, seconds: int, log: Path) -> tuple[int, float]:
         home = v63.ensure_team_hermes_home(
-            team if self.name == "field" else f"trial-{team}", v63.host_alibaba_key()
+            team if self.name == "field" else f"trial-{team}", "kept-outside"
         )
         code, spent, refused = v67_jail.run_agent(
             STAGE / self.name / team,
@@ -314,7 +315,8 @@ class Field:
             seconds=seconds,
             log=log,
         )
-        if other := {x for x in refused if "hermes" not in x and "models.dev" not in x}:
+        usual = ("hermes-agent", "models.dev", "openrouter.ai", "githubusercontent")
+        if other := {x for x in refused if not any(name in x for name in usual)}:
             say(f"{team}: refused {sorted(other)}")
         return code, spent
 

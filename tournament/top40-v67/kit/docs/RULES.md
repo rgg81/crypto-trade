@@ -8,7 +8,7 @@ judged on dates you have never seen. A book fitted closely to the visible data w
 Every Monday 00:00 UTC your strategy returns target weights for the 40 most traded coins of that week.
 They are filled at the open three hours later. Between Mondays a position only closes by its stop
 loss or because the coin is delisted. The coin list changes every week. Many coins in it were later
-delisted, and some lost almost everything first.
+delisted; a position in one is then closed at its last prices.
 
 ## What you see
 
@@ -20,7 +20,7 @@ Hourly prices and volumes, the weekly coin list and delisting notices, in two ma
 | `futures` | 2021-01-18 to 2024-06-23 | Funding payments every few hours. Prices start in 2020; before 2021 the list has fewer than 40 coins |
 
 The same book with the same configuration runs in both, each time on a fresh account. `RULES.json` says for
-every visible quarter of 13 weeks whether it was a **crash** (the coins together fell 15% or more), a **rally** (they rose
+every visible quarter of 13 weeks (the last ones are shorter) whether it was a **crash** (the coins together fell 15% or more), a **rally** (they rose
 20% or more) or **flat**.
 
 ## Your score: your worst type of market
@@ -49,7 +49,7 @@ above 0.5), your feedback says so and you must move away from it.
    you get its results. This never ranks or removes you, and it is not part of any verdict.
 2. **First hidden period**, once: your final book on futures, on dates you have not seen, at doubled costs. It passes
    if it respects every limit below, if its Sharpe ratio is above zero before and after removing the market, and
-   if it does better after removing the market than a book that is always short.
+   if it does better after removing the market than a simple one-sided book without any signal.
    All books that pass are combined; a better one gets a larger share.
 3. **Second hidden period**, once: the combined book on other dates.
 
@@ -64,8 +64,7 @@ above 0.5), your feedback says so and you must move away from it.
 | Market beta, over the whole period | between -0.5 and 0.5 |
 | Effective number of positions, `1 / sum(share^2)` | at least 12 on average |
 | Stop loss of each position | 3% to 18% |
-| Turnover, one way | at most 104 times capital per year |
-| Trading costs | at most 5% of capital per year |
+| Trading costs, already doubled | at most 5% of capital per year. That is reached at a one-way turnover of about 16 times capital per year |
 | Weeks with an invalid book | at most 1%, and **the first one closes the account for good** |
 
 **Aim for 5.5% yearly volatility, between 4% and 7%.** A small book loses nothing: its share in the combined
@@ -102,7 +101,9 @@ BTC and ETH may be missing from the week's list, but you can always read their p
   such as `math` and `collections`. No files, network, clock or `eval`.
 - No coin names and no dates. BTC and ETH may be used as benchmarks: `ctx.benchmark("BTC", ...)`.
   If you remember what a coin or the market did in some year, do not use it. It will not repeat.
-- `fit()` is not used. If you want to train a model, train it inside `decide()` on `ctx.bars(...)`.
+- If you want to train a model, train it inside `decide()` on `ctx.bars(...)`, not in a method `fit()`.
+- The example in `templates/` only shows the form. Its number of coins, its two equal sides, its sizes and its history of
+  four weeks are no recommendation: a book may be only long or only short, hold 12 coins or 40, for a week or a year.
 - One decision should take well under a second. A trained model may take up to 20 seconds in the
   weeks in which it trains, and it should not train every week.
 

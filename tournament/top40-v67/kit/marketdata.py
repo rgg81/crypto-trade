@@ -30,7 +30,7 @@ class MarketData:
         self.hours = pd.to_datetime(values, unit="us", utc=True).as_unit("us")
 
     def panel(self, field, *, frequency="1h"):
-        """One bar field for all coins, 40 to 130 MB. A ``frequency`` such as "1D" shrinks it."""
+        """One bar field for all coins, 23 MB on spot, 52 on futures; ``frequency="1D"`` is less."""
 
         if field not in BAR_FIELDS:
             raise ValueError("unknown bar field")

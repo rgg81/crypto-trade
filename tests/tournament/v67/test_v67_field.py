@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import http.client
+import http.server
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
+import threading
 
 import numpy as np
 import pandas as pd
@@ -18,13 +22,13 @@ from crypto_trade.tournament.v67 import feedback, verdict
 
 sys.path.insert(0, str(d.ROOT / "tools"))
 import run_v67_field as field  # noqa: E402
+import v67_gate  # noqa: E402
 
 SYMBOLS = frozenset({"BTCUSDT", "DOGEUSDT", "BANDUSDT"})
 IDEA = dict(title="Tired sellers", measures="volume after falls", why="they must", fails_if="no")
 # What no team may read: earlier or numbered editions, hidden dates, other names of this project.
-LEAKS = (
-    r"(?i)\bv\d\d\b|top-?40|edition|tourn|202[56]|2024-(?:0[7-9]|1)|holdout|catch-?up|team-\d|t62"
-)
+LEAKS = r"(?i)\bv\d\d\b|top-?40|edition|tourn|202[56]|2024-(?:0[7-9]|1)|holdout|catch-?up|team-\d"
+LEAKS += r"|t62|\bt9"
 
 
 def test_no_text_for_a_team_says_anything_about_editions_or_hidden_dates():
@@ -223,9 +227,95 @@ def test_grading_waits_for_free_memory(monkeypatch):
     assert len(waited) == 2
 
 
+def test_only_a_plain_chat_leaves_the_jail():
+    tool = {"type": "function", "function": {"name": "terminal"}}
+    picture = {"type": "image_url", "image_url": {"url": "https://example.com/chart.png"}}
+    text = {"type": "text", "text": "hello"}
+    asked = {
+        "model": "other", "stream": True, "enable_search": True, "search_options": {},
+        "tools": [tool, {"type": "web_search"}],
+        "messages": [
+            {"role": "user", "content": [text, picture]}, {"role": "tool", "content": "x"},
+        ],
+    }  # fmt: skip
+    sent, removed = v67_gate.clean(asked, "auto")
+    assert sent == {
+        "model": "auto", "stream": True, "tools": [tool],
+        "messages": [{"role": "user", "content": [text]}, {"role": "tool", "content": "x"}],
+    }  # fmt: skip
+    assert {"enable_search", "search_options", "model other"} <= removed and len(removed) == 5
+    plain = {"model": "auto", "messages": [{"role": "user", "content": "x"}], "max_tokens": 5}
+    assert v67_gate.clean(plain, "auto") == (plain, set())
+
+
+def test_the_gate_adds_the_key_and_refuses_every_other_address(tmp_path, monkeypatch):
+    seen = []
+
+    class Model(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            seen.append((self.path, self.headers["Authorization"], body))
+            self.send_response(429)
+            self.send_header("Retry-After", "7")
+            self.end_headers()
+            self.wfile.write(b"data: one\n\ndata: two\n\n")
+
+        def log_message(self, *_):
+            pass
+
+    upstream = http.server.HTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=upstream.serve_forever, daemon=True).start()
+    monkeypatch.setattr(http.client, "HTTPSConnection", http.client.HTTPConnection)
+    host = f"127.0.0.1:{upstream.server_port}"
+    gate = v67_gate.Gate(tmp_path / "s", host=host, key="secret", model="auto")
+
+    def ask(method, path, body=None):
+        link = http.client.HTTPConnection("x")
+        link.sock = socket.socket(socket.AF_UNIX)
+        link.sock.connect(str(tmp_path / "s"))
+        link.request(method, path, body)
+        answer = link.getresponse()
+        return answer.status, answer.getheader("Retry-After"), answer.read()
+
+    body = json.dumps({"messages": [], "enable_search": True})
+    try:
+        assert ask("POST", v67_gate.PATH, body) == (429, "7", b"data: one\n\ndata: two\n\n")
+        assert seen == [(v67_gate.PATH, "Bearer secret", {"messages": [], "model": "auto"})]
+        assert "enable_search" in gate.removed
+        for method, path in (("GET", "/x"), ("POST", "/api/v1/apps"), ("CONNECT", "a.com:443")):
+            assert ask(method, path, "{}" if method == "POST" else None)[0] == 403
+        assert ask("POST", v67_gate.PATH, "not json")[0] == 403
+        assert gate.refused[:3] == ["/x", "/api/v1/apps", "a.com:443"] and len(seen) == 1
+    finally:
+        gate.shutdown()
+        gate.server_close()
+        upstream.shutdown()
+        upstream.server_close()
+
+
+@pytest.mark.skipif(not (field.v67_jail.STAGE / "venv").exists(), reason="needs the stage")
+def test_inside_the_jail_nothing_shows_where_it_was_started(tmp_path):
+    (tmp_path / "lane").mkdir()
+    (tmp_path / "prompt.md").write_text("")
+    with socket.socket(socket.AF_UNIX) as door:
+        door.bind(str(tmp_path / "gate.sock"))
+        look = "cat /proc/1/environ /proc/2/environ | tr '\\0' '\\n'; ls -l /proc/1/fd /proc/2/fd; "
+        look += "echo END; (echo > /proc/1/fd/1) 2>&1; ls /home /work"
+        jail = field.v67_jail
+        argv = jail.jail(
+            tmp_path, kit=field.KIT, data=tmp_path, home=tmp_path, command=["bash", "-c", look]
+        )
+        log = tmp_path / "log"
+        log.write_text("kept\n")
+        assert jail.run_jailed(argv, log, 60) == 0
+    shown = log.read_text()
+    assert shown.startswith("kept\n") and "END" in shown and "PATH=/usr/bin:/bin" in shown
+    assert not re.search(r"worktree|claude|crypto|TOKEN(?!_PLAN_BASE)|\blog\b", shown), shown
+
+
 def test_a_teams_program_gets_two_gigabytes_and_is_killed_first(tmp_path):
     folders = {"kit": tmp_path, "data": tmp_path, "home": tmp_path}
-    argv = field.v67_jail.v65_jail.jail(tmp_path, command=["true"], **folders)
+    argv = field.v67_jail.jail(tmp_path, command=["true"], **folders)
     before = argv[: argv.index("bwrap")]
     script = "import resource as r; print(open('/proc/self/oom_score_adj').read(), end='');"
     script += "print(r.getrlimit(r.RLIMIT_DATA)[1]); bytearray(3 << 30)"

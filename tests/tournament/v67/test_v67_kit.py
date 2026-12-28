@@ -69,6 +69,8 @@ def test_the_lane_check_refuses_each_forbidden_thing(kit, tmp_path):
         "x = open": "not allowed",
         "x = frame.open": "frame",
         "ctx.open_interest()": "open interest",
+        "x = np.load(path)": "files",
+        "x = pd.read_csv(path)": "files",
         "def fit(training): pass": "decide",
         "x = (": "syntax",
     }
@@ -127,7 +129,8 @@ def build_strategy(configuration):
         def decide(self, ctx):
             coins = [member.symbol for member in ctx.universe]
             close = ctx.bars("close", hours=336, symbols=coins).dropna(axis=1)
-            order = (close.iloc[-1] / close.iloc[0]).sort_values().index
+            noise = 0.02 * ctx.rng().normal(size=close.shape[1])
+            order = (close.iloc[-1] / close.iloc[0] + noise).sort_values().index
             half = len(order) // 2
             sides = dict.fromkeys(order[:half], -0.01) | dict.fromkeys(order[-half:], 0.01)
             ctx.funding(days=7), ctx.notices()
@@ -158,6 +161,10 @@ def test_the_simulator_agrees_with_the_engine(kit, tmp_path, market, start, end)
     average = {market: average["market"].loc[official["daily"].index]}
     theirs = feedback.measure({market: official}, average)
     ours = kit[0].summary(local)
+    here, there = ours["markets"][market], theirs["markets"][market]
+    for name in ("beta", "net", "costs", "breadth", "drawdown", "largest_coin"):
+        assert here[name] == pytest.approx(there[name], abs=0.02, rel=0.02), name
+    assert len(here["limits_broken"]) == len(there["failed"])
     assert ours["score"] == pytest.approx(theirs["score"], abs=0.05)
     assert ours["markets"][market]["unique_sharpe"] == pytest.approx(
         theirs["markets"][market]["unique"], abs=0.03

@@ -9,7 +9,7 @@ From a research script (keep the tapes, loading them takes a few seconds):
     import sys; sys.path.insert(0, "/work/kit")
     from backtest import Tape, simulate, summary
     tapes = [Tape("spot"), Tape("futures")]
-    results = [simulate(tape, build_strategy, {"lookback": 672}) for tape in tapes]
+    results = [simulate(tape, build_strategy, configuration) for tape in tapes]
     print(summary(*results))        # results[0]["daily"] holds the daily returns on spot
 
 Costs are the official doubled ones. Three details differ from the engine: volume limits apply to
@@ -162,7 +162,7 @@ class _Portfolio:
         self.cost = (config["fee_bps"] + config["slippage_bps"]) * double
         self.stop_cost = self.cost + config["stop_extra_bps"] * double
         self.exit_cost = self.cost + config["delisting_extra_bps"] * double
-        self.turnover = self.paid = 0.0
+        self.turnover = self.paid = self.net = 0.0
         self.stops = 0
 
     def view(self, when) -> AccountView:
@@ -245,6 +245,7 @@ class _Portfolio:
                 self.stops += 1
         self.last = np.where(np.isfinite(close), close, self.last)
         self.equity = max(self.cash + float(self.quantity @ self.last), 1e-9)
+        self.net = max(self.net, abs(float(self.quantity @ self.last)) / self.equity)
         self.high = max(self.high, self.equity)
         self.drawdown = max(self.drawdown, 1 - self.equity / self.high)
         self.halted = self.halted or bool(self.drawdown >= RULES["safety"]["maximum_drawdown"])
@@ -261,6 +262,8 @@ def simulate(tape: Tape, build_strategy, configuration: dict, *, start=None, end
     strategy = build_strategy(copy.deepcopy(configuration))
     limits = BookLimits(**RULES["execution"]["book_limits"])
     account = _Portfolio(tape)
+    if not pd.Timestamp(period["start"]) <= start < end <= pd.Timestamp(period["end"]):
+        raise ValueError(f"{tape.market} covers {period['start'][:10]} to {period['end'][:10]}")
     first, last = (int((when - tape.hours[0]) / HOUR) for when in (start, end))
     delay = RULES["execution"]["execution_delay_hours"]
     account.last = np.nan_to_num(np.array(tape.bars["close"][first - 1], float))
@@ -299,6 +302,7 @@ def simulate(tape: Tape, build_strategy, configuration: dict, *, start=None, end
         halted=account.halted,
         turnover=account.turnover / years,
         costs=account.paid / years,
+        net=account.net,
         stops=account.stops,
         errors=errors,
         books=books,
@@ -325,19 +329,25 @@ def market_type(result: dict) -> pd.Series:
     return kinds.reindex(result["daily"].index, method="ffill")
 
 
+def beta(result: dict) -> float:
+    """How strongly the book moves with the average of the 40 coins."""
+
+    average = AVERAGE[result["market"]].reindex(result["daily"].index)
+    return float(np.cov(result["daily"], average, ddof=0)[0, 1] / average.var(ddof=0))
+
+
 def beyond_market(result: dict) -> pd.Series:
     """The daily returns that the average of the 40 coins does not explain."""
 
     daily = result["daily"]
-    average = AVERAGE[result["market"]].reindex(daily.index)
-    slope = np.cov(daily, average, ddof=0)[0, 1] / average.var(ddof=0)
-    return daily - slope * average
+    return daily - beta(result) * AVERAGE[result["market"]].reindex(daily.index)
 
 
 def summary(*results: dict) -> dict:
     """The numbers of the official feedback, from local replays of one market or both.
 
     ``score`` is the lowest unique Sharpe ratio of the three types of market, both markets together.
+    ``limits_broken`` names the limits of RULES.md that a market's replay does not respect.
     """
 
     own = pd.concat([beyond_market(result) for result in results])
@@ -354,7 +364,7 @@ def _measured(result: dict) -> dict:
     daily = result["daily"]
     weights = [np.array(book) for book in result["books"] if len(book)]
     gross = [np.abs(book).sum() for book in weights]
-    return dict(
+    found = dict(
         sharpe=round(sharpe(daily), 2),
         unique_sharpe=round(sharpe(beyond_market(result)), 2),
         volatility=round(float(daily.std() * 365**0.5), 4),
@@ -365,7 +375,8 @@ def _measured(result: dict) -> dict:
         largest_coin=round(
             max((np.abs(b).max() / g for b, g in zip(weights, gross)), default=0), 3
         ),
-        net_to_gross=round(max((abs(b.sum()) / g for b, g in zip(weights, gross)), default=0), 3),
+        net=round(result["net"], 3),
+        beta=round(beta(result), 3),
         breadth=round(
             float(np.mean([g**2 / (b**2).sum() for b, g in zip(weights, gross)] or [0])), 1
         ),
@@ -373,6 +384,22 @@ def _measured(result: dict) -> dict:
         invalid_weeks=len(result["errors"]),
         errors=result["errors"][:5],
     )
+    return found | {"limits_broken": _broken(found)}
+
+
+def _broken(found: dict) -> list[str]:
+    limits = RULES["safety"]
+    respected = {
+        "drawdown": found["drawdown"] < limits["maximum_drawdown"],
+        "costs": found["costs"] <= limits["maximum_annual_fill_cost_fraction"],
+        "turnover": found["turnover"] <= limits["maximum_annual_turnover"],
+        "longs minus shorts": found["net"] <= limits["maximum_absolute_net_exposure"],
+        "market beta": abs(found["beta"]) <= limits["maximum_market_beta"],
+        "largest coin": found["largest_coin"] <= limits["maximum_symbol_gross_share"],
+        "effective positions": found["breadth"] >= limits["minimum_effective_breadth"],
+        "invalid weeks": found["invalid_weeks"] == 0,
+    }
+    return [name for name, holds in respected.items() if not holds]
 
 
 def load(lane: Path):

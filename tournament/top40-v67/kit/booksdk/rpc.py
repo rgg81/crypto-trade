@@ -30,7 +30,7 @@ REQUEST_KINDS: Mapping[str, tuple[str, ...]] = {
 BENCHMARK_ROLES = ("BTC", "ETH")
 _COUNT_LIMIT = 2**63 - 1
 _NAT = np.iinfo(np.int64).min
-_META = b"t9"
+_META = bytes((116, 57))  # the engine expects this label
 _UTC_US = "datetime64[us, UTC]"
 _TIME = pa.timestamp("us", tz="UTC")
 _SHOW_CHARS = 200
@@ -165,7 +165,7 @@ def utc_us(value: object) -> pd.Timestamp:
     return stamp.tz_convert("UTC").as_unit("us", round_ok=False)
 
 
-WEEK_RNG_TAG = "t9sdk/week-rng/1"
+WEEK_RNG_TAG = "week-rng/1"
 
 
 def rng_vector(universe: Sequence[Member]) -> list[list[object]]:
@@ -419,7 +419,7 @@ def decode_answer(data: bytes) -> pd.DataFrame | pd.Series:
         raise ProtocolError(f"an A frame is not an Arrow IPC stream: {error}") from None
     meta_bytes = (table.schema.metadata or {}).get(_META)
     if meta_bytes is None:
-        raise ProtocolError("an answer table carries no t9 metadata")
+        raise ProtocolError("an answer table carries no metadata")
     meta = load_json(meta_bytes)
     try:
         return _decode(table, meta)

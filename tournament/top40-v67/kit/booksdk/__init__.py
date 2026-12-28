@@ -21,11 +21,6 @@ __all__ = [
     "volatility_target",
     "AccountPosition",
     "AccountView",
-    "Feature",
-    "FeatureSet",
-    "PipelineStrategy",
-    "TrainingContext",
-    "portfolio",
     "BAR_FIELDS",
     "VIOLATION_CODES",
     "Book",
@@ -54,11 +49,6 @@ __all__ = [
 from .research import (
     AccountPosition,
     AccountView,
-    Feature,
-    FeatureSet,
-    PipelineStrategy,
-    TrainingContext,
-    portfolio,
 )
 from .risk import covariance, neutralize, volatility_target
 from .risk_controls import (
