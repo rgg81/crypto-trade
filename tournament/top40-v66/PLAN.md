@@ -150,5 +150,8 @@ Found while running this one. Roberto, 2026-12-27: the next edition is strict ab
    then hidding half of the coins." Teams get every coin, but nothing from the holdout period. Hidden coins
    were a weak test for bets on the whole market: their market moved with the visible one (daily
    correlation 0.97), so teams 01 and 02 had practically seen those years.
-   Proposed, not decided: the holdout is the last two years, and 2018 to mid 2020, now opened, becomes
-   training data.
+   Decided the same day: "I want 2 years holdout and 6 months catch up."
+   Proposed dates, to be confirmed: teams see spring 2018 to 2024-06-23 (2018 to mid 2020 is opened now, so
+   it becomes training data), holdout 2024-07-01 to 2026-06-28, catchup 2026-06-29 to 2026-12-27, also hidden and
+   opened after the holdout. Paper trading follows. The holdout then has 3 crash, 1 rally and 4 flat quarters,
+   the catchup 1 rally and 1 crash. The average coin lost 73% in the holdout, so always being short is a book to beat.
