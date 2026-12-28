@@ -126,7 +126,7 @@ Roberto sees every result, whatever the verdict.
 | 3 | Rules in code, frozen before any hidden result (`FROZEN.json`) | Done |
 | 4 | Kit with the unique Sharpe, twelve ideas, field runner; one short trial | Done. The trial (2 teams, 2 rounds) changed the volatility target above. It also led to a test of the 18% stop limit on visible data: a wider one helped nothing consistently, so it stays |
 | 5 | Field: 36 rounds (`tools/run_v66_field.py`) | Started 2026-12-27; stopped 13:26 UTC because the computer ran short of memory (other programs), resumed the same hour. Teams 01–04 began their open round again and kept their files, so they had 15–67 extra minutes. Stopped again 16:42, resumed 16:51: from here a stopped round goes on with the time it had left, a team program gets 2 GB, and grading waits until 8 GB are free. Stopped a third time 22:48, resumed 23:07 (other programs again); teams 10, 11 and 12 go on with the time they had left. **Done 2026-12-28 01:04 UTC**: 36 rounds, 12 books fixed in `entries/` |
-| 6 | Hidden coins, final book fixed and committed, then the hidden era once (`tools/v66_tests.py`) | |
+| 6 | Hidden coins, final book fixed and committed, then the hidden era once (`tools/v66_tests.py`) | **Done 2026-12-28**: positive, not proven; see `RESULTS.md` |
 | 7 | Catchup desk | |
 
 CPUs 0 and 19 only. A paper desk uses CPU 19 for about two minutes a day and must not be disturbed.
@@ -144,3 +144,5 @@ Found while running this one. Roberto, 2026-12-27: the next edition is strict ab
    waits for free memory.
 5. **Nothing of ours runs on Mondays 01:00–03:15 UTC**, when the paper desks trade (asked by the
    session that keeps the desks, 2026-12-28).
+6. **An hour without bars on the whole exchange must not empty a week's list.** It did for the week of
+   2020-02-10 in the hidden era.
