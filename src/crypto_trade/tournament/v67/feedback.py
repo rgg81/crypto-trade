@@ -9,6 +9,7 @@ import pandas as pd
 from crypto_trade.tournament.v65 import feedback as v65
 
 from . import verdict
+from .design import VISIBLE
 
 # At 10% volatility a good book often meets the 15% drawdown limit within two years.
 AIM, VOLATILITY_RANGE = 0.055, (0.04, 0.07)
@@ -67,7 +68,7 @@ def shared_part(books: list[Mapping], averages: Mapping[str, pd.Series]) -> dict
 
 def _row(name: str, m: Mapping) -> str:
     parts = [f"{m['score']:+.2f}", *(f"{m['by_kind'][kind]:+.2f}" for kind in verdict.KINDS)]
-    parts += [f"{found['unique']:+.2f}" for found in m["markets"].values()]
+    parts += [f"{m['markets'][market]['unique']:+.2f}" for market in VISIBLE]
     return f"| {name} | {' | '.join(parts)} |"
 
 
@@ -110,7 +111,8 @@ def text(
     """
 
     now = rounds[-1]
-    notes = [note for market, found in now["markets"].items() for note in _limits(market, found)]
+    markets = {market: now["markets"][market] for market in VISIBLE}  # stored files are sorted
+    notes = [note for market, found in markets.items() for note in _limits(market, found)]
     if overlap:
         notes.insert(
             0,
@@ -141,7 +143,7 @@ def text(
             "",
             "## Measured",
             "",
-            *(_measured(market, found) for market, found in now["markets"].items()),
+            *(_measured(market, found) for market, found in markets.items()),
             "",
             "## Your return per quarter",
             "",
@@ -150,7 +152,7 @@ def text(
             *(
                 f"| {market} | {q['start']} | {q['condition']} | {q['coins']:+.0%} | "
                 f"{q['book']:+.1%} |"
-                for market, found in now["markets"].items()
+                for market, found in markets.items()
                 for q in found["quarters"]
             ),
             "",

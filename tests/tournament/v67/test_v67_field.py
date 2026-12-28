@@ -368,6 +368,14 @@ def test_after_a_round_every_team_gets_feedback_and_twins_are_told(runner, monke
     assert "| momentum |" in first and "random" not in first
 
 
+def test_the_feedback_names_the_right_market():
+    days = pd.date_range("2022-01-03", periods=182, tz="UTC")
+    result = measured(1, {m: pd.Series(0.01, days) for m in d.VISIBLE}) | {"round": 1}
+    result["markets"]["spot"]["unique"], result["markets"]["futures"]["unique"] = 1.11, 2.22
+    stored = json.loads(json.dumps(result, sort_keys=True))
+    assert "+1.11 | +2.22 |" in feedback.text([stored], {})
+
+
 def test_what_all_books_with_stops_share_is_no_overlap():
     days = pd.date_range("2022-01-03", periods=182, tz="UTC")
     rng = np.random.default_rng(1)
