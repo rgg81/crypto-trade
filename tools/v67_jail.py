@@ -41,10 +41,10 @@ def jail(stage: Path, *, kit: Path, data: Path, home: Path, command: list[str]) 
         "PATH": f"{venv / 'bin'}:/usr/bin:/bin",
         "PYTHONPATH": "/work/kit",
         "PYTHONDONTWRITEBYTECODE": 1,
-        "ALIBABA_TOKEN_PLAN_BASE_URL": f"{out}/compatible-mode/v1",
-        "HTTPS_PROXY": out,
-        "https_proxy": out,
+        # Plain http, so that the gate can read the request; the gate itself uses https.
+        "ALIBABA_TOKEN_PLAN_BASE_URL": f"http://{HOST}/compatible-mode/v1",
     } | {f"{name}_NUM_THREADS": 1 for name in ("OMP", "OPENBLAS", "MKL", "NUMEXPR")}
+    environment |= dict.fromkeys(("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"), out)
     argv = [*LIMIT, "bwrap", "--die-with-parent", "--new-session", "--unshare-all", "--clearenv"]
     for path in v63.SYSTEM_RO_BINDS:
         argv += ["--ro-bind", path, path]

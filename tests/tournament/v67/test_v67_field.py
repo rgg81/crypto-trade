@@ -282,10 +282,11 @@ def test_the_gate_adds_the_key_and_refuses_every_other_address(tmp_path, monkeyp
         assert ask("POST", v67_gate.PATH, body) == (429, "7", b"data: one\n\ndata: two\n\n")
         assert seen == [(v67_gate.PATH, "Bearer secret", {"messages": [], "model": "auto"})]
         assert "enable_search" in gate.removed
+        assert ask("POST", f"http://{host}{v67_gate.PATH}", body)[0] == 429  # as a proxy
         for method, path in (("GET", "/x"), ("POST", "/api/v1/apps"), ("CONNECT", "a.com:443")):
             assert ask(method, path, "{}" if method == "POST" else None)[0] == 403
         assert ask("POST", v67_gate.PATH, "not json")[0] == 403
-        assert gate.refused[:3] == ["/x", "/api/v1/apps", "a.com:443"] and len(seen) == 1
+        assert gate.refused[:3] == ["/x", "/api/v1/apps", "a.com:443"] and len(seen) == 2
     finally:
         gate.shutdown()
         gate.server_close()

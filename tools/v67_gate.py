@@ -63,7 +63,7 @@ class _Chat(BaseHTTPRequestHandler):
     def do_POST(self):
         self.close_connection = True
         sent = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        if self.path != PATH:
+        if self.path.removeprefix(f"http://{self.server.host}") != PATH:
             return self.refuse(self.path)
         try:
             body, removed = clean(json.loads(sent), self.server.model)
