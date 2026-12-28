@@ -1,0 +1,10 @@
+[Unit]
+Description=V66 paper desk: once a week, after the other desks' Monday rush
+
+[Timer]
+OnCalendar=Mon *-*-* 04:30:00 UTC
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
