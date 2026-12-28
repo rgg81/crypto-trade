@@ -2,9 +2,9 @@
 
     P=".venv/bin/python tools/v67_tests.py"
     $P enter                                    # after the field; then commit
-    taskset -c 0 $P run holdout 0 2 & taskset -c 19 $P run holdout 1 2
+    taskset -c 17 $P run holdout 0 2 & taskset -c 19 $P run holdout 1 2
     $P choose                                   # writes final.json; then commit
-    taskset -c 0 $P run catchup 0 2 & taskset -c 19 $P run catchup 1 2
+    taskset -c 17 $P run catchup 0 2 & taskset -c 19 $P run catchup 1 2
     $P verdict                                  # writes proof.json
     $P table
 
