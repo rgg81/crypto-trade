@@ -163,6 +163,15 @@ Pre-flight wall budget: ≤ 24 h (V64 spent 47 h on certification alone — the 
   `changed_since_freeze() == []`.
 - Next: Step 4 kit build + team data mount (`v68_build_kit.py data`), blindness audit, two-team
   trial; then Step 5 field.
+- Step 4 TRIAL: done 2026-12-28. Two-team trial (1 round, 900 s) finished clean, exit 0,
+  2026-12-28T13:53Z: preflight PASS; both teams chose distinct, genuine ideas in ~3 min; both
+  books valid with zero engine errors (scores -0.72, -0.49 — honest 15-minute numbers); params
+  4 and 5 (≤5 kept); NOTES.md of both teams shows the era test was actually worked; overlap
+  check ran (`overlap-r1.json`); gate refused nothing. Lanes: `~/.desk-lab/trial/`, console
+  `tournament/top40-v68/private/trial-console.log`. Kit blind-audit green before the trial
+  (staged kit has no seal dates, no ids; mounts stop at the visible boundary).
+- Next: Step 5 field (12 teams × 3 rounds, ~15 h). Run it after the live V67 field ends —
+  both fields share CPUs 0/19 and wall-clock rounds must not be distorted.
 
 ## 11. Stage separation (found at Step 4, 2026-12-28)
 
