@@ -1,0 +1,101 @@
+{
+  "schema": "top40-v68-design-v1",
+  "edition": "top40-v68",
+  "calendar": {
+    "spot": {
+      "start": "2018-04-16T00:00:00Z",
+      "end": "2020-06-29T00:00:00Z"
+    },
+    "futures": {
+      "start": "2021-01-18T00:00:00Z",
+      "end": "2024-06-24T00:00:00Z"
+    },
+    "holdout": {
+      "start": "2024-07-01T00:00:00Z",
+      "end": "2026-06-29T00:00:00Z"
+    },
+    "catchup": {
+      "start": "2026-07-06T00:00:00Z",
+      "end": "2026-12-28T00:00:00Z"
+    }
+  },
+  "field": {
+    "teams": 12,
+    "model": "auto",
+    "provider": "alibaba",
+    "transport": "hermes",
+    "rounds": 3,
+    "seconds_per_round": 5400,
+    "maximum_parameters": 5,
+    "draft_seconds": 600,
+    "draft_seed": 68,
+    "maximum_overlap": 0.5
+  },
+  "engine": {
+    "cost_multiplier": 2.0,
+    "refit_weeks": 13,
+    "label_horizon_days": 7,
+    "config": {
+      "delisting_extra_bps": 25.0,
+      "dust_fraction": 1e-09,
+      "execution_delay_hours": 3,
+      "fee_bps": 5.0,
+      "initial_equity": 100000.0,
+      "no_notice_lookback_days": 7,
+      "participation": 0.001,
+      "participation_lookback_hours": 24,
+      "slippage_bps": 2.5,
+      "stop_extra_bps": 5.0
+    },
+    "book_limits": {
+      "gross": 1.0,
+      "gross_tolerance": 1e-09,
+      "max_abs_weight": 0.15,
+      "max_positions": 40,
+      "max_stop": 0.18,
+      "min_abs_weight": 0.0,
+      "min_positions": 0,
+      "min_stop": 0.03
+    },
+    "strategy_runtime": {
+      "cpu_seconds_per_decision": 120.0,
+      "max_invalid_week_fraction": 0.05,
+      "max_lookback_days": 730,
+      "max_lookback_hours": 17520,
+      "max_lookback_weeks": 104,
+      "max_memory_mb": 8192,
+      "max_rows_per_request": 2000000,
+      "memory_margin_mb": 64,
+      "notices_window_weeks": 104,
+      "run_seed": 51,
+      "stderr_cap_bytes": 1048576,
+      "wall_seconds_per_decision": 600.0
+    },
+    "universe_rule": {
+      "candidate_pool_rank": 80,
+      "minimum_completeness": 0.95,
+      "minimum_history_days": 90,
+      "persistence_minimum_weeks": 8,
+      "persistence_rank": 60,
+      "persistence_window_weeks": 10,
+      "size": 40,
+      "trailing_days": 90
+    }
+  },
+  "spot_equity": 1000.0,
+  "safety": {
+    "maximum_annual_turnover": 104.0,
+    "maximum_annual_fill_cost_fraction": 0.05,
+    "maximum_absolute_net_exposure": 0.45,
+    "maximum_net_to_gross_ratio": 1.0,
+    "maximum_market_beta": 0.5,
+    "maximum_symbol_gross_share": 0.25,
+    "minimum_effective_breadth": 12.0,
+    "maximum_invalid_decision_share": 0.01
+  },
+  "luck": {
+    "tournaments": 1000,
+    "block_days": 28,
+    "seed": 68
+  }
+}

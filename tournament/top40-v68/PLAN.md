@@ -143,3 +143,23 @@ Pre-flight wall budget: ≤ 24 h (V64 spent 47 h on certification alone — the 
 - V64: `tournament/top40-v64/CLOSEOUT.md` + `NEXT-EDITION.md` + DIARY (failure ledger F1–F5).
 - Roberto 2026-12-28: proper holdout not hidden coins; 2 years holdout; 6 months catchup;
   catchup historical Jul..Dec 2026; verdict in days; old data from 2017 to broaden scenarios.
+
+## 10. Status
+
+- Step 1 PLAN: approved by Roberto 2026-12-28 ("go ahead").
+- Step 2 DATA: done 2026-12-28. `tools/v68_check_data.py` (read-only) verified both V67-line
+  generations by the engine's own accessors and recomputed the graded starts from the rule.
+  **The spot rule gives 2018-04-16 (40/40 coins, held through 2020-06-28), three weeks earlier
+  than V67's copied 2018-05-07 — V68 uses the recomputed date; V67's own copy was blind.**
+  Futures: graded 179w 2021-01-18..2024-06-24 (40/40), holdout 104w, catchup 25w all 40/40,
+  coverage to 2026-12-28. `data-spot.json` = 914743c3…, `data-futures.json` = aecb2a5a…
+  (reuse by reference, zero new bytes).
+- Step 3 RULES-IN-CODE: done 2026-12-28. Namespace `v68` forked from v67; `design.check` now
+  refuses a catchup that starts inside one label horizon of the holdout (law V4, with the V67
+  back-to-back calendar as a refused test case); `design.ERAS` names the five eras; the round-1
+  prompt and kit `RULES.md` carry the era test (≥4/5 eras, >60% in one year = year's idea);
+  `v68_lint_design.py` PASSes on `design.json`, test suite 52 passed / 4 skipped.
+  Frozen 2026-12-28T12:18Z as `initial: V68 rules-in-code, steps 2-3 of PLAN.md`;
+  `changed_since_freeze() == []`.
+- Next: Step 4 kit build + team data mount (`v68_build_kit.py data`), blindness audit, two-team
+  trial; then Step 5 field.

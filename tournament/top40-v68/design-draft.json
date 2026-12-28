@@ -3,7 +3,7 @@
   "edition": "top40-v68",
   "_note": "Draft calendar for PLAN.md approval. NOT the frozen design; frozen only at Step 3 (rules-in-code) once tools/v68_lint_design.py passes on this exact file. Robustness plan: spot 2017-2020 (V67 spot gen 914743c3) + futures a51f2dae extended additively to 2026-12-28. V68 NEW vs V67: free week between the two sealed phases (V4).",
   "calendar": {
-    "spot": { "start": "2018-05-07T00:00:00Z", "end": "2020-06-29T00:00:00Z" },
+    "spot":     {"start": "2018-04-16T00:00:00Z", "end": "2020-06-29T00:00:00Z"},
     "futures": { "start": "2021-01-18T00:00:00Z", "end": "2024-06-24T00:00:00Z" },
     "holdout": { "start": "2024-07-01T00:00:00Z", "end": "2026-06-29T00:00:00Z" },
     "catchup": { "start": "2026-07-06T00:00:00Z", "end": "2026-12-28T00:00:00Z" }

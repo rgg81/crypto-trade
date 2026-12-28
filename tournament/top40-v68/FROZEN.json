@@ -1,0 +1,26 @@
+[
+  {
+    "at": "2026-12-28T12:18:00+00:00",
+    "reason": "initial: V68 rules-in-code, steps 2-3 of PLAN.md",
+    "files": {
+      "tournament/top40-v68/design.json": "ec7b4f72c1ac75e65fcb342f1df901f9d06246e61c1366c564eeff49378319be",
+      "tournament/top40-v68/data-spot.json": "e1f18cab4c305c7a130d8fd372e51c889ddaf7e77b21bcde307413d5fd478f38",
+      "tournament/top40-v68/data-futures.json": "cce3d8aeeca14a17648887f8372dd36a0325e8169086b2a6be1ee688eeb42fa6",
+      "tournament/top40-v68/controls/strategy.py": "957df9c8e494857e3f1787614847567cbab5d1fafb532ca989ad64820d9de079",
+      "src/crypto_trade/tournament/v68/design.py": "295b64ca98ed5aef31d6875f3e0a86d84d0deffe3031689c05fbda5dd90e6617",
+      "src/crypto_trade/tournament/v68/data.py": "aab0af102bd5bc5ee1e5fbaa8fae7b1522341216780993e6e62ebb2a41dbecdb",
+      "src/crypto_trade/tournament/v68/exam.py": "88ead5e81751e2989a7803726950d7ccbbee4e73c93c638830f2168a8a0925c0",
+      "src/crypto_trade/tournament/v68/verdict.py": "c0f2eb55d413cdb0245a9c1b756d179f4abe9ff602060f1b90e666732095111b",
+      "src/crypto_trade/tournament/v66/data.py": "46057239bbbfc0f44242b2a74e61c9a0ddedf8da4ffad806f83a1d20cdd3f338",
+      "src/crypto_trade/tournament/v66/verdict.py": "20290fc0769a41a1948843c94fc93ae4f640860e6c75a48211a1b69a43509ea4",
+      "src/crypto_trade/tournament/v65/design.py": "ac9b2746a17a71bbdab93d3728b1d7707ba4bc37d35973535be831647d5d3bdd",
+      "src/crypto_trade/tournament/v65/exam.py": "ba17572113117fd1f0739eb716b5552367f2b4f6a74d34045d9a59ab38adf9f4",
+      "src/crypto_trade/tournament/v65/verdict.py": "59cebc194d2268f1d9ae3fc2afb4bb381fedebc1cc02934d5066d1daf36d460f",
+      "src/crypto_trade/tournament/v63/generalization.py": "208a1f89ac33eca45299a6405b4c025336bec96977ec6b362132b8431b047f62",
+      "src/crypto_trade/tournament/v63/regime_evaluation.py": "5f733dee0c95c0533044e5442f3c4c6a54113e44c5d4b86983aceb50a1224d76",
+      "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
+      "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a",
+      "src/crypto_trade/tournament/v9/broker.py": "bc2b5912c901041960e9fac53e169c17b667be000123ceaae748780006080a62"
+    }
+  }
+]

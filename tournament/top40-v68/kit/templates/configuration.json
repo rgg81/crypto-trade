@@ -1,0 +1,5 @@
+{
+  "per_side": 10,
+  "forecast_volatility": 0.05,
+  "stop_multiple": 3.0
+}
