@@ -30,7 +30,8 @@ BUILTINS = frozenset(
 )
 DATE = re.compile(r"(?<!\d)(19|20)\d{2}-\d{2}(?!\d)")
 FILES = re.compile(
-    r"(read|to)_(csv|parquet|pickle|json|feather|hdf|sql|excel)$|(load|save)(z|txt)?$"
+    r"(read|to)_(csv|table|parquet|pickle|json|feather|hdf|sql|excel|fwf|orc|xml|html|stata)$"
+    r"|(load|save)(z|txt)?$|(from|to)file$|memmap$|genfromtxt$"
 )
 NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
 
@@ -69,6 +70,9 @@ def source_problems(source: str, coins: frozenset[str]) -> list[str]:
             for name in names:
                 if name.split(".")[0] not in IMPORTS:
                     report(node, f"import of {name!r} is not allowed")
+            for alias in node.names if isinstance(node, ast.ImportFrom) else ():
+                if FILES.match(alias.name):
+                    report(node, f"files are not allowed: {alias.name}")
         elif isinstance(node, ast.Name) and node.id in BUILTINS:
             report(node, f"{node.id!r} is not allowed")
         elif isinstance(node, ast.Attribute) and node.attr == "open":

@@ -365,7 +365,7 @@ def test_after_a_round_every_team_gets_feedback_and_twins_are_told(runner, monke
     assert "correlation 1.00" in later and not re.search(
         LEAKS, first + later.replace("team-02", "")
     )
-    assert "| momentum |" in first and "random" not in first
+    assert "| always short |" in first and not re.search("momentum|trend|random", first)
 
 
 def test_the_feedback_names_the_right_market():

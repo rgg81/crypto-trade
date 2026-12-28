@@ -30,7 +30,7 @@ REQUEST_KINDS: Mapping[str, tuple[str, ...]] = {
 BENCHMARK_ROLES = ("BTC", "ETH")
 _COUNT_LIMIT = 2**63 - 1
 _NAT = np.iinfo(np.int64).min
-_META = bytes((116, 57))  # the engine expects this label
+_META = bytes((116, 57))
 _UTC_US = "datetime64[us, UTC]"
 _TIME = pa.timestamp("us", tz="UTC")
 _SHOW_CHARS = 200

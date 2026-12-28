@@ -71,6 +71,7 @@ def test_the_lane_check_refuses_each_forbidden_thing(kit, tmp_path):
         "ctx.open_interest()": "open interest",
         "x = np.load(path)": "files",
         "x = pd.read_csv(path)": "files",
+        "from numpy import fromfile": "files",
         "def fit(training): pass": "decide",
         "x = (": "syntax",
     }

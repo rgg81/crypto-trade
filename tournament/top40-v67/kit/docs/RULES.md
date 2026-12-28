@@ -45,8 +45,9 @@ above 0.5), your feedback says so and you must move away from it.
 
 ## How it is decided
 
-1. **Rounds.** After each of the 3 rounds the official engine replays your book on the visible data and
-   you get its results. This never ranks or removes you, and it is not part of any verdict.
+1. **Rounds.** After each of the 3 rounds the official engine replays your book on the visible data. You read the results
+   of rounds 1 and 2; for round 3 rely on your own replay, which hardly differs. This never ranks or removes you, and it is
+   not part of any verdict.
 2. **First hidden period**, once: your final book on futures, on dates you have not seen, at doubled costs. It passes
    if it respects every limit below, if its Sharpe ratio is above zero before and after removing the market, and
    if it does better after removing the market than a simple one-sided book without any signal.
@@ -103,8 +104,9 @@ BTC and ETH may be missing from the week's list, but you can always read their p
   If you remember what a coin or the market did in some year, do not use it. It will not repeat.
 - If you want to train a model, train it inside `decide()` on `ctx.bars(...)`, not in a method `fit()`.
 - The example in `templates/` only shows the form. Its number of coins, its two equal sides, its sizes and its history of
-  four weeks are no recommendation: a book may be only long or only short, hold 12 coins or 40, for a week or a year.
+  four weeks are no recommendation: a book may be only long or only short, hold 15 coins or 40, for a week or a year.
 - One decision should take well under a second. A trained model may take up to 20 seconds in the
-  weeks in which it trains, and it should not train every week.
+  weeks in which it trains, but a replay of both markets must stay under 10 minutes in all. The terminal stops a command
+  after 3 minutes: run a longer one in the background.
 
 A refused file is not the end: you are told why and can repair it.

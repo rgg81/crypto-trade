@@ -94,8 +94,9 @@ def _limits(market: str, now: Mapping) -> list[str]:
 def _measured(market: str, now: Mapping) -> str:
     beta = "none" if now["beta"] is None else format(now["beta"], "+.2f")
     return (
-        f"- **{market}**: Sharpe {now['sharpe']:+.2f}, volatility {now['volatility']:.1%}, "
-        f"drawdown {now['drawdown']:.1%}, turnover {now['turnover']:.1f} times capital a year, "
+        f"- **{market}**: Sharpe before removing the market {now['sharpe']:+.2f}, "
+        f"volatility {now['volatility']:.1%}, drawdown {now['drawdown']:.1%}, "
+        f"turnover {now['turnover']:.1f} times capital a year, "
         f"costs {now['costs']:.1%} a year, longs minus shorts up to {now['net']:.0%} of capital, "
         f"market beta {beta}, largest coin {now['largest_coin']:.0%}, effective positions "
         f"{now['breadth']:.1f}"
@@ -125,8 +126,8 @@ def text(
         [
             f"# Official result of round {now['round']}",
             "",
-            "Replayed by the official engine on both visible markets, at doubled costs. All",
-            "numbers are Sharpe ratios of what is left after removing the average of the coins.",
+            "Replayed by the official engine on both visible markets, at doubled costs. The table",
+            "holds Sharpe ratios of what is left after removing the average of the coins.",
             "**Your score is the lowest of crash, rally and flat.**",
             "",
             "| Book | Score | Crash | Rally | Flat | Spot, all | Futures, all |",
@@ -134,8 +135,8 @@ def text(
             *(_row(f"**Yours, round {m['round']}**", m) for m in rounds),
             *(_row(name, m) for name, m in references.items()),
             "",
-            "The other rows are simple books without AI. This table does not rank or remove you. A",
-            "high number here is easy to overfit and then worth nothing on hidden dates.",
+            "The other rows are books without any signal. This table does not rank or remove you.",
+            "A high number here is easy to overfit and then worth nothing on hidden dates.",
             "",
             "## To fix",
             "",

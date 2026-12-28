@@ -31,8 +31,8 @@ replay, so it can remember things between weeks.
 | `ctx.previous_book` | your last valid book, or `None` |
 | `ctx.limits` | the limits of a book. Use these, do not type the numbers |
 
-`symbols` may name any coin that has been in the list up to this week. A symbol with `@` and a date is an older coin
-that used the same ticker.
+`symbols` may name any coin that has been in the list up to this week. A symbol with `@` and a date is a
+later listing under a ticker that an older coin had used.
 
 ## Helpers in `booksdk`
 

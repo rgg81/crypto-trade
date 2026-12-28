@@ -44,6 +44,7 @@ STAGE = v67_jail.STAGE
 TEAMS = [f"team-{n:02d}" for n in range(1, design.load()["field"]["teams"] + 1)]
 TEAM_CPUS = (0, 19)  # with the grading on 19, two CPUs in all
 REFERENCES = ("long", "short", "momentum", "trend", "carry", "mix")
+SHOWN = ("long", "short")  # the others would tell a team how known ideas did
 SHARED = tuple(f"random-{seed}" for seed in range(1, 9))  # they show what all books share
 REPAIRS, REPAIR_SECONDS = 2, 1200
 GRADING_GB = 8
@@ -419,7 +420,7 @@ class Field:
                         self.keep_idea(team, idea)
         references = self.references()
         shared = feedback.shared_part([references[name] for name in SHARED], self.averages)
-        simple = {name: references[name] for name in REFERENCES}
+        simple = {f"always {name}": references[name] for name in SHOWN}
         own = {
             team: feedback.own_returns(result, self.averages, shared)
             for team, result in results.items()

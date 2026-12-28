@@ -428,9 +428,12 @@ def main() -> None:
     if (options.start or options.end) and not options.market:
         parser.error("--start and --end need --market: the two markets cover different years")
     build, configuration = load(options.lane)
-    period = dict(start=_monday(options.start), end=_monday(options.end))
-    markets = [options.market] if options.market else list(RULES["markets"])
-    results = [simulate(Tape(market), build, configuration, **period) for market in markets]
+    results = []
+    for market in [options.market] if options.market else list(RULES["markets"]):
+        first, last = (pd.Timestamp(RULES["markets"][market][name]) for name in ("start", "end"))
+        start = max(_monday(options.start) or first, first)  # a year may begin before the data
+        end = min(_monday(options.end) or last, last)
+        results.append(simulate(Tape(market), build, configuration, start=start, end=end))
     print(json.dumps(summary(*results), indent=1))
 
 
