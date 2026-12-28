@@ -1,0 +1,709 @@
+{
+ "books": {
+  "development": {
+   "breakout_rider": {
+    "failing_scenarios": [
+     "cost-1.0",
+     "cost-2.0"
+    ],
+    "family": "trend",
+    "max_abs_exposure": 0.018184,
+    "max_drawdown": 0.004236,
+    "net_return": -0.003949,
+    "numerical_status": "failed",
+    "obligations": {
+     "accounts": true,
+     "folds": false,
+     "generalization": false,
+     "grader": false,
+     "phase_gate": false,
+     "source_review": true
+    },
+    "passed": false,
+    "positive_fraction": 0.0,
+    "rally_capture_max": 0.0,
+    "realized_beta": 0.0,
+    "report_identity": "0f2161ef6bc97f765097cdc94356a9ba00cf84e500e3f955a60f40ad4d2af36d",
+    "report_rel": "replay/development/breakout_rider/report.json",
+    "report_sha256": "610a36703901006ce9e740e6f1a00b82a95eeace87f51e65ae5ad64bc7a5eb4f",
+    "scenarios_summary": {
+     "cost-1.0": {
+      "account_alive": true,
+      "folds_all_passed": false,
+      "generalization_failed_checks": [
+       "all_fold_risk_activity_costs",
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "activity",
+       "concentration",
+       "breadth",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:scorecard:rally:capture_windows 0/6 < required 4",
+       "scorecard:failed",
+       "sign_test:0/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     },
+     "cost-2.0": {
+      "account_alive": true,
+      "folds_all_passed": false,
+      "generalization_failed_checks": [
+       "all_fold_risk_activity_costs",
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "activity",
+       "concentration",
+       "breadth",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:scorecard:rally:capture_windows 0/6 < required 4",
+       "scorecard:failed",
+       "sign_test:0/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     }
+    },
+    "scorecard_failures": [
+     "activity",
+     "concentration",
+     "breadth",
+     "scorecard:risk:vol_footprint_floor",
+     "scorecard:scorecard:rally:capture_windows 0/6 < required 4",
+     "scorecard:failed",
+     "sign_test:0/20<0.60"
+    ],
+    "scorecard_status": "failed",
+    "sharpe": -0.6384,
+    "sign_status": "failed",
+    "source_review_findings": [],
+    "source_review_passed": true,
+    "stress_statuses": {
+     "adverse_funding": "passed",
+     "correlation_concentration": "passed",
+     "directional_gap": "passed",
+     "execution_liquidity": "passed",
+     "joint_shock_restart": "passed",
+     "lifecycle_universe_exit": "not_run",
+     "missing_stale_information": "not_run",
+     "trend_reversal_whipsaw": "passed"
+    },
+    "worst_day": -0.002062
+   },
+   "carry_harvest": {
+    "failing_scenarios": [
+     "cost-1.0",
+     "cost-2.0"
+    ],
+    "family": "carry",
+    "max_abs_exposure": 0.180937,
+    "max_drawdown": 0.099495,
+    "net_return": -0.076343,
+    "numerical_status": "failed",
+    "obligations": {
+     "accounts": true,
+     "folds": true,
+     "generalization": false,
+     "grader": false,
+     "phase_gate": false,
+     "source_review": true
+    },
+    "passed": false,
+    "positive_fraction": 0.35,
+    "rally_capture_max": 0.671092,
+    "realized_beta": -0.001,
+    "report_identity": "245c6fb3ea9e49ce19a61809359552c3b96722320e81637a4a44d6c683bca989",
+    "report_rel": "replay/development/carry_harvest/report.json",
+    "report_sha256": "9fe1807c2cdbb57ed65a3e0137c1e6e571077c9b20d46c669708f1f86a143cd8",
+    "scenarios_summary": {
+     "cost-1.0": {
+      "account_alive": true,
+      "folds_all_passed": true,
+      "generalization_failed_checks": [
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "underwater_duration",
+       "scorecard:rally:rally_large_loss@2022-01-02",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:failed",
+       "sign_test:7/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     },
+     "cost-2.0": {
+      "account_alive": true,
+      "folds_all_passed": true,
+      "generalization_failed_checks": [
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "underwater_duration",
+       "scorecard:rally:rally_large_loss@2022-01-02",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:failed",
+       "sign_test:6/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     }
+    },
+    "scorecard_failures": [
+     "underwater_duration",
+     "scorecard:rally:rally_large_loss@2022-01-02",
+     "scorecard:risk:vol_footprint_floor",
+     "scorecard:failed",
+     "sign_test:7/20<0.60"
+    ],
+    "scorecard_status": "failed",
+    "sharpe": -0.5704,
+    "sign_status": "failed",
+    "source_review_findings": [],
+    "source_review_passed": true,
+    "stress_statuses": {
+     "adverse_funding": "passed",
+     "correlation_concentration": "passed",
+     "directional_gap": "passed",
+     "execution_liquidity": "passed",
+     "joint_shock_restart": "passed",
+     "lifecycle_universe_exit": "passed",
+     "missing_stale_information": "passed",
+     "trend_reversal_whipsaw": "passed"
+    },
+    "worst_day": -0.013582
+   },
+   "flat_cash": {
+    "failing_scenarios": [
+     "cost-1.0",
+     "cost-2.0"
+    ],
+    "family": "carry",
+    "max_abs_exposure": 0.0,
+    "max_drawdown": 0.0,
+    "net_return": 0.0,
+    "numerical_status": "failed",
+    "obligations": {
+     "accounts": true,
+     "folds": false,
+     "generalization": false,
+     "grader": false,
+     "phase_gate": false,
+     "source_review": true
+    },
+    "passed": false,
+    "positive_fraction": 0.0,
+    "rally_capture_max": 0.0,
+    "realized_beta": 0.0,
+    "report_identity": "38c4f8ac8990ca30d86c62c3f0c7e6fd94f5a1f7c4b70c62d66604003fa5f247",
+    "report_rel": "replay/development/flat_cash/report.json",
+    "report_sha256": "78576e60c385ec4e65c40945f65c28a0d4c47feed671aa76ca9ef7f19758e226",
+    "scenarios_summary": {
+     "cost-1.0": {
+      "account_alive": true,
+      "folds_all_passed": false,
+      "generalization_failed_checks": [
+       "all_fold_risk_activity_costs",
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "activity",
+       "breadth",
+       "net_to_gross_ratio",
+       "scorecard:risk:net_ratio_ceiling",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:failed",
+       "sign_test:0/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     },
+     "cost-2.0": {
+      "account_alive": true,
+      "folds_all_passed": false,
+      "generalization_failed_checks": [
+       "all_fold_risk_activity_costs",
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "activity",
+       "breadth",
+       "net_to_gross_ratio",
+       "scorecard:risk:net_ratio_ceiling",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:failed",
+       "sign_test:0/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     }
+    },
+    "scorecard_failures": [
+     "activity",
+     "breadth",
+     "net_to_gross_ratio",
+     "scorecard:risk:net_ratio_ceiling",
+     "scorecard:risk:vol_footprint_floor",
+     "scorecard:failed",
+     "sign_test:0/20<0.60"
+    ],
+    "scorecard_status": "failed",
+    "sharpe": 0.0,
+    "sign_status": "failed",
+    "source_review_findings": [],
+    "source_review_passed": true,
+    "stress_statuses": {
+     "adverse_funding": "passed",
+     "correlation_concentration": "passed",
+     "directional_gap": "passed",
+     "execution_liquidity": "passed",
+     "joint_shock_restart": "passed",
+     "lifecycle_universe_exit": "not_run",
+     "missing_stale_information": "not_run",
+     "trend_reversal_whipsaw": "passed"
+    },
+    "worst_day": 0.0
+   },
+   "momentum_tilt": {
+    "failing_scenarios": [
+     "cost-1.0",
+     "cost-2.0"
+    ],
+    "family": "trend",
+    "max_abs_exposure": 0.227075,
+    "max_drawdown": 0.106391,
+    "net_return": -0.06569,
+    "numerical_status": "failed",
+    "obligations": {
+     "accounts": true,
+     "folds": true,
+     "generalization": false,
+     "grader": false,
+     "phase_gate": false,
+     "source_review": true
+    },
+    "passed": false,
+    "positive_fraction": 0.4,
+    "rally_capture_max": 0.576448,
+    "realized_beta": 0.0051,
+    "report_identity": "9b906d33107a1d416b4cb6d71ed30754fb4d0cf22bf897b9601daf1a948a8809",
+    "report_rel": "replay/development/momentum_tilt/report.json",
+    "report_sha256": "5e98e00a91641bf60c03d637fc29a80327fa7f223053d5a24010bac8d12632d0",
+    "scenarios_summary": {
+     "cost-1.0": {
+      "account_alive": true,
+      "folds_all_passed": true,
+      "generalization_failed_checks": [
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "underwater_duration",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:scorecard:rally:capture_windows 0/6 < required 4",
+       "scorecard:failed",
+       "sign_test:8/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     },
+     "cost-2.0": {
+      "account_alive": true,
+      "folds_all_passed": true,
+      "generalization_failed_checks": [
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "underwater_duration",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:scorecard:rally:capture_windows 0/6 < required 4",
+       "scorecard:failed",
+       "sign_test:8/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     }
+    },
+    "scorecard_failures": [
+     "underwater_duration",
+     "scorecard:risk:vol_footprint_floor",
+     "scorecard:scorecard:rally:capture_windows 0/6 < required 4",
+     "scorecard:failed",
+     "sign_test:8/20<0.60"
+    ],
+    "scorecard_status": "failed",
+    "sharpe": -0.5006,
+    "sign_status": "failed",
+    "source_review_findings": [],
+    "source_review_passed": true,
+    "stress_statuses": {
+     "adverse_funding": "passed",
+     "correlation_concentration": "passed",
+     "directional_gap": "passed",
+     "execution_liquidity": "passed",
+     "joint_shock_restart": "passed",
+     "lifecycle_universe_exit": "passed",
+     "missing_stale_information": "passed",
+     "trend_reversal_whipsaw": "passed"
+    },
+    "worst_day": -0.011462
+   },
+   "near_zero": {
+    "failing_scenarios": [
+     "cost-1.0",
+     "cost-2.0"
+    ],
+    "family": "neutral_relative_value",
+    "max_abs_exposure": 0.0,
+    "max_drawdown": 0.0,
+    "net_return": 0.0,
+    "numerical_status": "failed",
+    "obligations": {
+     "accounts": true,
+     "folds": false,
+     "generalization": false,
+     "grader": false,
+     "phase_gate": false,
+     "source_review": true
+    },
+    "passed": false,
+    "positive_fraction": 0.0,
+    "rally_capture_max": 0.0,
+    "realized_beta": 0.0,
+    "report_identity": "811bd03dcc072930d783320c6e28438c077e9b26855deb73fe63b49167bf6804",
+    "report_rel": "replay/development/near_zero/report.json",
+    "report_sha256": "a568f5e07ed1e1d2f064b7c2360c17af2545cf92b743059a79253d51f5210928",
+    "scenarios_summary": {
+     "cost-1.0": {
+      "account_alive": true,
+      "folds_all_passed": false,
+      "generalization_failed_checks": [
+       "all_fold_risk_activity_costs",
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "activity",
+       "breadth",
+       "net_to_gross_ratio",
+       "scorecard:risk:net_ratio_ceiling",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:failed",
+       "sign_test:0/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     },
+     "cost-2.0": {
+      "account_alive": true,
+      "folds_all_passed": false,
+      "generalization_failed_checks": [
+       "all_fold_risk_activity_costs",
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "activity",
+       "breadth",
+       "net_to_gross_ratio",
+       "scorecard:risk:net_ratio_ceiling",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:failed",
+       "sign_test:0/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     }
+    },
+    "scorecard_failures": [
+     "activity",
+     "breadth",
+     "net_to_gross_ratio",
+     "scorecard:risk:net_ratio_ceiling",
+     "scorecard:risk:vol_footprint_floor",
+     "scorecard:failed",
+     "sign_test:0/20<0.60"
+    ],
+    "scorecard_status": "failed",
+    "sharpe": 0.0,
+    "sign_status": "failed",
+    "source_review_findings": [],
+    "source_review_passed": true,
+    "stress_statuses": {
+     "adverse_funding": "passed",
+     "correlation_concentration": "passed",
+     "directional_gap": "passed",
+     "execution_liquidity": "passed",
+     "joint_shock_restart": "passed",
+     "lifecycle_universe_exit": "not_run",
+     "missing_stale_information": "not_run",
+     "trend_reversal_whipsaw": "passed"
+    },
+    "worst_day": 0.0
+   },
+   "template_nrv": {
+    "failing_scenarios": [
+     "cost-1.0",
+     "cost-2.0"
+    ],
+    "family": "neutral_relative_value",
+    "max_abs_exposure": 0.207576,
+    "max_drawdown": 0.093961,
+    "net_return": -0.080073,
+    "numerical_status": "failed",
+    "obligations": {
+     "accounts": true,
+     "folds": true,
+     "generalization": false,
+     "grader": false,
+     "phase_gate": false,
+     "source_review": true
+    },
+    "passed": false,
+    "positive_fraction": 0.35,
+    "rally_capture_max": 2.077301,
+    "realized_beta": -0.0073,
+    "report_identity": "7d6ee20bef1973f49756de50d0ff32108002dd62e4c20442e0e18303bca56d83",
+    "report_rel": "replay/development/template_nrv/report.json",
+    "report_sha256": "1a37e790e16c467f91bcd66091d01fd06d4711cae319964f4bdd0beefdf9b4e9",
+    "scenarios_summary": {
+     "cost-1.0": {
+      "account_alive": true,
+      "folds_all_passed": true,
+      "generalization_failed_checks": [
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "underwater_duration",
+       "scorecard:rally:rally_large_loss@2022-01-02",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:failed",
+       "sign_test:7/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     },
+     "cost-2.0": {
+      "account_alive": true,
+      "folds_all_passed": true,
+      "generalization_failed_checks": [
+       "crisis_fold_resilience",
+       "full_account_safety"
+      ],
+      "generalization_status": "failed",
+      "passed": false,
+      "phase_gate_failures": [
+       "underwater_duration",
+       "scorecard:rally:rally_large_loss@2022-01-02",
+       "scorecard:risk:vol_footprint_floor",
+       "scorecard:failed",
+       "sign_test:7/20<0.60"
+      ],
+      "phase_gate_status": "failed"
+     }
+    },
+    "scorecard_failures": [
+     "underwater_duration",
+     "scorecard:rally:rally_large_loss@2022-01-02",
+     "scorecard:risk:vol_footprint_floor",
+     "scorecard:failed",
+     "sign_test:7/20<0.60"
+    ],
+    "scorecard_status": "failed",
+    "sharpe": -0.5593,
+    "sign_status": "failed",
+    "source_review_findings": [],
+    "source_review_passed": true,
+    "stress_statuses": {
+     "adverse_funding": "passed",
+     "correlation_concentration": "passed",
+     "directional_gap": "passed",
+     "execution_liquidity": "passed",
+     "joint_shock_restart": "passed",
+     "lifecycle_universe_exit": "passed",
+     "missing_stale_information": "passed",
+     "trend_reversal_whipsaw": "passed"
+    },
+    "worst_day": -0.013631
+   }
+  }
+ },
+ "classification": "actual_executed",
+ "criterion_phase": "development",
+ "design_digest": "702785d039255a8437ac99e704e41ad71ba93a7ae555a0849d7dc77ede4df0b9",
+ "design_file": "tournament/top40-v64/design.json",
+ "development_passing_books": [],
+ "engine_replay": true,
+ "envelope": {
+  "chop_absolute_floor": 0.05,
+  "chop_alpha_tolerance": 0.01,
+  "crash_dd_limit": 0.1,
+  "crash_worst_day_limit": 0.04,
+  "max_beta": 0.5,
+  "max_net_exposure": 0.45,
+  "min_vol_footprint": 0.05,
+  "rally_capture_required": 0.25,
+  "rally_hard_loss_floor": 0.03,
+  "rally_raw_capture_floor": 0.08,
+  "rally_windows_required_fraction": 0.6666666666666666
+ },
+ "evidence_class": "organizer_side_feasibility",
+ "feasible": false,
+ "generated_utc": "2026-12-26T08:27:24+00:00",
+ "generation": "a51f2dae5bf535c16bbb56aa64be6575eef06fafffe9c44b9c8c4e3a1ab94438",
+ "implementation_identity": "66d2256e1ca38486e6fb13acf31088d0afd93d29fda7c90f6684a5ce2c07de13",
+ "legal_passing_count": 0,
+ "nontrivial": true,
+ "participant_visible": false,
+ "phases": [
+  "development"
+ ],
+ "risk_budget": {
+  "beta_ceiling": 0.5,
+  "chop_alpha_tolerance": 0.01,
+  "chop_crash_like_drawdown": 0.15,
+  "chop_max_loss": 0.05,
+  "crash_basket_margin": 0.0,
+  "crash_max_drawdown": 0.1,
+  "crash_worst_day": 0.04,
+  "min_vol_footprint": 0.05,
+  "minimum_regime_windows": 3,
+  "net_ceiling": 0.45,
+  "net_ratio_ceiling": 0.5,
+  "rally_capture_fraction": null,
+  "rally_max_loss": 0.03,
+  "rally_min_raw_capture": 0.08,
+  "rally_min_window_fraction": 0.6666666666666666,
+  "rally_vol_capture_fraction": 0.25
+ },
+ "schema": "v64.feasibility.engine-1",
+ "windows": [
+  {
+   "end": "2022-01-03",
+   "regime": "chop",
+   "start": "2021-10-05"
+  },
+  {
+   "end": "2022-04-04",
+   "regime": "rally",
+   "start": "2022-01-04"
+  },
+  {
+   "end": "2022-07-04",
+   "regime": "crash",
+   "start": "2022-04-05"
+  },
+  {
+   "end": "2022-10-03",
+   "regime": "chop",
+   "start": "2022-07-05"
+  },
+  {
+   "end": "2023-01-02",
+   "regime": "crash",
+   "start": "2022-10-04"
+  },
+  {
+   "end": "2023-04-03",
+   "regime": "rally",
+   "start": "2023-01-03"
+  },
+  {
+   "end": "2023-07-03",
+   "regime": "crash",
+   "start": "2023-04-04"
+  },
+  {
+   "end": "2023-10-02",
+   "regime": "crash",
+   "start": "2023-07-04"
+  },
+  {
+   "end": "2024-01-01",
+   "regime": "rally",
+   "start": "2023-10-03"
+  },
+  {
+   "end": "2024-04-01",
+   "regime": "rally",
+   "start": "2024-01-02"
+  },
+  {
+   "end": "2024-07-01",
+   "regime": "crash",
+   "start": "2024-04-02"
+  },
+  {
+   "end": "2024-09-30",
+   "regime": "crash",
+   "start": "2024-07-02"
+  },
+  {
+   "end": "2024-12-30",
+   "regime": "rally",
+   "start": "2024-10-01"
+  },
+  {
+   "end": "2025-03-31",
+   "regime": "crash",
+   "start": "2024-12-31"
+  },
+  {
+   "end": "2025-06-30",
+   "regime": "chop",
+   "start": "2025-04-01"
+  },
+  {
+   "end": "2025-09-29",
+   "regime": "rally",
+   "start": "2025-07-01"
+  },
+  {
+   "end": "2025-12-29",
+   "regime": "crash",
+   "start": "2025-09-30"
+  },
+  {
+   "end": "2026-03-30",
+   "regime": "crash",
+   "start": "2025-12-30"
+  },
+  {
+   "end": "2026-06-29",
+   "regime": "chop",
+   "start": "2026-03-31"
+  },
+  {
+   "end": "2026-09-28",
+   "regime": "rally",
+   "start": "2026-06-30"
+  },
+  {
+   "end": "2026-12-20",
+   "regime": "crash",
+   "start": "2026-09-29"
+  }
+ ],
+ "work_root": "/home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v64/state/top40v64/feasibility-work-f3"
+}

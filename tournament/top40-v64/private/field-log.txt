@@ -1,0 +1,91 @@
+[2026-12-27T13:20:30Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+=== V64 BLIND ALL-AUTO (HERMES + STRESS-LAB) TOURNAMENT START 2026-12-27T13:20:30Z ===
+  release:     /home/roberto/crypto-trade/.worktrees/quant-portfolio-blind-top40-v64/state/top40v64/14c6ae4cd3b4427e69b9dee198aa2e32c3d8b64d482d168a4e098ab60800edc0/63930aa2a0bc2fb517ed4a1e5977d85aae0a6eaa1c1335d2504c0785177bd6d7
+  identity:    63930aa2a0bc2fb517ed4a1e5977d85aae0a6eaa1c1335d2504c0785177bd6d7
+  teams:       12 (team-01, team-02, team-03, team-04, team-05, team-06, team-07, team-08, team-09, team-10, team-11, team-12)
+  models:      {'auto': 12}
+  transport:   hermes (pinned Hermes CLI, per-team isolated HERMES home)
+  rounds:      3 x 5400s
+  concurrency: 4
+  kit:         /home/roberto/.top40v64-stage/kits/e10ab65944ed77e39bc240fa0ecceb3f23cf5ef7fd3f9b697e8d27c97308f962
+  training:    /home/roberto/.top40v64-stage/training/is-05cb5b0317a89482f440459b1cfd4ed589fa3827611327f63ba35cb34a544c49
+
+[2026-12-27T13:20:30Z] START team-01 r1/3 [trend] model=auto(max) cpu=0
+[2026-12-27T13:20:31Z] START team-02 r1/3 [neutral_relative_value] model=auto(max) cpu=1
+[2026-12-27T13:20:31Z] START team-04 r1/3 [regime_gated_mean_reversion] model=auto(max) cpu=3
+[2026-12-27T13:20:31Z] START team-03 r1/3 [carry] model=auto(max) cpu=2
+[2026-12-27T14:53:44Z] team-03 r1 attempt 1 needs repair (rc=124, dt=5580s): ["source_review: Finding(kind='forbidden-import', line=23, detail='os is not on the permitted-import list (kit/RULES.md). The list is closed deliberately -- a denylist has been "]
+[2026-12-27T14:53:44Z] team-01 r1 attempt 1 needs repair (rc=124, dt=5580s): ["source_review: Finding(kind='asset-literal', line=73, detail='BTCUSDT')"]
+[2026-12-27T14:54:15Z] DONE  team-04 r1/3 [regime_gated_mean_reversion | auto] status=failed Sh=+0.39 dev=+0.39 wf_all_pass=False worst_reg=chop crises=9/10(fail=1) research=72.0m measure=1291s
+[2026-12-27T14:54:15Z] START team-04 r2/3 [regime_gated_mean_reversion] model=auto(max) cpu=3
+[2026-12-27T15:22:28Z] DONE  team-02 r1/3 [neutral_relative_value | auto] status=failed Sh=+0.07 dev=+0.07 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=77.1m measure=1693s
+[2026-12-27T15:22:28Z] START team-02 r2/3 [neutral_relative_value] model=auto(max) cpu=1
+[2026-12-27T15:43:34Z] DONE  team-01 r1/3 [trend | auto] status=failed Sh=-0.07 dev=-0.07 wf_all_pass=False worst_reg=crash crises=10/10(fail=0) research=110.2m measure=1265s
+[2026-12-27T15:43:34Z] START team-01 r2/3 [trend] model=auto(max) cpu=0
+[2026-12-27T16:01:37Z] DONE  team-03 r1/3 [carry | auto] status=failed Sh=+0.24 dev=+0.24 wf_all_pass=False worst_reg=rally crises=2/10(fail=1) research=114.6m measure=1081s
+[2026-12-27T16:01:37Z] START team-03 r2/3 [carry] model=auto(max) cpu=2
+[2026-12-27T16:26:46Z] DONE  team-04 r2/3 [regime_gated_mean_reversion | auto] status=failed Sh=+0.40 dev=+0.40 wf_all_pass=False worst_reg=crash crises=10/10(fail=0) research=71.0m measure=1271s
+[2026-12-27T16:26:47Z] START team-04 r3/3 [regime_gated_mean_reversion] model=auto(max) cpu=3
+[2026-12-27T17:05:39Z] DONE  team-02 r2/3 [neutral_relative_value | auto] status=failed Sh=+0.42 dev=+0.42 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=71.4m measure=1880s
+[2026-12-27T17:05:39Z] START team-02 r3/3 [neutral_relative_value] model=auto(max) cpu=1
+[2026-12-27T17:36:49Z] DONE  team-01 r2/3 [trend | auto] status=failed Sh=+0.09 dev=+0.09 wf_all_pass=False worst_reg=rally crises=10/10(fail=0) research=68.6m measure=1866s
+[2026-12-27T17:36:49Z] START team-01 r3/3 [trend] model=auto(max) cpu=0
+[2026-12-27T17:54:26Z] DONE  team-03 r2/3 [carry | auto] status=failed Sh=-0.40 dev=-0.40 wf_all_pass=True worst_reg=chop crises=9/10(fail=0) research=60.5m measure=1055s
+[2026-12-27T17:54:26Z] START team-03 r3/3 [carry] model=auto(max) cpu=2
+[2026-12-27T18:20:18Z] DONE  team-04 r3/3 [regime_gated_mean_reversion | auto] status=passed Sh=+0.87 dev=+0.87 wf_all_pass=True worst_reg=chop crises=10/10(fail=0) research=71.8m measure=1548s
+[2026-12-27T18:20:18Z] START team-05 r1/3 [convex_vol_breakout] model=auto(max) cpu=4
+[2026-12-27T19:00:26Z] DONE  team-02 r3/3 [neutral_relative_value | auto] status=failed Sh=+0.63 dev=+0.63 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=82.1m measure=1929s
+[2026-12-27T19:00:26Z] START team-06 r1/3 [trend] model=auto(max) cpu=5
+[2026-12-27T19:25:54Z] DONE  team-01 r3/3 [trend | auto] status=failed Sh=+0.95 dev=+0.95 wf_all_pass=False worst_reg=crash crises=10/10(fail=0) research=79.0m measure=1525s
+[2026-12-27T19:25:54Z] START team-07 r1/3 [neutral_relative_value] model=auto(max) cpu=6
+[2026-12-27T19:53:28Z] DONE  team-03 r3/3 [carry | auto] status=failed Sh=-0.11 dev=-0.11 wf_all_pass=False worst_reg=chop crises=10/10(fail=0) research=66.3m measure=1650s
+[2026-12-27T19:53:28Z] START team-08 r1/3 [carry] model=auto(max) cpu=7
+[2026-12-27T20:12:00Z] DONE  team-05 r1/3 [convex_vol_breakout | auto] status=failed Sh=+0.67 dev=+0.67 wf_all_pass=False worst_reg=chop crises=10/10(fail=0) research=72.6m measure=1110s
+[2026-12-27T20:12:00Z] START team-05 r2/3 [convex_vol_breakout] model=auto(max) cpu=4
+[2026-12-27T20:37:27Z] DONE  team-06 r1/3 [trend | auto] status=failed Sh=+0.11 dev=+0.11 wf_all_pass=False worst_reg=rally crises=10/10(fail=0) research=77.9m measure=1120s
+[2026-12-27T20:37:27Z] START team-06 r2/3 [trend] model=auto(max) cpu=5
+[2026-12-27T21:05:28Z] DONE  team-07 r1/3 [neutral_relative_value | auto] status=failed Sh=+0.76 dev=+0.76 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=72.6m measure=1591s
+[2026-12-27T21:05:28Z] START team-07 r2/3 [neutral_relative_value] model=auto(max) cpu=6
+[2026-12-27T21:31:45Z] DONE  team-08 r1/3 [carry | auto] status=failed Sh=+0.17 dev=+0.17 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=65.4m measure=1573s
+[2026-12-27T21:31:45Z] START team-08 r2/3 [carry] model=auto(max) cpu=7
+[2026-12-27T21:54:09Z] DONE  team-05 r2/3 [convex_vol_breakout | auto] status=failed Sh=+1.01 dev=+1.01 wf_all_pass=True worst_reg=crash crises=9/10(fail=0) research=74.1m measure=1341s
+[2026-12-27T21:54:09Z] START team-05 r3/3 [convex_vol_breakout] model=auto(max) cpu=4
+[2026-12-27T22:14:33Z] DONE  team-07 r2/3 [neutral_relative_value | auto] status=failed Sh=+0.71 dev=+0.71 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=43.1m measure=1221s
+[2026-12-27T22:14:33Z] START team-07 r3/3 [neutral_relative_value] model=auto(max) cpu=6
+[2026-12-27T22:28:56Z] DONE  team-06 r2/3 [trend | auto] status=failed Sh=-0.47 dev=-0.47 wf_all_pass=False worst_reg=rally crises=4/10(fail=0) research=74.9m measure=861s
+[2026-12-27T22:28:56Z] START team-06 r3/3 [trend] model=auto(max) cpu=5
+[2026-12-27T23:18:43Z] DONE  team-08 r2/3 [carry | auto] status=failed Sh=+0.47 dev=+0.47 wf_all_pass=False worst_reg=crash crises=10/10(fail=0) research=78.9m measure=1656s
+[2026-12-27T23:18:43Z] START team-08 r3/3 [carry] model=auto(max) cpu=7
+[2026-12-27T23:50:27Z] DONE  team-05 r3/3 [convex_vol_breakout | auto] status=failed Sh=+0.66 dev=+0.66 wf_all_pass=False worst_reg=crash crises=10/10(fail=0) research=72.1m measure=1898s
+[2026-12-27T23:50:27Z] START team-09 r1/3 [regime_gated_mean_reversion] model=auto(max) cpu=8
+[2026-12-28T00:25:02Z] DONE  team-07 r3/3 [neutral_relative_value | auto] status=failed Sh=+0.30 dev=+0.30 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=82.3m measure=2069s
+[2026-12-28T00:25:02Z] START team-10 r1/3 [convex_vol_breakout] model=auto(max) cpu=9
+[2026-12-28T00:58:44Z] DONE  team-06 r3/3 [trend | auto] status=failed Sh=-0.08 dev=-0.08 wf_all_pass=False worst_reg=chop crises=9/10(fail=0) research=73.4m measure=2016s
+[2026-12-28T00:58:44Z] START team-11 r1/3 [trend] model=auto(max) cpu=10
+[2026-12-28T01:37:54Z] DONE  team-08 r3/3 [carry | auto] status=failed Sh=-0.10 dev=-0.10 wf_all_pass=False worst_reg=crash crises=10/10(fail=0) research=93.0m measure=2342s
+[2026-12-28T01:37:54Z] START team-12 r1/3 [neutral_relative_value] model=auto(max) cpu=11
+[2026-12-28T02:27:02Z] team-12 r1 attempt 1 needs repair (rc=1, dt=2945s): ['missing /work/lane/strategy.py']
+[2026-12-28T02:39:23Z] team-12 r1 attempt 2 needs repair (rc=1, dt=734s): ['missing /work/lane/strategy.py']
+[2026-12-28T02:58:16Z] team-12 r1 attempt 3 needs repair (rc=1, dt=1125s): ['missing /work/lane/strategy.py']
+[2026-12-28T03:26:16Z] DONE  team-09 r1/3 [regime_gated_mean_reversion | auto] status=failed Sh=+0.14 dev=+0.14 wf_all_pass=True worst_reg=rally crises=10/10(fail=0) research=76.6m measure=6487s
+[2026-12-28T03:26:16Z] START team-09 r2/3 [regime_gated_mean_reversion] model=auto(max) cpu=8
+[2026-12-28T05:01:49Z] DONE  team-10 r1/3 [convex_vol_breakout | auto] status=failed Sh=+0.35 dev=+0.35 wf_all_pass=False worst_reg=rally crises=10/10(fail=0) research=73.9m measure=5725s
+[2026-12-28T05:01:49Z] START team-10 r2/3 [convex_vol_breakout] model=auto(max) cpu=9
+[2026-12-28T05:35:04Z] DONE  team-11 r1/3 [trend | auto] status=failed Sh=-0.17 dev=-0.17 wf_all_pass=False worst_reg=rally crises=9/10(fail=0) research=88.3m measure=1995s
+[2026-12-28T05:35:04Z] START team-11 r2/3 [trend] model=auto(max) cpu=10
+[2026-12-28T05:35:06Z] DONE  team-12 r1/3 [neutral_relative_value | auto] status=None Sh=n/a dev=n/a wf_all_pass=None worst_reg=None crises=None/None(fail=None) research=80.1m measure=2s
+[2026-12-28T05:35:06Z] START team-12 r2/3 [neutral_relative_value] model=auto(max) cpu=11
+[2026-12-28T05:50:51Z] DONE  team-09 r2/3 [regime_gated_mean_reversion | auto] status=failed Sh=+0.07 dev=+0.07 wf_all_pass=False worst_reg=rally crises=10/10(fail=0) research=27.9m measure=946s
+[2026-12-28T05:50:51Z] START team-09 r3/3 [regime_gated_mean_reversion] model=auto(max) cpu=8
+[2026-12-28T06:51:13Z] DONE  team-10 r2/3 [convex_vol_breakout | auto] status=failed Sh=-0.43 dev=-0.43 wf_all_pass=False worst_reg=rally crises=10/10(fail=0) research=93.0m measure=969s
+[2026-12-28T06:51:13Z] START team-10 r3/3 [convex_vol_breakout] model=auto(max) cpu=9
+[2026-12-28T07:05:16Z] DONE  team-11 r2/3 [trend | auto] status=failed Sh=+0.20 dev=+0.20 wf_all_pass=False worst_reg=rally crises=8/10(fail=0) research=71.9m measure=842s
+[2026-12-28T07:05:16Z] START team-11 r3/3 [trend] model=auto(max) cpu=10
+[2026-12-28T07:24:35Z] DONE  team-12 r2/3 [neutral_relative_value | auto] status=failed Sh=+0.17 dev=+0.17 wf_all_pass=True worst_reg=crash crises=10/10(fail=0) research=73.9m measure=1160s
+[2026-12-28T07:24:35Z] START team-12 r3/3 [neutral_relative_value] model=auto(max) cpu=11
+[2026-12-28T07:44:52Z] DONE  team-09 r3/3 [regime_gated_mean_reversion | auto] status=failed Sh=+0.09 dev=+0.09 wf_all_pass=False worst_reg=chop crises=9/10(fail=0) research=66.7m measure=1217s
+[2026-12-28T08:00:26Z] DONE  team-11 r3/3 [trend | auto] status=failed Sh=+0.70 dev=+0.70 wf_all_pass=False worst_reg=crash crises=6/10(fail=0) research=31.6m measure=934s
+[2026-12-28T08:41:01Z] DONE  team-10 r3/3 [convex_vol_breakout | auto] status=failed Sh=+0.04 dev=+0.04 wf_all_pass=False worst_reg=rally crises=9/10(fail=0) research=93.0m measure=993s
+[2026-12-28T09:17:19Z] DONE  team-12 r3/3 [neutral_relative_value | auto] status=failed Sh=+0.02 dev=+0.02 wf_all_pass=True worst_reg=rally crises=10/10(fail=0) research=83.5m measure=1743s
+
+=== V64 IS RESEARCH COMPLETE 2026-12-28T09:17:19Z ===
