@@ -142,3 +142,5 @@ Found while running this one. Roberto, 2026-12-27: the next edition is strict ab
 3. **The same time for every team.** A stopped round goes on with the time it had left, from the start.
 4. **Memory limits from the start**, in the trial too: 2 GB a team program, 7 GB in all, and grading (5 GB)
    waits for free memory.
+5. **Nothing of ours runs on Mondays 01:00–03:15 UTC**, when the paper desks trade (asked by the
+   session that keeps the desks, 2026-12-28).
