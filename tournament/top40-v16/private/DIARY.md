@@ -525,3 +525,16 @@ Field launched with this knowledge; nothing about the seal was relaxed.
   catchup 2029 outside coverage); the Roberto-law reference fixture
   `tools/simple/fixtures/edition_design_roboto_law_reference.json` PASSES; negative fixtures
   prove L3 (78-week holdout), L4 (wall inside seal), L5 (undeclared burned tail) each bind.
+
+### 2026-12-28 (evening) — catchup redefined by Roberto: sealed and HISTORICAL (Jul..Dec 2026)
+
+- Ladder correction: the 6-month catchup is not a future paper wait — it is a sealed replay window
+  inside the existing tape. Final geometry (NEXT-EDITION.md §4.2, fixture + lint updated to match):
+  training 2021-10-04..2024-06-24 (142w, teams' whole world) | 7d gap | SEALED HOLDOUT
+  2024-07-01..2026-06-29 (104w) | 7d gap | SEALED CATCHUP 2026-07-06..2026-12-21 (24w, Jul..Dec)
+  | verdict from existing data <=14 d after field close; live paper desks follow the verdict.
+- Lint L4 now also pins holdout.end + gap <= catchup.start, L5 measures the burned tail from the
+  sealed BLOCK end, CATCHUP_MIN_WEEKS=24. Re-verified: V64 design FAILS (L1 + L2 x2); reference
+  fixture PASSES; negatives bind on L3 (52w holdout), L4 wall, L4 overlap, 7w catchup, future
+  replay catchup (L2). V65's revealed holdout 2024-12-23..2026-12-21 overlaps the new seal — it is
+  organizer-burned only, disclosed in the fixture's prior_exposure (law #2 mechanism).

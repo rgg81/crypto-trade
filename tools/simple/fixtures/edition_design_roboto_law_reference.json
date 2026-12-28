@@ -1,1 +1,43 @@
-{"edition": "top40-v67-fixture", "calendar": {"training": {"start": "2021-10-04T00:00:00Z", "end": "2024-12-14T00:00:00Z"}, "development": {"start": "2021-10-04T00:00:00Z", "end": "2024-12-14T00:00:00Z"}, "holdout": {"start": "2024-12-23T00:00:00Z", "end": "2026-12-21T00:00:00Z"}, "catchup": {"start": "2026-12-28T00:00:00Z", "end": "2027-06-28T00:00:00Z", "class": "paper"}, "label_horizon_days": 7, "maturity_gap_days": 9}, "data": {"identity": "a51f2dae5bf535c16bbb56aa64be6575eef06fafffe9c44b9c8c4e3a1ab94438", "market": "binance-usdm-usdt-perpetuals", "coverage": {"start": "2021-10-04T00:00:00Z", "end": "2026-12-21T00:00:00Z"}, "evidence_class": "unseen_confirmation", "prior_exposure": []}}
+{
+ "edition": "top40-v67-fixture",
+ "_note": "Roberto 2026-12-28 law, PASSING reference geometry on corrected tape a51f2dae: training 142w (the teams' whole world), 7d maturity gaps, SEALED 104w holdout 2024-07-01..2026-06-29 + SEALED 24w catchup 2026-07-06..2026-12-21 (Jul..Dec 2026, historical, inside the tape). The verdict renders from existing data within days of field close; live paper desks follow the verdict and are not a calendar gate declared here.",
+ "calendar": {
+  "training": {
+   "start": "2021-10-04T00:00:00Z",
+   "end": "2024-06-24T00:00:00Z"
+  },
+  "development": {
+   "start": "2021-10-04T00:00:00Z",
+   "end": "2024-06-24T00:00:00Z"
+  },
+  "holdout": {
+   "start": "2024-07-01T00:00:00Z",
+   "end": "2026-06-29T00:00:00Z"
+  },
+  "catchup": {
+   "start": "2026-07-06T00:00:00Z",
+   "end": "2026-12-21T00:00:00Z"
+  },
+  "label_horizon_days": 7,
+  "maturity_gap_days": 7
+ },
+ "data": {
+  "identity": "a51f2dae5bf535c16bbb56aa64be6575eef06fafffe9c44b9c8c4e3a1ab94438",
+  "market": "binance-usdm-usdt-perpetuals",
+  "coverage": {
+   "start": "2021-10-04T00:00:00Z",
+   "end": "2026-12-21T00:00:00Z"
+  },
+  "evidence_class": "unseen_confirmation",
+  "prior_exposure": [
+   {
+    "period": {
+     "start": "2024-12-23T00:00:00Z",
+     "end": "2026-12-21T00:00:00Z"
+    },
+    "evidence": "772d1c8700000000000000000000000000000000000000000000000000000000",
+    "description": "ORGANIZER-BURNED ONLY: this span was V65's revealed sealed holdout (opened 2026-12-26, commit 772d1c87) and overlaps V64/V66-era observations; outcomes are organizer-known diagnostic history, disclosed here per law. NOT burned for V67 teams: fresh blind lanes, one-shot reveal, no sealed outcome or window-derived signal reaches a lane before reveal. Carries no promotion authority for those editions."
+   }
+  ]
+ }
+}

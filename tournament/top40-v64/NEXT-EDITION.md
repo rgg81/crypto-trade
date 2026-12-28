@@ -53,6 +53,8 @@ survivorship universe.
   2. the **verdict renders within weeks of field close** — calendar-future qualification gates are
      rejected law;
   3. after the verdict: **6 months of paper (the catchup) for winners**, then close;
+     *(amended same day, 2026-12-28: the catchup is a HISTORICAL sealed window — Jul..Dec 2026,
+     inside the tape — so the verdict covers it too; the live paper desk follows the verdict.)*
   4. every edition improves from the previous; teams always new and blind.
 
 ### F2. The validator enforced the mistake instead of catching it
@@ -163,25 +165,33 @@ tape, so all of §4's budget goes to making the pre-flight ≤ 36 h and the verd
   or the shared index — live diagnostic desks still read it.
 - Universe: full USD-M perpetuals with delistings honored (collapse coins included while listed).
 
-### 4.2 Calendar (Roberto 2026-12-28 law — executable TODAY, no calendar wait)
-Let **T0 = tape end at design freeze** (a51f2dae grid already reaches 2026-12-21; extend additively
-to freeze day, then seal).
+### 4.2 Calendar (Roberto 2026-12-28 law — fully INSIDE the existing tape, no calendar wait)
+Let **T0 = tape end at design freeze** (a51f2dae grid reaches 2026-12-21; extend additively to the
+freeze Monday, then seal — the windows below shift with T0, the structure does not).
 
-| window | geometry | value at T0 = 2026-12-21 |
-|---|---|---|
-| training / visible (IS) | 2021-10-04 .. W, W = T0 − 104w − maturity gap | .. **2024-12-14** |
-| **sealed holdout** | **104 weeks (2 years) ending at T0**, W+gap .. T0 | **2024-12-23 .. 2026-12-21** |
-| **catchup** | **26 weeks of live paper after the verdict**, for winners only | starts ≈ verdict day + ≤2w |
-| verdict render | field close + **≤ 14 days** (hard budget) | — |
+| window | geometry | value at T0 = 2026-12-21 | who sees it |
+|---|---|---|---|
+| training / visible (IS) | 2021-10-04 .. W | .. **2024-06-24** (142 w) | teams (all they get) |
+| maturity gap | 7 d, nobody trades | 2024-06-25..2024-06-30 | — |
+| **sealed holdout** | **104 weeks = 2 years** | **2024-07-01 .. 2026-06-29** | **no lane; one-shot reveal** |
+| maturity gap | 7 d | 2026-06-29..2026-07-05 | — |
+| **sealed catchup** | **24 weeks = Jul..Dec 2026 (Roberto 2026-12-28)** | **2026-07-06 .. 2026-12-21** | **no lane; same one-shot** |
+| verdict | rendered from the two sealed replays | **within days, ≤ 14 d hard budget after field close** | — |
+| paper | winners' LIVE desk after the verdict, weekly marks to evidence ledger | starts ≈ verdict day | organizer desk |
 
-- ~165 weeks of training slice (V65 ran with exactly this shape and it worked: 3 teams ≈ +0.60
-  holdout Sharpe on doubled costs, 2/40 random books advance, visible↔holdout correlation 0.65 vs
-  0.01 for random — the geometry discriminates).
-- Development phase may equal training (visible-slice wall law) but IS NEVER A PROMOTION GATE: the
-  ladder is IS → sealed holdout → paper catchup; classification law unchanged.
-- Prior-edition burns (2023-07..2026-11 organizer-known, V65's holdout revealed, V66 hidden-coins
-  era) are disclosed via prior_exposure + exposures register and carry NO promotion authority; they
-  do not block the geometry because teams are new and blind.
+- The ladder is now **entirely existing data**: the 2-year holdout tests generalization, the
+  6-month catchup (July–December 2026) confirms on the freshest span — regime-tiled, doubled-cost,
+  full binding card on both. Nothing about the verdict waits on the calendar; the forward-paper
+  phase is promotion after the verdict, not a qualification gate.
+- Organizer burns over these spans (V65's revealed holdout 2024-12-23..2026-12-21, V66 hidden-coin
+  era) are disclosed via prior_exposure + exposures register and carry NO promotion authority;
+  team-blindness is the operative blindness (F1 lesson). Reveal stays single-shot to keep the seal
+  maximally clean.
+- ~142 weeks of training slice is still the longest honest development span any edition has had
+  (V65 ran 203w visible with the same shape and it discriminated: 2/12 teams advance vs 2/40
+  random, visible↔holdout correlation 0.65 vs 0.01).
+- Development phase may equal training (visible-slice wall law) but is NEVER A PROMOTION GATE: the
+  ladder is IS → sealed holdout → sealed catchup → paper; classification law unchanged.
 - `maturity_gap_days ≥ label_horizon_days` law kept (7/7 baseline).
 
 ### 4.3 Sealing machinery (what "blind" means in bits)
@@ -200,12 +210,16 @@ Delete and replace the F2 rule:
 - **REJECT** `evidence_class == "forward"` as a qualification design (keep the class only for
   organizer-only research tracks, never a ladder).
 - **ADD renderability law (hard errors, all at freeze, checked before anything is provisioned):**
-  1. `holdout ⊆ data.coverage` and `duration(holdout) ≥ 104 weeks`;
-  2. `coverage.end − holdout.end ≤ maturity margin` (the seal must END where the tape ends or the
-     gap after it is declared and disclosed);
-  3. `training.end ≤ holdout.start − maturity_gap_days` — teams blind by construction;
+  1. `holdout ⊆ data.coverage`, `duration(holdout) ≥ 104 weeks`, and `catchup ⊆ data.coverage`
+     with `duration(catchup) ≥ 24 weeks` (Roberto 2026-12-28: the catchup is a historical sealed
+     window — Jul..Dec 2026 — not a calendar wait);
+  2. `coverage.end − catchup.end ≤ maturity margin` (the seal block must END where the tape ends
+     or the tail after it is declared and disclosed);
+  3. `training.end ≤ holdout.start − maturity_gap_days` and
+     `holdout.end ≤ catchup.start − maturity_gap_days` — teams blind by construction, phases
+     chronological;
   4. every declared ladder phase must be renderable within `verdict_deadline_days` of field close
-     (catchup/paper is excluded: it is post-verdict promotion, not a qualification gate);
+     (the live PAPER desk is excluded: it is post-verdict promotion, not a qualification gate);
   5. cross-check against lane mount geometry (§4.3 assert) as part of check-edition, not as a
      separate manual step.
 - **ADD edition design-lint tool** (`tools/simple/lint_edition_design.py`) runnable against ANY
@@ -260,12 +274,15 @@ Delete and replace the F2 rule:
 - Deep-dive suite (deflation, rank-IC, ablation, sleeve family on control lanes — the V63
   ab00ecfa fix) stays in the ladder as IS-class diagnostics, uniform per book.
 
-### 4.8 Post-verdict
-- Winners (those passing the sealed holdout on the full binding card + inference) get **6 months
-  paper catchup** (frozen bundle, evidence-ledger marks, weekly cadence, CPU-isolated — V65 desk
-  pattern with V64's non-cheating law).
-- Losers: honest closeout. Classification labels forever: IS / sealed-holdout / catchup / paper.
-  Nothing jumps to paper without a sealed pass; nothing here is ever real-order authority.
+### 4.8 Post-verdict paper (separate from the catchup — do not conflate them)
+- The **catchup is a sealed REPLAY window inside the tape (Jul..Dec 2026), part of the verdict** —
+  it is not the paper desk. A book clears the ladder only after passing both sealed replays.
+- Winners (those passing the sealed holdout **and** sealed catchup on the full binding card +
+  inference) then get a **live paper desk** (frozen bundle, evidence-ledger marks, weekly cadence,
+  CPU-isolated — V65 desk pattern with V64's non-cheating law). This is promotion, post-verdict.
+- Losers: honest closeout. Classification labels forever: IS / sealed-holdout / sealed-catchup /
+  paper. Nothing jumps to paper without both sealed passes; nothing here is ever real-order
+  authority.
 
 ### 4.9 Known external risks (state them, don't relearn them)
 - 9/10 of all corrected-tape books may still fail the seal (V63: 0/10; V65: 2/12 advance; V66-era
@@ -292,13 +309,16 @@ Delete and replace the F2 rule:
 | W6 | check-edition GREEN → release → seal ledger → field launch | 2 h | launcher = V64's, unchanged |
 | W7 | field (12×3, ~18 h wall) | — | 36/36 graded |
 | W8 | sealed reveal ≤ 14 d after close (single-shot, one-shot authorized windows, ledger) | 6 h compute | verdict file |
-| W9 | winners' 6-month paper desks (weekly marks, non-cheating law) → close edition | 2 h setup | desk live |
+| W9 | winners' live paper desks (weekly marks, non-cheating law) → close edition | 2 h setup | desk live |
 
 ## 6. Acceptance proof that V64's mistakes cannot recur
 
 1. Loading V64's real frozen design.json through the v67 validator + lint tool raises BOTH errors:
-   forward-class rejection AND holdout-outside-coverage (one negative fixture per F-rule).
-2. A design with a 60-week holdout inside tape is rejected (duration law).
+   forward-class rejection AND sealed-windows-outside-coverage (one negative fixture per F-rule).
+2. Inside-tape but short windows are rejected: 52-week holdout (L3), 7-week catchup (6-month law),
+   catchup overlapping the holdout tail without its maturity gap (L4), training wall at/after
+   holdout start (L4), replay-window catchup in a calendar future (L2), undeclared burned tail
+   past the sealed block (L5).
 3. Stage builder refuses to mint `is-*` training when any mounted bar ≥ holdout.start (seal assert).
 4. `certify-rebind` refuses dirty src / missing adversarial-review line (ordering law).
 5. Runner admission gives the attempt back on a missing strategy.py (behavioral test).
@@ -309,4 +329,5 @@ Delete and replace the F2 rule:
 - Data by reference, additive only, sealed by id; freeze criteria before feedback; never tune gates
   to pass previous failures; every report states UTC period, exclusive end, costs, evidence class;
   one numerical thread on the assigned CPU; participants start blind, exports leak-audited; paper
-  authority = zero real orders; ≤3 rounds; verdict in weeks; 2y sealed holdout + 6mo catchup.
+  authority = zero real orders; ≤3 rounds; verdict in days (all windows are historical). Ladder:
+  **IS → 2y sealed holdout → 6mo sealed catchup (Jul..Dec inside the tape) → live paper for winners.**
