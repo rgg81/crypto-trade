@@ -1,8 +1,7 @@
 """V67's comparison books: references without AI, and random books. They can never win.
 
 Not tuned: 28 and 90 days of price, 14 days of funding, 12 coins per side. Only the sizes below were
-fitted, on 2021 and 2022 without looking at returns: about 10% yearly volatility for each book, and
-random books that trade as much as V63's teams did (8.6 times a year, 35% invested).
+fitted, without looking at returns, for about 5.5% yearly volatility, the teams' aim.
 """
 
 import zlib
@@ -19,15 +18,15 @@ from booksdk import (
 )
 
 PER_SIDE = 12
-# Forecast volatility that gives about 10% in practice; stops leave long/short books unbalanced.
+# Forecast volatility that gives about 5.5% in practice, the teams' aim; stops leave long/short books unbalanced.
 TARGET = {
-    "long": 0.12,
-    "short": 0.12,
-    "momentum": 0.07,
-    "trend": 0.15,
-    "carry": 0.07,
-    "mix": 0.09,
-    "random": 0.06,
+    "long": 0.066,
+    "short": 0.066,
+    "momentum": 0.038,
+    "trend": 0.08,
+    "carry": 0.038,
+    "mix": 0.05,
+    "random": 0.033,
 }
 # A random coin's score is redrawn every REDRAW weeks.
 REDRAW = 4
