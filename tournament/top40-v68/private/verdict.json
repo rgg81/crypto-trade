@@ -1,0 +1,153 @@
+{
+ "entered": {
+  "team-01": 3,
+  "team-02": 3,
+  "team-03": 3,
+  "team-04": 3,
+  "team-05": 3,
+  "team-06": 3,
+  "team-07": 3,
+  "team-08": 3,
+  "team-09": 3,
+  "team-10": 3,
+  "team-11": 3,
+  "team-12": 3
+ },
+ "baseline_unique": 0.03880705880398956,
+ "line_of_luck": 2.090614459636037,
+ "teams": {
+  "team-01": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.02047657843245376,
+   "unique": -0.09744407557087655,
+   "volatility": 0.05825186673696864
+  },
+  "team-02": {
+   "joins": true,
+   "failed": [],
+   "sharpe": 0.21289622921374124,
+   "unique": 0.20681990817552295,
+   "volatility": 0.06753256107868146
+  },
+  "team-03": {
+   "joins": true,
+   "failed": [],
+   "sharpe": 0.7612994543608359,
+   "unique": 0.687734502073051,
+   "volatility": 0.05235830916662453
+  },
+  "team-04": {
+   "joins": true,
+   "failed": [],
+   "sharpe": 0.20803767148294708,
+   "unique": 0.22263697256566423,
+   "volatility": 0.06411619064893741
+  },
+  "team-05": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.20042542108838962,
+   "unique": -0.3545275909155993,
+   "volatility": 0.06557281900093996
+  },
+  "team-06": {
+   "joins": true,
+   "failed": [],
+   "sharpe": 1.3015252771820913,
+   "unique": 1.2722783211347042,
+   "volatility": 0.03818521597001156
+  },
+  "team-07": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.7211938861233372,
+   "unique": -0.7763126519899578,
+   "volatility": 0.04215004013488515
+  },
+  "team-08": {
+   "joins": true,
+   "failed": [],
+   "sharpe": 1.1262662430695602,
+   "unique": 1.06588486737151,
+   "volatility": 0.04913081993259284
+  },
+  "team-09": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.5280877410526423,
+   "unique": -0.7993359294867478,
+   "volatility": 0.0479297223465743
+  },
+  "team-10": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.27200127125537843,
+   "unique": -0.23765415013517924,
+   "volatility": 0.07005171712429709
+  },
+  "team-11": {
+   "joins": false,
+   "failed": [
+    "always short"
+   ],
+   "sharpe": 0.14878601857068388,
+   "unique": 0.005580995958245977,
+   "volatility": 0.05875998828873914
+  },
+  "team-12": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.020564809552784162,
+   "unique": -0.1987322854071307,
+   "volatility": 0.04771694798307011
+  }
+ },
+ "shares": {
+  "team-02": 0.04100665663879605,
+  "team-03": 0.17587756331382196,
+  "team-04": 0.046494846369571595,
+  "team-06": 0.44613070712722286,
+  "team-08": 0.2904902265505874
+ },
+ "final_book": {
+  "verdict": "proven",
+  "failed": [],
+  "catchup_sharpe": 1.513297617021437,
+  "holdout_sharpe": 1.3821247721151546,
+  "t_value": 2.1965634144303166,
+  "luck": 2.090614459636037,
+  "drawdown": 0.0834705515027585,
+  "conditions": {
+   "crash": 0.13292561403379466,
+   "flat": 0.10482228256441406,
+   "rally": 0.19086651550667666
+  },
+  "catchup_total": 0.022477168995880037,
+  "holdout_total": 0.11603485988320905
+ }
+}

@@ -1,0 +1,198 @@
+[
+ {
+  "at": "2026-12-29 09:55:18+00:00",
+  "team": "control-short",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-29 09:56:27+00:00",
+  "team": "control-long",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-29 10:00:49+00:00",
+  "team": "control-short",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-29 10:01:54+00:00",
+  "team": "control-long",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-29 10:03:44+00:00",
+  "team": "team-01",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "6ab3d3c0e3ec6712"
+ },
+ {
+  "at": "2026-12-29 10:04:10+00:00",
+  "team": "team-01",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "6ab3d3c0e3ec6712"
+ },
+ {
+  "at": "2026-12-29 10:04:55+00:00",
+  "team": "team-02",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "5fd1cb57b7fbdf95"
+ },
+ {
+  "at": "2026-12-29 10:05:12+00:00",
+  "team": "team-02",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "5fd1cb57b7fbdf95"
+ },
+ {
+  "at": "2026-12-29 10:06:18+00:00",
+  "team": "team-03",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "1fb6d0e983ad7d8d"
+ },
+ {
+  "at": "2026-12-29 10:06:42+00:00",
+  "team": "team-03",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "1fb6d0e983ad7d8d"
+ },
+ {
+  "at": "2026-12-29 10:08:06+00:00",
+  "team": "team-04",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "cb591787b6635569"
+ },
+ {
+  "at": "2026-12-29 10:08:24+00:00",
+  "team": "team-04",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "cb591787b6635569"
+ },
+ {
+  "at": "2026-12-29 10:09:05+00:00",
+  "team": "team-05",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "d59d0da519a7edb0"
+ },
+ {
+  "at": "2026-12-29 10:09:22+00:00",
+  "team": "team-05",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "d59d0da519a7edb0"
+ },
+ {
+  "at": "2026-12-29 10:10:01+00:00",
+  "team": "team-06",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "740d78d4bd2eacaf"
+ },
+ {
+  "at": "2026-12-29 10:10:17+00:00",
+  "team": "team-06",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "740d78d4bd2eacaf"
+ },
+ {
+  "at": "2026-12-29 10:10:52+00:00",
+  "team": "team-07",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "3d067f47932fb4a4"
+ },
+ {
+  "at": "2026-12-29 10:11:05+00:00",
+  "team": "team-07",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "3d067f47932fb4a4"
+ },
+ {
+  "at": "2026-12-29 10:11:59+00:00",
+  "team": "team-08",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "9a4579a7b7cc5fe0"
+ },
+ {
+  "at": "2026-12-29 10:12:15+00:00",
+  "team": "team-08",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "9a4579a7b7cc5fe0"
+ },
+ {
+  "at": "2026-12-29 10:12:48+00:00",
+  "team": "team-09",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "3564ff08d91705e0"
+ },
+ {
+  "at": "2026-12-29 10:13:01+00:00",
+  "team": "team-09",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "3564ff08d91705e0"
+ },
+ {
+  "at": "2026-12-29 10:13:54+00:00",
+  "team": "team-10",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "bd2bc57c439daf88"
+ },
+ {
+  "at": "2026-12-29 10:14:10+00:00",
+  "team": "team-10",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "bd2bc57c439daf88"
+ },
+ {
+  "at": "2026-12-29 10:15:34+00:00",
+  "team": "team-11",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "a3b0314687d7db62"
+ },
+ {
+  "at": "2026-12-29 10:16:04+00:00",
+  "team": "team-11",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "a3b0314687d7db62"
+ },
+ {
+  "at": "2026-12-29 10:16:52+00:00",
+  "team": "team-12",
+  "part": "holdout",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "3496efa7dfcc672b"
+ },
+ {
+  "at": "2026-12-29 10:17:07+00:00",
+  "team": "team-12",
+  "part": "catchup",
+  "design": "ec7b4f72c1ac75e6",
+  "book": "3496efa7dfcc672b"
+ }
+]

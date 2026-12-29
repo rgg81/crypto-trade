@@ -183,3 +183,6 @@ data mounts rebuilt from the same sealed generations, `~/.book-lab` untouched). 
 **one live edition, one stage; never run two fields against one stage directory.**
 The teams' data mounts were audited sealed-clean: spot weeks end 2020-06-22, futures weeks end
 2024-06-17; no manifest, no generation ids, nothing from 2024-07 onward on the mount.
+
+- Step 5 field: 36/36 rounds valid, closed 09:49Z 2026-12-29.
+- Sealed verdict: PROVEN 2026-12-29 (private/verdict.json, private/sealed-ledger.json).
