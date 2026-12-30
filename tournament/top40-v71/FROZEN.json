@@ -1,0 +1,74 @@
+[
+  {
+    "at": "2026-12-30T14:14:36+00:00",
+    "reason": "V71 Blow-Up Era: inverted seals 2021-01..2023-07 (holdout) + 2023-01..2023-07 (catchup), visible 2024-07..2026-12, history floor 2023-10-02; laws P1 P2 P3 P5 P8 P9; from LESSONS-V69 v2 (9a10c996)",
+    "files": {
+      "tournament/top40-v71/design.json": "ea002cb22c37dde82be381f734ac412c043a05a08ac920c9cdcf95169d1e2ac0",
+      "tournament/top40-v71/data-spot.json": "e1f18cab4c305c7a130d8fd372e51c889ddaf7e77b21bcde307413d5fd478f38",
+      "tournament/top40-v71/data-futures.json": "cce3d8aeeca14a17648887f8372dd36a0325e8169086b2a6be1ee688eeb42fa6",
+      "tournament/top40-v71/controls/strategy.py": "957df9c8e494857e3f1787614847567cbab5d1fafb532ca989ad64820d9de079",
+      "src/crypto_trade/tournament/v71/design.py": "5fd1d49472e5d402393c655b90bf72efaf1dff55de674393ba33cc59c0bb485f",
+      "src/crypto_trade/tournament/v71/data.py": "aab0af102bd5bc5ee1e5fbaa8fae7b1522341216780993e6e62ebb2a41dbecdb",
+      "src/crypto_trade/tournament/v71/exam.py": "b2d93516d5ab7c6aa5446c64b78e63dfd7add9c6df6fd2bd401bf9129b2ff454",
+      "src/crypto_trade/tournament/v71/verdict.py": "c337d970ef0873466d9f7d7b1f6a24a781ebec4461ff7029740ab18eb9c4736d",
+      "src/crypto_trade/tournament/v66/data.py": "46057239bbbfc0f44242b2a74e61c9a0ddedf8da4ffad806f83a1d20cdd3f338",
+      "src/crypto_trade/tournament/v66/verdict.py": "20290fc0769a41a1948843c94fc93ae4f640860e6c75a48211a1b69a43509ea4",
+      "src/crypto_trade/tournament/v65/design.py": "ac9b2746a17a71bbdab93d3728b1d7707ba4bc37d35973535be831647d5d3bdd",
+      "src/crypto_trade/tournament/v65/exam.py": "ba17572113117fd1f0739eb716b5552367f2b4f6a74d34045d9a59ab38adf9f4",
+      "src/crypto_trade/tournament/v65/verdict.py": "59cebc194d2268f1d9ae3fc2afb4bb381fedebc1cc02934d5066d1daf36d460f",
+      "src/crypto_trade/tournament/v63/generalization.py": "208a1f89ac33eca45299a6405b4c025336bec96977ec6b362132b8431b047f62",
+      "src/crypto_trade/tournament/v63/regime_evaluation.py": "5f733dee0c95c0533044e5442f3c4c6a54113e44c5d4b86983aceb50a1224d76",
+      "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
+      "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a",
+      "src/crypto_trade/tournament/v9/broker.py": "bc2b5912c901041960e9fac53e169c17b667be000123ceaae748780006080a62"
+    }
+  },
+  {
+    "at": "2026-12-30T14:33:36+00:00",
+    "reason": "V71 laws final: kit era-scoring, verdict tz/slice fixes, neutral stage name; seals unchanged (2021-01..2023-07)",
+    "files": {
+      "tournament/top40-v71/design.json": "ea002cb22c37dde82be381f734ac412c043a05a08ac920c9cdcf95169d1e2ac0",
+      "tournament/top40-v71/data-spot.json": "e1f18cab4c305c7a130d8fd372e51c889ddaf7e77b21bcde307413d5fd478f38",
+      "tournament/top40-v71/data-futures.json": "cce3d8aeeca14a17648887f8372dd36a0325e8169086b2a6be1ee688eeb42fa6",
+      "tournament/top40-v71/controls/strategy.py": "957df9c8e494857e3f1787614847567cbab5d1fafb532ca989ad64820d9de079",
+      "src/crypto_trade/tournament/v71/design.py": "5fd1d49472e5d402393c655b90bf72efaf1dff55de674393ba33cc59c0bb485f",
+      "src/crypto_trade/tournament/v71/data.py": "aab0af102bd5bc5ee1e5fbaa8fae7b1522341216780993e6e62ebb2a41dbecdb",
+      "src/crypto_trade/tournament/v71/exam.py": "b2d93516d5ab7c6aa5446c64b78e63dfd7add9c6df6fd2bd401bf9129b2ff454",
+      "src/crypto_trade/tournament/v71/verdict.py": "a4b0b759d0a937ed549471f30f611d9c9a133161ebed6e519d3471fffa477bae",
+      "src/crypto_trade/tournament/v66/data.py": "46057239bbbfc0f44242b2a74e61c9a0ddedf8da4ffad806f83a1d20cdd3f338",
+      "src/crypto_trade/tournament/v66/verdict.py": "20290fc0769a41a1948843c94fc93ae4f640860e6c75a48211a1b69a43509ea4",
+      "src/crypto_trade/tournament/v65/design.py": "ac9b2746a17a71bbdab93d3728b1d7707ba4bc37d35973535be831647d5d3bdd",
+      "src/crypto_trade/tournament/v65/exam.py": "ba17572113117fd1f0739eb716b5552367f2b4f6a74d34045d9a59ab38adf9f4",
+      "src/crypto_trade/tournament/v65/verdict.py": "59cebc194d2268f1d9ae3fc2afb4bb381fedebc1cc02934d5066d1daf36d460f",
+      "src/crypto_trade/tournament/v63/generalization.py": "208a1f89ac33eca45299a6405b4c025336bec96977ec6b362132b8431b047f62",
+      "src/crypto_trade/tournament/v63/regime_evaluation.py": "5f733dee0c95c0533044e5442f3c4c6a54113e44c5d4b86983aceb50a1224d76",
+      "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
+      "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a",
+      "src/crypto_trade/tournament/v9/broker.py": "bc2b5912c901041960e9fac53e169c17b667be000123ceaae748780006080a62"
+    }
+  },
+  {
+    "at": "2026-12-30T14:36:59+00:00",
+    "reason": "V71 laws final: kit mirrors engine block-scoring, era score, prequential fix; seals 2021-01..2023-07",
+    "files": {
+      "tournament/top40-v71/design.json": "ea002cb22c37dde82be381f734ac412c043a05a08ac920c9cdcf95169d1e2ac0",
+      "tournament/top40-v71/data-spot.json": "e1f18cab4c305c7a130d8fd372e51c889ddaf7e77b21bcde307413d5fd478f38",
+      "tournament/top40-v71/data-futures.json": "cce3d8aeeca14a17648887f8372dd36a0325e8169086b2a6be1ee688eeb42fa6",
+      "tournament/top40-v71/controls/strategy.py": "957df9c8e494857e3f1787614847567cbab5d1fafb532ca989ad64820d9de079",
+      "src/crypto_trade/tournament/v71/design.py": "5fd1d49472e5d402393c655b90bf72efaf1dff55de674393ba33cc59c0bb485f",
+      "src/crypto_trade/tournament/v71/data.py": "aab0af102bd5bc5ee1e5fbaa8fae7b1522341216780993e6e62ebb2a41dbecdb",
+      "src/crypto_trade/tournament/v71/exam.py": "b2d93516d5ab7c6aa5446c64b78e63dfd7add9c6df6fd2bd401bf9129b2ff454",
+      "src/crypto_trade/tournament/v71/verdict.py": "68e149718d3b97df5ad90343218ddea13160858ba95beab08943db62688a217d",
+      "src/crypto_trade/tournament/v66/data.py": "46057239bbbfc0f44242b2a74e61c9a0ddedf8da4ffad806f83a1d20cdd3f338",
+      "src/crypto_trade/tournament/v66/verdict.py": "20290fc0769a41a1948843c94fc93ae4f640860e6c75a48211a1b69a43509ea4",
+      "src/crypto_trade/tournament/v65/design.py": "ac9b2746a17a71bbdab93d3728b1d7707ba4bc37d35973535be831647d5d3bdd",
+      "src/crypto_trade/tournament/v65/exam.py": "ba17572113117fd1f0739eb716b5552367f2b4f6a74d34045d9a59ab38adf9f4",
+      "src/crypto_trade/tournament/v65/verdict.py": "59cebc194d2268f1d9ae3fc2afb4bb381fedebc1cc02934d5066d1daf36d460f",
+      "src/crypto_trade/tournament/v63/generalization.py": "208a1f89ac33eca45299a6405b4c025336bec96977ec6b362132b8431b047f62",
+      "src/crypto_trade/tournament/v63/regime_evaluation.py": "5f733dee0c95c0533044e5442f3c4c6a54113e44c5d4b86983aceb50a1224d76",
+      "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
+      "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a",
+      "src/crypto_trade/tournament/v9/broker.py": "bc2b5912c901041960e9fac53e169c17b667be000123ceaae748780006080a62"
+    }
+  }
+]

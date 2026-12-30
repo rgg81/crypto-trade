@@ -1,0 +1,5 @@
+#!/bin/sh
+# Python with numpy, pandas, scipy, sklearn, statsmodels and lightgbm, this kit, one thread.
+exec env PYTHONPATH=/work/kit PYTHONDONTWRITEBYTECODE=1 \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
+    "$HOME/.desk-lab2/venv/bin/python" "$@"

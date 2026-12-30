@@ -312,10 +312,16 @@ def _restrict(
 
     notices = tables["notices"]
     out["notices"] = notices[to_us(notices["announced_at"]) < horizon_us]
+    if start_us is not None:
+        out["notices"] = out["notices"][
+            to_us(out["notices"]["announced_at"]) >= start_us
+        ]
     kept = _pairs(out["notices"])
 
     minutes = tables["klines_1m_events"]
     keep = (to_us(minutes["open_time"]) < horizon_us) & minutes["symbol"].isin(symbols).to_numpy()
+    if start_us is not None:
+        keep &= to_us(minutes["open_time"]) >= start_us
     keep &= np.array([pair in kept for pair in _pairs_list(minutes)], dtype=bool)
     out["klines_1m_events"] = minutes[keep]
 
@@ -325,11 +331,15 @@ def _restrict(
     late = np.array([fill >= 0 and opened[fill] >= horizon_us for fill in fills], dtype=bool)
     exits.loc[late, "price"] = np.nan
     keep = (to_us(exits["exit_time"]) < horizon_us) & exits["symbol"].isin(symbols).to_numpy()
+    if start_us is not None:
+        keep &= to_us(exits["exit_time"]) >= start_us
     keep &= np.array([pair in kept for pair in _pairs_list(exits)], dtype=bool)
     out["exits"] = exits[keep]
 
     terminations = tables["terminations"]
     keep = to_us(terminations["last_real_bar"]) + termination_gap_us < horizon_us
+    if start_us is not None:
+        keep &= to_us(terminations["last_real_bar"]) >= start_us
     out["terminations"] = terminations[keep & terminations["symbol"].isin(symbols).to_numpy()]
     if "contracts" in tables:
         out["contracts"] = tables["contracts"]
@@ -760,43 +770,58 @@ def _libraries() -> dict[str, str]:
 # the IS mount
 
 
-def _cut_array(store: CausalStore, name: str, rows: int, cols: list[int]) -> np.ndarray:
-    return np.array(store.raw_array(name)[:rows][:, cols], copy=True)
+def _cut_array(store: CausalStore, name: str, rows: int, cols: list[int], offset: int = 0) -> np.ndarray:
+    return np.array(store.raw_array(name)[offset:offset + rows][:, cols], copy=True)
 
 
-def _cut_oi(store: CausalStore, name: str, rows: int, cols: list[int], hidden_from: int):
-    array = _cut_array(store, name, rows, cols)
+def _cut_oi(store: CausalStore, name: str, rows: int, cols: list[int], hidden_from: int,
+            offset: int = 0):
+    array = _cut_array(store, name, rows, cols, offset)
     array[hidden_from:] = np.nan  # buckets that become available at or after the cut
     return array
 
 
-def _mount_panel(store: CausalStore, cut: pd.Timestamp, termination_gap_us: int) -> _Panel:
-    cut_us, start_us = instant_us(cut), instant_us(store.start)
+def _mount_panel(
+    store: CausalStore, cut: pd.Timestamp, termination_gap_us: int, floor_us: int = 0
+) -> _Panel:
+    cut_us, store_us = instant_us(cut), instant_us(store.start)
+    start_us = max(store_us, floor_us)
+    floored = start_us > store_us  # a floor trims the panel's front: V71's earlier seal must hide
     lag_us = POLICY.lifecycle.oi_available_lag_minutes * _US_PER_MINUTE
     tables = {name: store.raw_table(name) for name in MOUNT_TABLES}
     membership, notices = tables["membership"], tables["notices"]
-    members = set(membership.loc[to_us(membership["week"]) < cut_us, "symbol"].tolist())
-    noticed = set(notices.loc[to_us(notices["announced_at"]) < cut_us, "symbol"].tolist())
+    member_weeks = to_us(membership["week"])
+    keep_members = member_weeks < cut_us
+    announced = to_us(notices["announced_at"])
+    keep_noticed = announced < cut_us
+    if floored:
+        keep_members &= member_weeks >= start_us
+        keep_noticed &= announced >= start_us
+    members = set(membership.loc[keep_members, "symbol"].tolist())
+    noticed = set(notices.loc[keep_noticed, "symbol"].tolist())
     exposable = members | noticed | set(BENCHMARKS.values())
     symbols = sorted(exposable & set(store.symbols))
     column = {symbol: index for index, symbol in enumerate(store.symbols)}
     cols = [column[symbol] for symbol in symbols]
+    offset = (start_us - store_us) // US_PER_HOUR
     rows = (cut_us - start_us) // US_PER_HOUR
     hours = start_us + np.arange(rows, dtype=np.int64) * US_PER_HOUR
     hidden_from = int(np.searchsorted(hours, cut_us - US_PER_HOUR - lag_us, side="left"))
     arrays: dict[str, Callable[[], np.ndarray]] = {}
     for field in BAR_FIELDS:
-        arrays[f"bars/{field}"] = functools.partial(_cut_array, store, f"bars/{field}", rows, cols)
-    arrays["traded"] = functools.partial(_cut_array, store, "traded", rows, cols)
+        arrays[f"bars/{field}"] = functools.partial(
+            _cut_array, store, f"bars/{field}", rows, cols, offset
+        )
+    arrays["traded"] = functools.partial(_cut_array, store, "traded", rows, cols, offset)
     for field in OI_FIELDS:
         arrays[f"oi/{field}"] = functools.partial(
-            _cut_oi, store, f"oi/{field}", rows, cols, hidden_from
+            _cut_oi, store, f"oi/{field}", rows, cols, hidden_from, offset
         )
     tables = _restrict(
         tables,
         horizon_us=cut_us,
         symbols=set(symbols),
-        start_us=None,
+        start_us=start_us if floored else None,
         termination_gap_us=termination_gap_us,
     )
     return _Panel(start_us, cut_us, symbols, arrays, tables)
@@ -807,13 +832,16 @@ def build_is_mount(
     out_root: Path,
     *,
     cut: pd.Timestamp,
+    floor: pd.Timestamp | None = None,
     termination_gap: pd.Timedelta = pd.Timedelta(days=TERMINATION_GAP_DAYS),
 ) -> str:
     """Freeze ``generation_dir`` (a generation, or a mount with a later cut) cut at ``cut`` into
     ``out_root/is-<mount_id>``; return the mount id. The parent is verified first. A no-notice
-    termination is kept only if ``last_real_bar + termination_gap < cut``."""
+    termination is kept only if ``last_real_bar + termination_gap < cut``. ``floor`` trims the
+    panel's FRONT (V71): tables, bars and lifecycle rows before it do not exist in the mount."""
 
     cut = _whole_hour(cut, "cut")
+    floor_us = 0 if floor is None else instant_us(_whole_hour(pd.Timestamp(floor), "floor"))
     if not isinstance(termination_gap, pd.Timedelta) or termination_gap < pd.Timedelta(0):
         raise ValueError(
             f"termination_gap must be a non-negative Timedelta, got {termination_gap!r}"
@@ -825,12 +853,18 @@ def build_is_mount(
             f"the cut {cut} must be after the start {store.start} and at or before the parent's "
             f"end {store.end}"
         )
-    panel = _mount_panel(store, cut, int(termination_gap.value // 1000))
+    if floor_us and not instant_us(store.start) < floor_us < instant_us(cut):
+        raise ValueError("the floor must sit strictly inside the cut range")
+    panel = _mount_panel(store, cut, int(termination_gap.value // 1000), floor_us)
+    start = (
+        parent["start"] if not floor_us
+        else pd.Timestamp(panel.start_us, unit="us").tz_localize("UTC").isoformat()
+    )
     header = {
         "schema": SCHEMA,
         "kind": "mount",
         "parent": parent["id"],
-        "start": parent["start"],
+        "start": start,
         "end": format_time(cut),
         "cut": format_time(cut),
         "shape": [(panel.end_us - panel.start_us) // US_PER_HOUR, len(panel.symbols)],
