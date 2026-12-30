@@ -158,6 +158,14 @@ def main(argv):
         help="admit at most this many pool-qualifying contracts that the store does not carry",
     )
     parser.add_argument(
+        "--frozen-past-weeks",
+        action="store_true",
+        help="when live metadata makes the rebuilt past differ from the parent's stored weeks, "
+        "keep the parent's weeks before the seam and take rebuilt membership for forward weeks "
+        "only (paper desks: the past is frozen, the future rolls); default off keeps the strict "
+        "refusal every other edition relies on",
+    )
+    parser.add_argument(
         "--in-place",
         action="store_true",
         help="the named directory is the desk's forward copy: extend a copy beside it and, once "
@@ -501,9 +509,26 @@ def main(argv):
     }
     if rebuilt != existing:
         missing = sorted(set(existing) ^ set(rebuilt))[:5]
-        raise SystemExit(
-            "the rebuilt universe does not reproduce the parent's stored weeks "
-            f"(symmetric difference starts {missing}); refusing to append"
+        if not args.frozen_past_weeks:
+            raise SystemExit(
+                "the rebuilt universe does not reproduce the parent's stored weeks "
+                f"(symmetric difference starts {missing}); refusing to append"
+            )
+        # Opt-in: live contract metadata aged (terminations land upstream), so a full rebuild
+        # reinterprets HISTORY the sealed parent already froze. The parent's stored weeks are the
+        # past's authority: keep every parent week with week < start, take rebuilt membership only
+        # for weeks >= start (strictly forward). Bar arrays already carry over verbatim, and any
+        # desk that still disagrees with its frozen equity must refuse on its own parity check.
+        drift = len(set(existing) ^ set(rebuilt))
+        print(
+            f"  WARNING --frozen-past-weeks: past membership drifted ({drift} week/symbol pairs, "
+            f"starting {missing[0] if missing else '?'}); keeping the parent's stored weeks before "
+            "the seam, rebuilt membership for forward weeks only",
+            flush=True,
+        )
+        membership = pd.concat(
+            [stored[stored["week"] < start], membership[membership["week"] >= start]],
+            ignore_index=True,
         )
     columns = ["week", "symbol", "rank", "median_quote_volume"]
     membership = membership[[column for column in columns if column in membership.columns]]

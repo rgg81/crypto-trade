@@ -1,0 +1,59 @@
+  dropped 40 retroactive terminations (last_real_bar before the seam); frozen-past store 4e8686e94a84724b...
+{
+ "schema": "top40-v68-paper-v1",
+ "at": "2026-12-30T01:22:22+00:00",
+ "generation": "4e8686e94a84724bd65af48cf40e73eba7cee32dcefa08fa5ef340f50822738f",
+ "seam": "2026-12-28 00:00:00+00:00",
+ "complete": true,
+ "members": {
+  "team-02": {
+   "share": 0.04100665663879605,
+   "seam_equity": 1.0513642949772528,
+   "final_equity": 1.0522106035756875,
+   "forward_return": 0.0008049622785155641,
+   "forward_days": 2
+  },
+  "team-03": {
+   "share": 0.17587756331382196,
+   "seam_equity": 1.0176847997221194,
+   "final_equity": 1.015087845808703,
+   "forward_return": -0.0025518253924257106,
+   "forward_days": 2
+  },
+  "team-04": {
+   "share": 0.046494846369571595,
+   "seam_equity": 1.0354255755184332,
+   "final_equity": 1.028548257701624,
+   "forward_return": -0.006642020420797201,
+   "forward_days": 2
+  },
+  "team-06": {
+   "share": 0.44613070712722286,
+   "seam_equity": 1.0360531764318084,
+   "final_equity": 1.0345870252367657,
+   "forward_return": -0.001415131219511423,
+   "forward_days": 2
+  },
+  "team-08": {
+   "share": 0.2904902265505874,
+   "seam_equity": 0.9983785881984863,
+   "final_equity": 0.9983785881984863,
+   "forward_return": 0.0,
+   "forward_days": 2
+  }
+ },
+ "evidence_class": "paper",
+ "refused": [],
+ "forward": {
+  "days_past_seam": 48,
+  "forward_return": -0.0013652104783145047,
+  "forward_max_drawdown": 0.0025677116077785778,
+  "forward_daily": {
+   "2026-12-28": -0.00067,
+   "2026-12-29": -0.00052,
+   "2026-12-30": -0.00018
+  }
+ },
+ "authority": "no real orders, no live capital"
+}
+PAPER7-EXIT-0

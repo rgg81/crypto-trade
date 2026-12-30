@@ -1,0 +1,18 @@
+  dropped 40 retroactive terminations (last_real_bar before the seam); frozen-past store 4ccc075faf7c5fd0325b7fc88c1604af1da9ae4f5c07325072badbfbb9259d96-frozen
+Traceback (most recent call last):
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 311, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 307, in main
+    return args.function(args)
+           ~~~~~~~~~~~~~^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 216, in cycle
+    market = CausalStore.open(store_dir, verify=False)
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/src/crypto_trade/tournament/v9/store.py", line 1353, in open
+    _anchor(root, manifest["kind"], store_id, expected_id)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/src/crypto_trade/tournament/v9/store.py", line 381, in _anchor
+    raise GenerationError(
+    ...<2 lines>...
+    )
+crypto_trade.tournament.v9.store.GenerationError: /home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/state/top40v68/paper/store/4ccc075faf7c5fd0325b7fc88c1604af1da9ae4f5c07325072badbfbb9259d96-frozen is not named after its id (<sha256>), so nothing anchors its manifest; keep the frozen name or pass expected_id

@@ -1,0 +1,17 @@
+  dropped 40 retroactive terminations (last_real_bar before the seam); frozen-past store 4ccc075faf7c5fd0325b7fc88c1604af1da9ae4f5c07325072badbfbb9259d96-frozen
+Traceback (most recent call last):
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 311, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 307, in main
+    return args.function(args)
+           ~~~~~~~~~~~~~^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 216, in cycle
+    market = CausalStore.open(store_dir, verify=False, expected_id=generation.name)
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/src/crypto_trade/tournament/v9/store.py", line 1354, in open
+    check_inventory(root, manifest)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/src/crypto_trade/tournament/v9/store.py", line 413, in check_inventory
+    raise GenerationError(f"{name}: {size} bytes, the manifest says {entry['bytes']}")
+crypto_trade.tournament.v9.store.GenerationError: terminations.parquet: 3056 bytes, the manifest says 3766
+PAPER6-EXIT-1

@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 298, in <module>
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 294, in main
+    runner.set_defaults(function=cycle)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 202, in cycle
+    record["generation"] = generation.name
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 95, in freeze_past_lifecycle
+    (frozen / "terminations.parquet").unlink()  # never write through a shared inode
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/pathlib/_local.py", line 746, in unlink
+    os.unlink(self)
+    ~~~~~~~~~^^^^^^
+PermissionError: [Errno 13] Permission denied: '/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/state/top40v68/paper/store/4ccc075faf7c5fd0325b7fc88c1604af1da9ae4f5c07325072badbfbb9259d96-frozen/terminations.parquet'
+PAPER4-EXIT-1

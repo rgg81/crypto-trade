@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 249, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 245, in main
+    return args.function(args)
+           ~~~~~~~~~~~~~^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/tools/v68_paper.py", line 169, in cycle
+    result = exam.replay(
+        folder / "strategy.py", KIT, json.loads((folder / "configuration.json").read_text()),
+        market, settings, "catchup",
+    )
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/src/crypto_trade/tournament/v68/exam.py", line 38, in replay
+    result = v65.exam(source, configuration, market, settings, worker=worker, period=period)
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/src/crypto_trade/tournament/v65/exam.py", line 63, in exam
+    start, end = interval(period)
+                 ~~~~~~~~^^^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v68/src/crypto_trade/tournament/v65/design.py", line 33, in interval
+    raise ValueError(f"not a period of whole UTC days: {period}")
+ValueError: not a period of whole UTC days: {'start': '2026-07-06T00:00:00Z', 'end': '2026-12-30 16:00:00+00:00'}
+PAPER-EXIT-1
