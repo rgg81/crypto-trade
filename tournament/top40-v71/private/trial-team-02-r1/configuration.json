@@ -1,0 +1,7 @@
+{
+  "per_side": 10,
+  "forecast_volatility": 0.055,
+  "k_sigma": 2.0,
+  "vol_mult": 2.0,
+  "taker_dev": 1.0
+}

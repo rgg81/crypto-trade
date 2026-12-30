@@ -1,0 +1,11 @@
+[2026-12-30T14:54:27Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+[2026-12-30T14:54:27Z] trial: 2 teams, 1 rounds of 900 s
+[2026-12-30T14:56:24Z] team-02 chose after 108 s: Absorption asymmetry: which side outlasts forced flow
+[2026-12-30T14:59:35Z] team-01 chose after 189 s: Ticket size: who actually paid for this week's move
+[2026-12-30T14:59:35Z] team-02 r1: starts, Absorption asymmetry: which side outlasts forced flow
+[2026-12-30T14:59:35Z] team-01 r1: starts, Ticket size: who actually paid for this week's move
+[2026-12-30T15:14:33Z] team-02 r1: valid True, 13 min, [], score -1.86, crash -0.78, rally +0.80, flat +0.65
+[2026-12-30T15:15:29Z] team-01 r1: valid True, 14 min, [], score -2.40, crash -1.18, rally -0.30, flat +0.79
+[2026-12-30T15:15:30Z] round 1 is complete
+[2026-12-30T15:15:30Z] finished
+TRIAL-EXIT-0

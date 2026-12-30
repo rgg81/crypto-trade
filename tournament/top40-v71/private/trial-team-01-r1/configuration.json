@@ -1,0 +1,7 @@
+{
+  "weeks": 8,
+  "per_side": 8,
+  "zcut": 0.5,
+  "stop_mult": 3.0,
+  "target_vol": 0.055
+}

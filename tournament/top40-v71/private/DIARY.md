@@ -21,3 +21,11 @@ accessors (52 weeks, 40..40 coins/week both sealed windows; first full week 2018
 
 Next: blindness audit of staged mounts; v71 test suite; two-team trial; field; preflight + bench
 before any seal is spent.
+
+2026-12-30 — TRIAL GREEN (trial-console.log, trial-team-0X-r1/): gateway preflight pass; 14
+references graded on the inverted tape; team-01 ("Ticket size") and team-02 ("Absorption
+asymmetry") both valid, no failed limits, full round+grade ~15 min each. result.json carries the
+five by_era entries + shadow_score; feedback.md shows the era table with own/long/short controls,
+zero sealed-window tokens (blindness grep clean). Note: on this visible tape the always-short
+era-minimum (-2.16) is worse than always-long (-1.94) — the era rule bites, which is its purpose.
+Field (12x3x90 min) awaits Roberto's go per the round-by-round approval law.
