@@ -39,3 +39,10 @@ duplicate (SIGTERM->SIGKILL, no in-flight work; it owned no socket), verified si
 restarted field: preflight PASS 17:18:28Z, team-09 drafted 17:22. Residual hazard while both
 fields run on one profile: a repeat spawn could hit mid-round agent calls; the round repair path
 retries there, and the bench (CPU-only) is unaffected. Draft phase is the only fatal window.
+
+2026-12-30 18:0xZ — P4 BENCH DONE (private/bench.json, K=40 random control books through the full
+sealed path, report-only): catchup Sharpe mean -0.82 sd 1.38, MAX +1.61, p95 +1.17; holdout unique
+mean +0.02 (unbiased sanity ok) sd 0.39 max +0.74; both-positive 20%. Read: pure luck reaches
+Sharpe ~1.6 on a 25-week catchup and 1 in 5 random books looks positive on both seals. This is the
+scale that kills any temptation to select or validate members on catchup alone; the t-vs-line gate
+on the 104-week holdout (P1, every weight set) remains the authority, catchup is confirmation.
