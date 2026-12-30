@@ -1,9 +1,8 @@
-"""Run V68's field: the idea draft, then 12 teams and 3 rounds, all teams in step.
+"""Run V71's field: the idea draft, then 12 teams and 3 rounds, all teams in step.
 
-To start or resume, and a separate dry run:
+To start or resume (grading inside uses TEAM_CPUS):
 
-    systemd-run --user --scope --unit=book-field -p MemoryMax=7G -p MemorySwapMax=0 -- \\
-        choom -n 500 -- nice -n 10 taskset -c 19 .venv/bin/python tools/run_v71_field.py
+    nice -n 10 taskset -c 17,18 .venv/bin/python tools/run_v71_field.py
     ... tools/run_v71_field.py --trial --teams team-01,team-02 --rounds 1 --seconds 900
 
 A team is an LLM agent in a closed environment (v71_jail.py). It sees its own folder, the kit and
