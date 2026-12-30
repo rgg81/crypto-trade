@@ -29,3 +29,13 @@ five by_era entries + shadow_score; feedback.md shows the era table with own/lon
 zero sealed-window tokens (blindness grep clean). Note: on this visible tape the always-short
 era-minimum (-2.16) is worse than always-long (-1.94) — the era rule bites, which is its purpose.
 Field (12x3x90 min) awaits Roberto's go per the round-by-round approval law.
+
+2026-12-30 17:15Z — FIELD INTERRUPT (attempt 1) + ROOT CAUSE. team-09's draft failed 3x with
+"Gateway starting: deadline"/"no local fallback"; runner aborted the field by design (no idea ->
+no rounds). Isolation: a SECOND default-profile gateway (pid 3379241, started 17:01:35Z) had been
+auto-spawned by the concurrent V70 field's jailed team-08 CLI; it never bound gateway.sock (owner
+279349 since Dec 15) but held its fds, poisoning other CLIs' gateway discovery. Killed the
+duplicate (SIGTERM->SIGKILL, no in-flight work; it owned no socket), verified single gateway,
+restarted field: preflight PASS 17:18:28Z, team-09 drafted 17:22. Residual hazard while both
+fields run on one profile: a repeat spawn could hit mid-round agent calls; the round repair path
+retries there, and the bench (CPU-only) is unaffected. Draft phase is the only fatal window.
