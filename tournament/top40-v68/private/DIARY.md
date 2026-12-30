@@ -18,3 +18,15 @@ The standing up exposed real data-law findings — PAPER.md sections 1 and 4 of 
 discipline" (metadata drift; retroactive terminations dropped by the desk freeze; sealed
 parent aecb2a5a untouched throughout). Extend tool gained an OFF-BY-DEFAULT
 --frozen-past-weeks flag; strict refusal remains law for everyone else.
+
+## 2026-12-30 — adversarial review of the V69 plan (Roberto law: review everything)
+
+Independent reviewer + own re-verification from cached sealed curves overturned parts of
+LESSONS-V69 v1: shares are uniq-Sharpe/vol (frozen code, not accidental risk parity); the luck
+line is already a correlation-aware bootstrap (reproduced to 4 dp; seed noise +-0.04); the
+margin is WEIGHT-RULE-dependent (t 1.95 tilted / 1.63 1-vol / 1.46 equal vs line 2.09); honest
+forward anchor is prequential +0.43; the min-half stability rule was anti-predictive (t08 worst
+catchup SR -0.16) and is killed; visible-metric "signals" were noise-level at n=12; canary lane
+replaced by a K=40 random-control bench. Verdict itself unchanged (rule was frozen); its
+DESCRIPTION now honest. v2 shipped with full changelog (Appendix E). New laws: do not spend a
+seal twice; seals age; program trial register.

@@ -574,52 +574,60 @@ V63 proved the tournament can produce honest evidence; three zeros say the bottl
 research clock and the past — V64 buys time instead of moving goalposts: more rounds, longer
 history, and the first gate made entirely of data nobody has seen yet.
 
-## 7. V68 reflection: the first PROVEN verdict, and what the seal taught us (2026-12-30)
+## 7. V68 reflection: the first PROVEN verdict, and what the seal taught us (2026-12-30, revised after adversarial review)
 
-V68 rendered the first verdict under the historical-seal law: proven, combined t 2.20 vs
-luck 2.09, 5 of 12 books joined, holdout Sharpe 1.38 / catchup 1.51, and a live paper desk
-whose parity-or-refuse law is now proven in production (seam drift < 1e-9, 5/5 members).
-The reform worked — but the edition's own numbers say the visible game is not a forecast:
-rank correlation between the visible round-3 score and sealed holdout Sharpe was **-0.17**
-(visible top-6 produced 2 of 5 joiners; the two best survivors were visible rank 8 and 10).
-What DID travel from visible to sealed: cost efficiency (net_to_gross, +0.50) and unique
-Sharpe (+0.27); what anti-travelled: shallow visible drawdown (-0.42). Inside the seal, the
-books whose second holdout half stayed positive (t06, t08) were exactly the ones that
-carried the catchup — stability predicts, level does not. Field curves correlate at 0.45,
-so the 12-team field is ~7 independent trials; the analytic luck line is an approximation.
-The paper desk also exposed a data-aging law the whole program must now carry: upstream
-metadata lands retroactively (183 terminations appeared after the seal, 40 pre-seam), so
-continuation stores must freeze past weeks AND past lifecycle rows, keep the sealed parent
-immutable, and re-identify any rewritten desk copy by its manifest. Full evidence and
-numbers: `tournament/top40-v68/LESSONS-V69.md`.
+V68 rendered the first verdict under the historical-seal law: proven under the frozen
+rule — t 2.20 vs an empirical bootstrap line of 2.09, 5/12 joined, catchup Sharpe 1.51 —
+and a live paper desk whose parity-or-refuse law is proven in production (seam drift
+<1e-9, 5/5). The PROCESS is the demonstrated result. The review (independent subagent +
+re-verification from cached sealed curves) corrected the record: the share rule is
+uniq-Sharpe/vol (frozen code from V66, not accidental risk parity); the luck line is
+already a correlation-aware block bootstrap (seed noise ±0.04); the verdict margin is
+RULE-dependent (combined t 1.95 tilted / 1.63 naive 1/vol / 1.46 equal vs line 2.09 —
+under the conservative weight set V68 reads "positive, not proven"); the honest forward
+anchor is prequential (H1-fit → H2 Sharpe +0.43, not 1.38); the "visible metrics that
+travel" table was noise-level (best +0.50 at p=0.10, n=12; visible-vs-sealed ρ=-0.17,
+p≈0.6); and the stability/min-half story was anti-predictive (t08 worst catchup).
+What survives every attack: the seal, the one-shot ledger, blind lanes, parity-or-refuse,
+and the lifecycle-freeze law (183 retroactive terminations appeared after the seal, 40
+pre-seam — the desk's parity check caught them). Full evidence and the revised plan:
+`tournament/top40-v68/LESSONS-V69.md` (v2).
 
-## 8. V69 SPINE — keep the seal, fix the game around it (2026-12-30)
+## 8. V69 SPINE — keep the seal, fix the epistemics around it (2026-12-30, revised)
 
 Non-negotiable: sealed 2y holdout + sealed ≥25-week historical catchup, one-shot ledger,
-blind teams, frozen criteria, paper only after verdict, historical vs forward evidence
+blind teams, frozen criteria, paper only after verdict, sealed vs forward evidence
 separate. Priorities (mechanisms in LESSONS-V69.md §3):
 
-1. P1 honest luck line — empirical bootstrap null, N_eff from curve correlations,
-   DSR-style continuous confidence; binary gate unchanged.
-2. P2 weakest-half risk rule — holdout split into frozen halves at design time; shares
-   ∝ 1/vol × min-half haircut; half-negative books capped, not weighted.
-3. P3 generalization scoring — era-minimum unique Sharpe + cost-efficiency credit −
-   turnover penalty; no shallow-DD bonus; validated retrospectively on V68 seal,
-   confirmed only by V69's own seal.
-4. P4 mandatory placebo — every submission ships a shuffled-date null of its own curve;
-   visible Sharpe must beat the null's 95th percentile.
-5. P5 diversity budget — member cap ρ ≤ 0.6 vs accepted members; blind family tags.
-6. P6 capacity law — report max position / 20-day ADV at scale + funding-spike
-   condition; paper sizes ≤ 25% of measured capacity.
-7. P7 never promote at a peak — CUSUM decay monitor + pre-registered retirement triggers
-   on the desk; V69 closeout must report the V68 desk's seal→paper conversion.
+1. P1 rule-robustness law — PROVEN only if combined t beats the line under the most
+   conservative of a frozen weight set {uniq/vol, 1/vol, equal}; ≥50k bootstrap
+   tournaments, published MC error, and a program-level trial register in design.json.
+2. P2 prequential disclosure — every verdict reports H1-fit→H2 Sharpe beside the
+   descriptive number; the paper desk anchors decay on the prequential value.
+3. P3 visible scoring as science — one simple frozen rule (era-min unique Sharpe), old
+   score shadowed invisibly, ρ-vs-seal published post-verdict; if nothing predicts,
+   shrink the visible game to a conformance screen.
+4. P4 placebo null — reported per book, never a gate.
+5. P5 diversity cap ρ≤0.6 on combined membership (pre-registered); family tags cut.
+6. P6 capacity report at stated reference AUMs + funding-spike quarter; capacity never
+   softens or rescues a verdict; binds nothing on a no-orders paper desk.
+7. P7 seal→paper conversion KPI — per-member forward-vs-prequential pooled across
+   editions, pre-registered downgrade rule ("not refuted" wording) at 0.3× by
+   desk-month 12; never promote on a streak; basket-relative drawdown triggers.
 8. P8 sealed-run preflight — dry-run the verdict codepath on visible windows before
-   opening the sealed budget; parallel replays; verdict clock ≤3h.
-9. P9 lifecycle freeze as library law — frozen-past-weeks + terminations-frozen defaults;
+   opening sealed budget; parallel parts; verdict clock ≤3h.
+9. P9 lifecycle library law — frozen-past-weeks + lifecycle freeze as shared defaults;
    epoch-hash every lifecycle table into the sealed manifest at verdict time.
-10. P10 canary lane — one organizer-authored deliberately-overfit decoy; if it joins, the
-    seal is broken and verdicts are suspended.
+10. P10 random-control bench — K=40 synthetic no-skill books through the sealed pipeline
+    per edition (V66 precedent), replacing the tuned-canary idea (rejected: it needs
+    unbounded seal queries and carries false-veto risk).
+11. P11 regime throttle only as a free shadow column of the existing desk cycle.
+12. P12 clock/hygiene — ≤3 rounds, stage cleanup at verdict, verdict copies in git,
+    design lint before paid work.
 
-Rejected again, on evidence: forward-calendar gates; visible-score A/B across the field;
-gate-tuning to raise join rates; per-team post-catchup refits; regime-conditional tuning
-inside any sealed verdict (shadow-desk study only, P11 in the full document).
+New laws from the review: **do not spend a seal twice** (V69 rules motivated by V68
+sealed outcomes are labelled pre-registered hypotheses, frozen before V69's field,
+never asserted as design), and **seals age** (advance the tape; no window renders more
+than one rule-set verdict). Rejected on evidence: min-half weights; fitted visible-score
+features justified by 12-point correlations; tuned canary with veto authority;
+publishing seal-derived rationale to blind teams; forward-calendar gates (standing).

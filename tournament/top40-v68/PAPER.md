@@ -75,3 +75,15 @@ recorded `refused` and forward numbers are withheld. First cycle result below.
 
 - Daily cycles: cron job `v68-paper-desk-daily` (13:00 UTC, script-only, silent unless
   refusing; Monday summary line). History: `state/top40v68/paper/cycles.jsonl`.
+
+## Expectation revision (2026-12-30, after adversarial review of LESSONS-V69 v1)
+
+The desk's forward numbers are judged against the **prequential anchor**, not the
+descriptive verdict Sharpe: weights-fit-on-half-1 evaluated on half-2 of the holdout
+gives Sharpe ≈ +0.43 for the combined rule (full-window descriptive: 1.38; combined-window
+verdict t: 2.197 vs empirical line 2.091; under naive 1/vol or equal weights the same
+t falls to ~1.6/~1.5, below the line — the margin is rule-dependent). The verdict stands
+as rendered — the rule was frozen before the seal — but decay monitoring, any promotion
+language, and retirement triggers use ~0.4-0.5 as the expected forward Sharpe at the
+book's own volatility. Basket-relative drawdowns are the regime-safe trigger. Details:
+`LESSONS-V69.md` §§0-2, Appendix E.
