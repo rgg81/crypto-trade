@@ -401,3 +401,13 @@ development fit, teams will overfit development.** To get generic models, the ne
 and *train* generalization during research — walk-forward regime feedback, diversity, a mandatory
 signal test, and a worst-regime score — so the teams are pushed toward robustness while they can still
 change, not judged on it after they have frozen.
+
+---
+
+**2026-12-30 pointer:** the V68-era reflection and the V69 plan live on branch
+`quant-portfolio-blind-top40-v68` (commit 92abc542) — full document
+`tournament/top40-v68/LESSONS-V69.md`, plus spine sections 7-8 appended there.
+V68 was the first PROVEN verdict under the historical-seal law: combined t 2.20 vs
+luck 2.09, 5/12 books joined; visible-vs-sealed rank correlation -0.17; paper desk
+live with parity-or-refuse; lifecycle-freeze law from the retroactive-terminations
+incident.
