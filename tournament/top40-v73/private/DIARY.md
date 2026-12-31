@@ -62,3 +62,15 @@
   the kit universe empty and the replay silently flat. Windows fixed to Mondays.
 - SUITE: 61 passed, 0 failed (rules+kit+field+tests, incl. frozen-law and 40/40-weeks checks).
 - Ready for: trial (2 teams) once V72's field releases the CPUs/gateway, then field 12x3.
+
+## Trial attempt 1 + law addendum (2026-12-31, UTC)
+
+- Drafts green: team-01 "The price no one wanted: reversion of forced-flow dislocations",
+  team-02 "How many people it took to move a coin". Gateway PREFLIGHT PASS; no zombies.
+- Round 1 grading crashed BOTH books at the stress replay: v9/coupled guards
+  cost_multiplier in (1.0, 2.0) and V73's stress floor replays at 4.0 -> "unsupported
+  execution scenario". m is a pure cost scalar (fees/funding/slippage); widened the set to
+  include 4.0 and confirmed the two sealed shared generations still verify afterwards.
+- Freeze discipline did its job: the runner refused to start with a changed law file;
+  FROZEN.json got an append-only second entry naming the addendum. Trial relaunched on the
+  kept lanes (ideas recorded, files survive; no team work lost).
