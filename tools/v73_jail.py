@@ -14,15 +14,15 @@ import time
 from pathlib import Path
 
 import run_v63_hermes_tournament as v63
-from v71_gate import Gate
-from v71_inside import PORT
+from v73_gate import Gate
+from v73_inside import PORT
 
 HOST = "token-plan.ap-southeast-1.maas.aliyuncs.com"
 OLD_STAGE = Path.home() / ".top40v65-stage"  # its Python has every package the teams use
-INSIDE = Path(__file__).with_name("v71_inside.py")
+INSIDE = Path(__file__).with_name("v73_inside.py")
 # V67 used ~/.book-lab while its field ran; V68 gets its own neutral stage so two editions
 # never share a live stage (prepare() replaces ~/.book-lab/kit in place — V68 must not).
-STAGE = Path.home() / ".desk-lab2"
+STAGE = Path.home() / ".desk-lab3"
 v63.STAGE_ROOT = STAGE
 v63.TEAM_CONFIG_YAML = "\n".join(
     line for line in v63.TEAM_CONFIG_YAML.split("\n") if not line.lstrip().startswith("#")

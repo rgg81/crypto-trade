@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""V71 calendar law tripwire — run BEFORE freezing any edition design.
+"""V73 calendar law tripwire — run BEFORE freezing any edition design.
 
-Forked from the V64-line lint and rewritten for V71's INVERTED geometry: the field tunes on the
+Forked from the V64-line lint and rewritten for V73's INVERTED geometry: the field tunes on the
 recent tape and the two sealed periods lie EARLIER, inside the same tape. Both geometries are
 recognised; the same blindness laws are enforced mirrored.
 
-Laws (V71):
+Laws (V73):
   V1  holdout >= 104 weeks (2 years, sealed, inside the tape);
   V2  catchup >= 24 weeks (six months, sealed and historical);
   V3  the graded wall and the seals never share a weekly return:
@@ -17,8 +17,8 @@ Laws (V71):
   V7  inverted geometry must carry calendar.visible_history (the teams' history floor).
 
 Usage:
-  python3 tools/v71_lint_design.py <design.json> [--tape-start 2017-08-17] [--tape-end 2026-12-28]
-  python3 tools/v71_lint_design.py --selftest
+  python3 tools/v73_lint_design.py <design.json> [--tape-start 2017-08-17] [--tape-end 2026-12-28]
+  python3 tools/v73_lint_design.py --selftest
 Exit: 0 PASS / 1 violations / 2 unreadable.
 """
 from __future__ import annotations
@@ -106,8 +106,8 @@ def lint(design: dict, tape_start: date, tape_end: date, gap_days: int) -> tuple
     return errors, notes
 
 
-def _fixture_v71() -> dict:
-    return {"edition": "v71", "calendar": {
+def _fixture_v73() -> dict:
+    return {"edition": "v73", "calendar": {
         "spot": {"start": "2018-04-16", "end": "2020-06-29"},
         "visible_history": "2023-07-24",
         "futures": {"start": "2024-07-01", "end": "2026-12-28"},
@@ -133,19 +133,19 @@ def _fixture_v64() -> dict:
 
 def selftest() -> int:
     tape, start, gap = date(2026, 12, 28), date(2017, 8, 17), 7
-    cases = [("V71 inverted geometry", _fixture_v71(), True),
+    cases = [("V73 inverted geometry", _fixture_v73(), True),
              ("V68 forward geometry", _fixture_v68(), True),
              ("V64 frozen design (future seals)", _fixture_v64(), False)]
-    leaked = _fixture_v71()
+    leaked = _fixture_v73()
     leaked["calendar"]["visible_history"] = "2022-01-03"
     cases.append(("history floor inside the sealed era", leaked, False))
-    nofloor = _fixture_v71()
+    nofloor = _fixture_v73()
     del nofloor["calendar"]["visible_history"]
     cases.append(("inverted without visible_history", nofloor, False))
-    tight = _fixture_v71()
+    tight = _fixture_v73()
     tight["calendar"]["catchup"] = {"start": "2023-01-09", "end": "2023-07-03"}
     cases.append(("no free week between the seals", tight, False))
-    short = _fixture_v71()
+    short = _fixture_v73()
     short["calendar"]["holdout"] = {"start": "2022-01-17", "end": "2023-01-16"}
     cases.append(("52-week holdout", short, False))
     ok = True

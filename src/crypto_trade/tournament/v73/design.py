@@ -11,18 +11,18 @@ import pandas as pd
 from crypto_trade.tournament.v65.design import interval
 
 ROOT = Path(__file__).resolve().parents[4]
-HOME = ROOT / "tournament/top40-v71"
+HOME = ROOT / "tournament/top40-v73"
 # Which market each part of the calendar replays.
 MARKET = {"spot": "spot", "futures": "futures", "holdout": "futures", "catchup": "futures"}
 VISIBLE = ("spot", "futures")
 _CODE = "src/crypto_trade/tournament/"
 # Everything that decides a verdict. A change after the freeze shows up in changed_since_freeze.
 LAW = (
-    "tournament/top40-v71/design.json",
-    "tournament/top40-v71/data-spot.json",
-    "tournament/top40-v71/data-futures.json",
-    "tournament/top40-v71/controls/strategy.py",
-    *(_CODE + "v71/" + name for name in ("design.py", "data.py", "exam.py", "verdict.py")),
+    "tournament/top40-v73/design.json",
+    "tournament/top40-v73/data-spot.json",
+    "tournament/top40-v73/data-futures.json",
+    "tournament/top40-v73/controls/strategy.py",
+    *(_CODE + "v73/" + name for name in ("design.py", "data.py", "exam.py", "verdict.py")),
     *(_CODE + "v66/" + name for name in ("data.py", "verdict.py")),
     *(_CODE + "v65/" + name for name in ("design.py", "exam.py", "verdict.py")),
     *(_CODE + "v63/" + name for name in ("generalization.py", "regime_evaluation.py")),
@@ -37,7 +37,7 @@ def load() -> dict:
 def check(design: dict) -> dict:
     """Refuse a calendar in which the teams' data touches a hidden period.
 
-    V71 inverts the usual order: the field tunes on the recent tape (2024-26) and the two sealed
+    V73 inverts the usual order: the field tunes on the recent tape (2024-26) and the two sealed
     periods are EARLIER — the 2021-23 blow-up era that no verdict on the corrected, delisting-
     carrying universe has ever rendered. The same blindness laws apply, mirrored: the teams'
     replayed history must start after the catchup ends, not before the holdout starts.
@@ -62,7 +62,7 @@ def check(design: dict) -> dict:
     return design
 
 
-# The five weather years of V71's visible tape: 130 graded futures weeks, five exactly equal
+# The five weather years of V73's visible tape: 130 graded futures weeks, five exactly equal
 # 26-week eras (2024-07-01 .. 2026-12-28). Round 1 measures an idea era by era: the effect must
 # show in at least four of them, and the era-minimum — not the average — is the visible score.
 ERAS = (

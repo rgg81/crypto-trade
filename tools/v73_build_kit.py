@@ -1,7 +1,7 @@
 """Write the parts of V68's kit that come from the frozen rules, and the teams' copy of the data.
 
-taskset -c 19 uv run python tools/v71_build_kit.py          # docs/RULES.json, docs/average-*.csv
-taskset -c 0 uv run python tools/v71_build_kit.py data      # ~/.book-lab/data
+taskset -c 19 uv run python tools/v73_build_kit.py          # docs/RULES.json, docs/average-*.csv
+taskset -c 0 uv run python tools/v73_build_kit.py data      # ~/.book-lab/data
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ import shutil
 import sys
 
 import pandas as pd
-from v71_jail import STAGE
+from v73_jail import STAGE
 
 from crypto_trade.tournament.v9 import data_repository as repo
 from crypto_trade.tournament.v9.snapshot import build_is_mount
 from crypto_trade.tournament.v65.verdict import CRASH, RALLY
-from crypto_trade.tournament.v71 import design, exam, feedback, verdict
+from crypto_trade.tournament.v73 import design, exam, feedback, verdict
 
 KIT = design.HOME / "kit"
 
@@ -62,7 +62,7 @@ def rules(averages: dict[str, pd.Series]) -> dict:
 def teams_data() -> None:
     """The visible part of both markets. The manifest and the folder names say nothing else.
 
-    V71's seals are EARLIER than the graded years, so the futures mount is trimmed from BOTH
+    V73's seals are EARLIER than the graded years, so the futures mount is trimmed from BOTH
     sides: cut at the graded end, floored at calendar.visible_history. The 2021-23 blow-up era
     — bars, membership weeks, notices, exits, terminations — simply does not exist in the mount.
     """

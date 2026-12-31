@@ -1,4 +1,4 @@
-"""V71 law P10 — the random control bench through the full seal path.
+"""V73 law P10 — the random control bench through the full seal path.
 
 K=40 seeded random books (the controls strategy, kind "random") run the SAME sealed replay,
 joins, and catchup proof machinery as the teams. They cost no tuning and no organizer choices:
@@ -6,7 +6,7 @@ they measure what pure luck scores on these exact dates under this exact engine.
 they never veto a verdict. Replays follow the same one-shot cache and ledger discipline as the
 team sealed runs.
 
-    taskset -c 17,18 OMP_NUM_THREADS=1 uv run python tools/v71_bench.py
+    taskset -c 17,18 OMP_NUM_THREADS=1 uv run python tools/v73_bench.py
 """
 
 from __future__ import annotations
@@ -18,15 +18,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from crypto_trade.tournament.v71 import design, exam, verdict
+from crypto_trade.tournament.v73 import design, exam, verdict
 
 K = 40
 ROOT = design.ROOT
 HOME = design.HOME
 KIT = HOME / "kit"
 BOOK = HOME / "controls" / "strategy.py"
-BENCH = ROOT / "state/top40v71/bench"
-LEDGER = ROOT / "state/top40v71/SEALED.json"
+BENCH = ROOT / "state/top40v73/bench"
+LEDGER = ROOT / "state/top40v73/SEALED.json"
 
 
 def ledger(entry: dict) -> None:
@@ -75,7 +75,7 @@ def main() -> None:
                            "max": float(np.max(unique))},
         "both_positive_share": float(np.mean(joining)),
     }
-    out = ROOT / "state/top40v71/bench.json"
+    out = ROOT / "state/top40v73/bench.json"
     out.write_text(json.dumps(found, indent=1) + "\n")
     print(json.dumps(found, indent=1))
 

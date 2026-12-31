@@ -1,6 +1,6 @@
 """V68's hidden periods: the holdout chooses the final book, the catchup tests it once.
 
-    P=".venv/bin/python tools/v71_tests.py"
+    P=".venv/bin/python tools/v73_tests.py"
     $P enter                                    # after the field; then commit
     taskset -c 17 $P run holdout 0 2 & taskset -c 19 $P run holdout 1 2
     $P choose                                   # writes final.json; then commit
@@ -23,10 +23,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import run_v71_field as field
+import run_v73_field as field
 
 from crypto_trade.tournament.v9.artifacts import atomic_json
-from crypto_trade.tournament.v71 import design, exam, verdict
+from crypto_trade.tournament.v73 import design, exam, verdict
 
 HOME = design.HOME
 OUT = field.STATE / "tests"
@@ -96,7 +96,7 @@ def controls() -> dict[str, tuple]:
 
 def committed() -> None:
     changed = subprocess.run(
-        ["git", "status", "--porcelain", "--", "tournament/top40-v71", "tools", "src"],
+        ["git", "status", "--porcelain", "--", "tournament/top40-v73", "tools", "src"],
         capture_output=True, text=True, check=True, cwd=design.ROOT,
     ).stdout  # fmt: skip
     if changed:
@@ -164,7 +164,7 @@ def visible_daily(team: str) -> pd.Series:
 
 
 def final_book(results: dict[str, dict], daily: dict[str, pd.Series]) -> dict:
-    """The final book and its volatility on the teams' futures years (V71 law P1 shape)."""
+    """The final book and its volatility on the teams' futures years (V73 law P1 shape)."""
 
     volatility = {team: verdict.visible_volatility(series) for team, series in daily.items()}
     chosen = verdict.final_book(results, volatility)

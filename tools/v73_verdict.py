@@ -1,10 +1,10 @@
 """V68 step 5b — the sealed verdict: holdout picks, catchup tests the one final book.
 
-Every sealed replay runs ONCE. The result is cached under state/top40v71/sealed/ and appended to
+Every sealed replay runs ONCE. The result is cached under state/top40v73/sealed/ and appended to
 SEALED.json (team, round, part, times, book and design hashes); re-running this tool reads the
 cache and never replays a sealed part twice. Nothing here changes a decision rule.
 
-    taskset -c 17,18 OMP_NUM_THREADS=1 uv run python tools/v71_verdict.py
+    taskset -c 17,18 OMP_NUM_THREADS=1 uv run python tools/v73_verdict.py
 """
 
 from __future__ import annotations
@@ -19,14 +19,14 @@ import pandas as pd
 
 from crypto_trade.tournament.v9 import data_repository as repo
 from crypto_trade.tournament.v9.store import CausalStore
-from crypto_trade.tournament.v71 import design, exam, feedback, verdict
+from crypto_trade.tournament.v73 import design, exam, feedback, verdict
 
 ROOT = design.ROOT
 HOME = design.HOME
 KIT = design.HOME / "kit"
-FIELD = ROOT / "state/top40v71/field"
-SEALED = ROOT / "state/top40v71/sealed"
-LEDGER = ROOT / "state/top40v71/SEALED.json"
+FIELD = ROOT / "state/top40v73/field"
+SEALED = ROOT / "state/top40v73/sealed"
+LEDGER = ROOT / "state/top40v73/SEALED.json"
 CONTROLS = HOME / "controls"
 PARTS = ("holdout", "catchup")
 
@@ -132,7 +132,7 @@ def preflight() -> None:
         extra.append((record.parent.name, record / "book/strategy.py",
                       json.loads((record / "configuration.json").read_text())))
     for team, path, config in books + extra:
-        folder = ROOT / "state/top40v71/preflight"
+        folder = ROOT / "state/top40v73/preflight"
         folder.mkdir(parents=True, exist_ok=True)
         for part in PARTS:
             result = exam.replay(path, KIT, config, store, settings, part)
@@ -152,7 +152,7 @@ def main() -> None:
     print("entered:", {t: n for t, (n, _, _) in books.items()}, flush=True)
 
     def one_sided(part: str, book: str) -> float:
-        side = ROOT / "tournament/top40-v71/controls"
+        side = ROOT / "tournament/top40-v73/controls"
         result = exam.replay(side / "strategy.py", KIT, {"book": book, "seed": 0}, stores[part],
                             settings, part)
         ledger(dict(at=str(pd.Timestamp.now("UTC").floor("s")), team=f"control-{book}",
@@ -241,14 +241,14 @@ def main() -> None:
            "members": chosen["members"], "dropped_by_cap": chosen["dropped"],
            "shares": chosen["shares"], "proofs": proofs, "prequential": prequential,
            "lifecycle_epoch": epoch, "visible_volatility": visible_vol,
-           "rule": "PROVEN only if every weight set clears the line (V71 law P1)",
+           "rule": "PROVEN only if every weight set clears the line (V73 law P1)",
            "trials_note": settings["meta"]["program_trials"]}
     verdicts = [p.get("verdict") for p in proofs.values()]
     out["verdict"] = "proven" if verdicts and all(v == "proven" for v in verdicts) else (
         "positive, not proven" if any(v == "proven" for v in verdicts)
         else "failed" if all("failed" in str(v) or v is None for v in verdicts) else str(verdicts))
     print("VERDICT:", out["verdict"], flush=True)
-    atomic = ROOT / "state/top40v71/verdict.json"
+    atomic = ROOT / "state/top40v73/verdict.json"
     atomic.write_text(json.dumps(out, indent=1, default=str) + "\n")
     print("written", atomic)
 

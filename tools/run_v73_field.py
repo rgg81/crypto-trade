@@ -1,11 +1,11 @@
-"""Run V71's field: the idea draft, then 12 teams and 3 rounds, all teams in step.
+"""Run V73's field: the idea draft, then 12 teams and 3 rounds, all teams in step.
 
 To start or resume (grading inside uses TEAM_CPUS):
 
-    nice -n 10 taskset -c 17,18 .venv/bin/python tools/run_v71_field.py
-    ... tools/run_v71_field.py --trial --teams team-01,team-02 --rounds 1 --seconds 900
+    nice -n 10 taskset -c 17,18 .venv/bin/python tools/run_v73_field.py
+    ... tools/run_v73_field.py --trial --teams team-01,team-02 --rounds 1 --seconds 900
 
-A team is an LLM agent in a closed environment (v71_jail.py). It sees its own folder, the kit and
+A team is an LLM agent in a closed environment (v73_jail.py). It sees its own folder, the kit and
 the visible data, and reaches no address but the model's. Quota waits and gateway checks are V63's.
 Grading runs on CPU 19, one book at a time; the teams share CPUs 0 and 19.
 A stopped round goes on with the time it had left.
@@ -29,17 +29,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import run_v63_hermes_tournament as v63
-import v71_jail
+import v73_jail
 
 from crypto_trade.tournament.v9.artifacts import atomic_json
 from crypto_trade.tournament.v9.source_review import SourceReviewError
 from crypto_trade.tournament.v9.source_review import review as strict_review
-from crypto_trade.tournament.v71 import design, exam, feedback
+from crypto_trade.tournament.v73 import design, exam, feedback
 
 KIT = design.HOME / "kit"
 CONTROLS = design.HOME / "controls/strategy.py"
-STATE = design.ROOT / "state/top40v71"
-STAGE = v71_jail.STAGE
+STATE = design.ROOT / "state/top40v73"
+STAGE = v73_jail.STAGE
 TEAMS = [f"team-{n:02d}" for n in range(1, design.load()["field"]["teams"] + 1)]
 TEAM_CPUS = (17, 18)  # V67's field holds 0/19; V68 runs its teams and its grading on 17/18
 REFERENCES = ("long", "short", "momentum", "trend", "carry", "mix")
@@ -74,7 +74,7 @@ def wait_for_memory() -> None:
 
 
 def kit_hash() -> str:
-    return v71_jail.digest(KIT)
+    return v73_jail.digest(KIT)
 
 
 def draft_order(teams: list[str]) -> list[str]:
@@ -255,7 +255,7 @@ class Field:
         self.seconds, self.rounds = seconds, rounds
         self.design, self.kit = design.load(), kit_hash()
         self.order = draft_order(teams)
-        self.seen = v71_jail.prepare(KIT)
+        self.seen = v73_jail.prepare(KIT)
         self.stores = {market: exam.store(market) for market in design.VISIBLE}
         self.symbols = frozenset(s for store in self.stores.values() for s in store.symbols)
         self.averages = {
@@ -308,7 +308,7 @@ class Field:
         home = v63.ensure_team_hermes_home(
             team if self.name == "field" else f"trial-{team}", "kept-outside"
         )
-        code, spent, refused = v71_jail.run_agent(
+        code, spent, refused = v73_jail.run_agent(
             STAGE / self.name / team,
             kit=self.seen,
             data=STAGE / "data",

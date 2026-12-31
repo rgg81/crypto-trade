@@ -13,12 +13,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from crypto_trade.tournament.v71 import design as d
-from crypto_trade.tournament.v71 import exam, feedback
+from crypto_trade.tournament.v73 import design as d
+from crypto_trade.tournament.v73 import exam, feedback
 
 sys.path.insert(0, str(d.ROOT / "tools"))
-import v71_build_kit as build  # noqa: E402
-from v71_jail import STAGE  # noqa: E402
+import v73_build_kit as build  # noqa: E402
+from v73_jail import STAGE  # noqa: E402
 
 KIT, DATA = d.HOME / "kit", STAGE / "data"
 needs_data = pytest.mark.skipif(not DATA.exists(), reason="needs the teams' data copy")
@@ -39,7 +39,7 @@ def module(name, path):
 def kit():
     sys.path.insert(0, str(KIT))
     os.environ["MARKET_DATA"] = str(DATA)
-    yield module("v71_backtest", KIT / "backtest.py"), module("v71_check", KIT / "check_lane.py")
+    yield module("v73_backtest", KIT / "backtest.py"), module("v73_check", KIT / "check_lane.py")
     sys.path.remove(str(KIT))
 
 

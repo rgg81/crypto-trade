@@ -1,6 +1,6 @@
 """How often V68's rules would be right: 12 simulated teams go through the real verdict code.
 
-    uv run python tools/v71_pass_rates.py      # about half a minute
+    uv run python tools/v73_pass_rates.py      # about half a minute
 
 Daily returns are normal, with a correlation of 0.15 and 10% volatility. The holdout has 3 crash,
 1 rally and 4 flat quarters, the catchup one rally and one crash.
@@ -9,7 +9,7 @@ Daily returns are normal, with a correlation of 0.15 and 10% volatility. The hol
 import numpy as np
 import pandas as pd
 
-from crypto_trade.tournament.v71 import design, verdict
+from crypto_trade.tournament.v73 import design, verdict
 
 VOLATILITY, SHARED, YEAR = 0.10, 0.15, 365
 QUARTER = {"c": -0.004, "r": 0.004, "f": 0.0}  # the average coin's daily return

@@ -9,9 +9,9 @@ import pandas as pd
 import pytest
 
 from crypto_trade.tournament.v9 import data_repository as repo
-from crypto_trade.tournament.v71 import data, exam
-from crypto_trade.tournament.v71 import design as d
-from crypto_trade.tournament.v71 import verdict as v
+from crypto_trade.tournament.v73 import data, exam
+from crypto_trade.tournament.v73 import design as d
+from crypto_trade.tournament.v73 import verdict as v
 
 RNG = np.random.default_rng(1)
 SAFE = {"valid replay": True, "drawdown": True}
@@ -20,7 +20,7 @@ SAFE = {"valid replay": True, "drawdown": True}
 @pytest.mark.parametrize(
     ("part", "period", "reason"),
     [
-        # V71 is inverted: the graded years follow the seals. Each case breaks one wall.
+        # V73 is inverted: the graded years follow the seals. Each case breaks one wall.
         ("futures", ("2023-08-01", "2026-12-28"), "must start after the teams' history floor"),
         ("catchup", ("2022-12-25", "2023-06-19"), "maturity gap"),
         ("spot", ("2018-04-16", "2021-02-01"), "precede the sealed years"),
@@ -49,7 +49,7 @@ def test_the_calendar_tripwire_is_green():
     import subprocess
     import sys
 
-    lint = d.ROOT / "tools/v71_lint_design.py"
+    lint = d.ROOT / "tools/v73_lint_design.py"
     found = subprocess.run(
         [sys.executable, str(lint), "--selftest"], capture_output=True, text=True
     )

@@ -3,9 +3,9 @@
 Opens the two V67-line generations by id (spot 914743c3..., futures aecb2a5a...), prints what the
 engine's own accessors see (never manifest hashes alone — V16 law), recomputes the graded first
 weeks from the rule instead of copying V67's dates, and checks every V68 calendar part against the
-real bars. Writes nothing except tournament/top40-v71/data-<market>.json once --accept is given.
+real bars. Writes nothing except tournament/top40-v73/data-<market>.json once --accept is given.
 
-taskset -c 17 OMP_NUM_THREADS=1 uv run python tools/v71_check_data.py [--accept]
+taskset -c 17 OMP_NUM_THREADS=1 uv run python tools/v73_check_data.py [--accept]
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from crypto_trade.tournament.v9.artifacts import atomic_json
 from crypto_trade.tournament.v9.store import CausalStore
 
 ROOT = Path(__file__).resolve().parents[1]
-HOME = ROOT / "tournament/top40-v71"
+HOME = ROOT / "tournament/top40-v73"
 
 # Ids as V67 published them; V68 reuses both by reference (same price origin 2017-09-01 spot,
 # same tape end 2026-12-28) and RE-VERIFIES by the engine's accessors — never by trust.
@@ -74,7 +74,7 @@ def main() -> None:
             )
         week, why = first_full_week(store)
         print(f"  first full week by rule: {week.date()} ({why})")
-        # V71: only the spot start follows the first-full-week rule; the futures start follows
+        # V73: only the spot start follows the first-full-week rule; the futures start follows
         # the sealed windows (holdout end + maturity gap), which is the whole point.
         graded = [p for p, per in calendar.items()
                   if isinstance(per, dict) and p == "spot" and MARKET.get(p) == market]

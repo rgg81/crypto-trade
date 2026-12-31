@@ -13,10 +13,10 @@ import pandas as pd
 import pytest
 
 from crypto_trade.tournament.v9 import data_repository as repo
-from crypto_trade.tournament.v71 import design as d
+from crypto_trade.tournament.v73 import design as d
 
 sys.path.insert(0, str(d.ROOT / "tools"))
-import v71_tests as t  # noqa: E402
+import v73_tests as t  # noqa: E402
 
 has_data = (repo.generations_root() / d.store_id("futures")).is_dir()
 engine = pytest.mark.skipif(
