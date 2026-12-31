@@ -15,12 +15,18 @@ from .design import VISIBLE
 AIM, VOLATILITY_RANGE = 0.055, (0.04, 0.07)
 
 
-def measure(results: Mapping[str, Mapping], averages: Mapping[str, pd.Series]) -> dict:
+def measure(
+    results: Mapping[str, Mapping],
+    averages: Mapping[str, pd.Series],
+    stress: Mapping[str, float] | None = None,
+) -> dict:
     """The visible replays of one book, one per market, as plain numbers.
 
-    V71 score (law P3): the lowest unique Sharpe across the five visible eras. V68's kind-
-    minimum is still computed and stored as the shadow — the edition's own A/B, invisible to
-    the ranking, published with the verdict to measure what each rule predicted.
+    V73 score (law P3-V73): the certainty-adjusted seasonality — mean minus std of the five
+    blocks' unique Sharpes — with two structural gates reported beside it: no catastrophic
+    season (worst block > −1.0) and the stress floor (mean block ≥ 0 at double the graded
+    costs). V68's kind-minimum stays as the shadow — the edition's own A/B, invisible to the
+    ranking, published with the verdict to measure what each rule predicted.
     """
 
     markets, parts = {}, []
@@ -36,13 +42,23 @@ def measure(results: Mapping[str, Mapping], averages: Mapping[str, pd.Series]) -
         if market == "futures":
             eras = verdict.by_era(daily, average, design.ERAS)
     by_kind = verdict.by_kind(parts)
-    scored = eras or by_kind  # a spot-only round cannot be era-scored
+    scored = eras or by_kind  # a spot-only round cannot be block-scored
+    gates = {}
+    if eras:
+        worst = min(eras.values())
+        gates["worst_block"] = worst
+        gates["no_catastrophic_season"] = worst > design.WORST_BLOCK_FLOOR
+        if stress is not None:
+            mean = sum(stress.values()) / len(stress) if stress else 0.0
+            gates |= {"stress_by_era": dict(stress), "stress_mean": mean,
+                      "stress_floor_ok": mean >= 0.0}
     return {
         "valid": all(found["valid"] for found in markets.values()),
-        "score": min(scored.values()),
+        "score": verdict.fold_score(scored),
         "by_era": eras,
         "by_kind": by_kind,
         "shadow_score": min(by_kind.values()),
+        "gates": gates,
         "failed": [f"{name} on {m}" for m, found in markets.items() for name in found["failed"]],
         "markets": markets,
     }
@@ -126,6 +142,19 @@ def text(
     now = rounds[-1]
     markets = {market: now["markets"][market] for market in VISIBLE}  # stored files are sorted
     notes = [note for market, found in markets.items() for note in _limits(market, found)]
+    gates = now.get("gates") or {}
+    if gates and not gates.get("no_catastrophic_season", True):
+        notes.append(
+            f"- **A catastrophic season:** your worst block scores {gates['worst_block']:+.2f}; "
+            f"the floor is {design.WORST_BLOCK_FLOOR:+.1f}. A book that dies in one season "
+            "cannot be all-weather."
+        )
+    if gates and "stress_floor_ok" in gates and not gates["stress_floor_ok"]:
+        notes.append(
+            f"- **Dies under stress:** at double the graded costs your blocks average "
+            f"{gates['stress_mean']:+.2f}; the floor is 0.00. The edge is thinner than the "
+            "friction it must pay."
+        )
     if overlap:
         notes.insert(
             0,
@@ -140,7 +169,10 @@ def text(
             "",
             "Replayed by the official engine on both visible markets, at doubled costs. The table",
             "holds Sharpe ratios of what is left after removing the average of the coins.",
-            "**Your score is the lowest of the five eras of the visible years.**",
+            "**Your score is the certainty-adjusted seasonality: the mean of your block Sharpes",
+            "minus their spread — earn in most of the five blocks, lean on none.** Beside it two",
+            "gates: no catastrophic season (worst block above −1.0) and a stress floor (mean",
+            "block at double the graded costs must stay at or above zero).",
             "",
             "| Book | Score | " + " | ".join(name for name, *_ in design.ERAS)
             + " | Spot, all | Futures, all |",

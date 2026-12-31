@@ -1,4 +1,4 @@
-"""The V68 design file and its freeze (PLAN.md)."""
+"""The V73 design file and its freeze (PLAN.md)."""
 
 from __future__ import annotations
 
@@ -37,10 +37,12 @@ def load() -> dict:
 def check(design: dict) -> dict:
     """Refuse a calendar in which the teams' data touches a hidden period.
 
-    V73 inverts the usual order: the field tunes on the recent tape (2024-26) and the two sealed
-    periods are EARLIER — the 2021-23 blow-up era that no verdict on the corrected, delisting-
-    carrying universe has ever rendered. The same blindness laws apply, mirrored: the teams'
-    replayed history must start after the catchup ends, not before the holdout starts.
+    V73 returns to the forward arrow of time: the field designs on 2021-2024 and the two
+    sealed periods are LATER — 2024-07..2026-07 (holdout) and 2026-07..2026-12 (catchup),
+    2.5 hidden years. A live desk only ever trades the future of its training tape, and V71
+    showed the inverted geometry's visible score anti-predicts its seal (rho -0.23). The
+    blindness laws: the teams' mount ends before the holdout starts, a maturity gap separates
+    each graded window from the next, and the spot intro years precede the graded futures.
     """
 
     periods = {k: v for k, v in design["calendar"].items() if k != "visible_history"}
@@ -49,29 +51,35 @@ def check(design: dict) -> dict:
     if set(calendar) != set(MARKET) or "visible_history" not in design["calendar"]:
         raise ValueError(f"the calendar must hold {sorted(MARKET)} plus visible_history")
     history = pd.Timestamp(design["calendar"]["visible_history"])
-    if calendar["futures"][0] < history:
-        raise ValueError("the graded futures years must start after the teams' history floor")
-    if calendar["catchup"][1] + gap > history:
-        raise ValueError("the teams' history must begin a label horizon after the catchup ends")
+    if not history <= calendar["futures"][0] < calendar["futures"][1]:
+        raise ValueError("the teams' history floor must precede the graded futures window")
+    if calendar["futures"][1] + gap > calendar["holdout"][0]:
+        raise ValueError("a maturity gap must separate the visible years from the holdout")
     if calendar["holdout"][1] + gap > calendar["catchup"][0]:
         raise ValueError("a maturity gap must separate the two sealed periods (V68 law V4)")
-    if calendar["spot"][1] > calendar["holdout"][0]:
+    if calendar["spot"][1] > calendar["futures"][0]:
+        raise ValueError("the spot intro years must precede the graded futures years")
+    if not calendar["spot"][0] < calendar["spot"][1] <= calendar["holdout"][0]:
         raise ValueError("the spot intro years must precede the sealed years")
-    if not calendar["spot"][0] < calendar["spot"][1] <= history < calendar["futures"][1]:
-        raise ValueError("visible_history must sit between the spot years and the futures end")
     return design
 
 
-# The five weather years of V73's visible tape: 130 graded futures weeks, five exactly equal
-# 26-week eras (2024-07-01 .. 2026-12-28). Round 1 measures an idea era by era: the effect must
-# show in at least four of them, and the era-minimum — not the average — is the visible score.
+# The five 36-week blocks of V73's graded futures window (2021-01-18 .. 2024-07-01, 180
+# weeks, every week 40/40 coins). The visible score (law P3-V73) is the CERTAINTY-ADJUSTED
+# SEASONALITY: mean minus std of the blocks' unique Sharpes — not the average (V68, rho
+# -0.17) and not the minimum (V71, rho -0.23), both of which the seals falsified as
+# generalization predictors.
 ERAS = (
-    ("the melt-up and the December dump", "2024-07-01", "2024-12-30"),
-    ("the blow-off top and the spring flush", "2024-12-30", "2025-06-30"),
-    ("the summer rally and the autumn cascade", "2025-06-30", "2025-12-29"),
-    ("the 2026 bleed", "2025-12-29", "2026-06-29"),
-    ("the whipsaw finish", "2026-06-29", "2026-12-28"),
+    ("the 2021 mania and the May crash", "2021-01-18", "2021-09-27"),
+    ("the autumn mania, the December top and the LUNA collapse", "2021-09-27", "2022-06-06"),
+    ("the 2022 unwind and the FTX implosion", "2022-06-06", "2023-02-13"),
+    ("the winter and the range after FTX", "2023-02-13", "2023-10-23"),
+    ("the ETF run and the March 2024 top", "2023-10-23", "2024-07-01"),
 )
+
+# The structural gate beside the score: no season may be catastrophic. Mirrored in
+# design.json's visible_score.gates; v73_lint_design keeps the two in step.
+WORST_BLOCK_FLOOR = -1.0
 
 
 def store_id(market: str) -> str:

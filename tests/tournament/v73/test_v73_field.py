@@ -27,7 +27,7 @@ import v73_gate  # noqa: E402
 SYMBOLS = frozenset({"BTCUSDT", "DOGEUSDT", "BANDUSDT"})
 IDEA = dict(title="Tired sellers", measures="volume after falls", why="they must", fails_if="no")
 # What no team may read: earlier or numbered editions, hidden dates, other names of this project.
-LEAKS = r"(?i)\bv\d\d\b|top-?40|edition|tourn|2021|2022|2023-|holdout|catch-?up|team-\d"
+LEAKS = r"(?i)\bv\d\d\b|top-?40|edition|tourn|202[56]|2024-0[89]|2024-1[0-2]|2024-07-(0[89]|[123][0-9])|holdout|catch-?up|team-\d"
 LEAKS += r"|t62|\bt9"
 
 

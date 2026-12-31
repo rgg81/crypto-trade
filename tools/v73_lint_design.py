@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """V73 calendar law tripwire — run BEFORE freezing any edition design.
 
-Forked from the V64-line lint and rewritten for V73's INVERTED geometry: the field tunes on the
-recent tape and the two sealed periods lie EARLIER, inside the same tape. Both geometries are
-recognised; the same blindness laws are enforced mirrored.
+Forked from the V64-line lint. Both geometries are recognised and the same blindness laws are
+enforced, mirrored where needed; V73 itself is FORWARD: the field designs on 2021-2024 and the
+two sealed periods (2.5 years) lie LATER, inside the same tape.
 
 Laws (V73):
   V1  holdout >= 104 weeks (2 years, sealed, inside the tape);

@@ -1,8 +1,9 @@
-"""V68 step 5b — the sealed verdict: holdout picks, catchup tests the one final book.
+"""V73 step 5b — the sealed verdict: holdout picks, catchup tests the one final book.
 
 Every sealed replay runs ONCE. The result is cached under state/top40v73/sealed/ and appended to
 SEALED.json (team, round, part, times, book and design hashes); re-running this tool reads the
-cache and never replays a sealed part twice. Nothing here changes a decision rule.
+cache and never replays a sealed part twice. Nothing here changes a decision rule. V73 reports
+the A/B honestly: rho of the new fold score AND of V68's era-minimum shadow against the seal.
 
     taskset -c 17,18 OMP_NUM_THREADS=1 uv run python tools/v73_verdict.py
 """
@@ -191,6 +192,24 @@ def main() -> None:
     print("members:", chosen["members"], "dropped:", chosen["dropped"], flush=True)
     epoch = lifecycle_epoch()
 
+    # the edition's own audit (law P3-V73): did the visible structure predict the seal?
+    unique_seal = {t: verdict.unique(dailies[t]["holdout"], averages["holdout"]) for t in books}
+    visible = {}
+    for team, (number, _, _) in books.items():
+        graded = json.loads((FIELD / team / f"r{number}/result.json").read_text())
+        gates = graded.get("gates") or {}
+        visible[team] = {
+            "fold": graded["score"], "shadow_min": graded["shadow_score"],
+            "worst_block": gates.get("worst_block"),
+            "no_catastrophic_season": gates.get("no_catastrophic_season"),
+            "stress_mean": gates.get("stress_mean"),
+            "stress_floor_ok": gates.get("stress_floor_ok"),
+        }
+    rho_fold = verdict.spearman({t: visible[t]["fold"] for t in books}, unique_seal)
+    rho_min = verdict.spearman({t: visible[t]["shadow_min"] for t in books}, unique_seal)
+    print(f"rho (fold vs seal): {rho_fold:+.2f} | rho (era-min shadow vs seal): {rho_min:+.2f}",
+          flush=True)
+
     def combined(part: str, shares: dict) -> pd.Series:
         return verdict.combine(
             {t: pd.read_parquet(SEALED / part / f"{t}.parquet")["equity"] for t in shares},
@@ -238,6 +257,8 @@ def main() -> None:
     out = {"entered": {t: n for t, (n, _, _) in books.items()},
            "baseline_unique": baseline, "line_of_luck": line,
            "teams": {t: r | {"volatility": volatility[t]} for t, r in results.items()},
+           "visible": visible, "rho_fold_vs_seal": rho_fold,
+           "rho_shadow_vs_seal": rho_min,
            "members": chosen["members"], "dropped_by_cap": chosen["dropped"],
            "shares": chosen["shares"], "proofs": proofs, "prequential": prequential,
            "lifecycle_epoch": epoch, "visible_volatility": visible_vol,

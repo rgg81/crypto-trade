@@ -32,7 +32,7 @@ def replay(
     if MARKET[part] == "spot":  # so small that the volume of 2018 does not limit it
         engine = engine | {"config": engine["config"] | {"initial_equity": design["spot_equity"]}}
     floor = pd.Timestamp(market.start)
-    if part == "futures":  # V71 seal is EARLIER: the tuned book may not train on sealed history
+    if part == "futures":  # the mount starts at the history floor; nothing before it exists
         floor = max(floor, pd.Timestamp(design["calendar"]["visible_history"]))
     settings = design | {"engine": engine, "calendar": {"data_start": str(floor)}}
     cpu = max(os.sched_getaffinity(0))

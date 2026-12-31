@@ -1,0 +1,110 @@
+{
+ "markets": {
+  "spot": {
+   "start": "2018-04-16T00:00:00Z",
+   "end": "2020-06-29T00:00:00Z",
+   "initial_equity": 1000.0,
+   "quarters": {
+    "2018-04-16": "crash",
+    "2018-07-16": "crash",
+    "2018-10-15": "crash",
+    "2019-01-14": "rally",
+    "2019-04-15": "flat",
+    "2019-07-15": "crash",
+    "2019-10-14": "flat",
+    "2020-01-13": "flat",
+    "2020-04-13": "rally"
+   }
+  },
+  "futures": {
+   "start": "2021-01-18T00:00:00Z",
+   "end": "2024-07-01T00:00:00Z",
+   "initial_equity": 100000.0,
+   "quarters": {
+    "2021-01-18": "rally",
+    "2021-04-19": "crash",
+    "2021-07-19": "rally",
+    "2021-10-18": "flat",
+    "2022-01-17": "crash",
+    "2022-04-18": "crash",
+    "2022-07-18": "flat",
+    "2022-10-17": "flat",
+    "2023-01-16": "flat",
+    "2023-04-17": "crash",
+    "2023-07-17": "crash",
+    "2023-10-16": "rally",
+    "2024-01-15": "rally",
+    "2024-04-15": "flat"
+   }
+  }
+ },
+ "eras": [
+  [
+   "the 2021 mania and the May crash",
+   "2021-01-18",
+   "2021-09-27"
+  ],
+  [
+   "the autumn mania, the December top and the LUNA collapse",
+   "2021-09-27",
+   "2022-06-06"
+  ],
+  [
+   "the 2022 unwind and the FTX implosion",
+   "2022-06-06",
+   "2023-02-13"
+  ],
+  [
+   "the winter and the range after FTX",
+   "2023-02-13",
+   "2023-10-23"
+  ],
+  [
+   "the ETF run and the March 2024 top",
+   "2023-10-23",
+   "2024-07-01"
+  ]
+ ],
+ "market_blocks": {
+  "block_days": 91,
+  "crash": -0.15,
+  "rally": 0.2
+ },
+ "execution": {
+  "delisting_extra_bps": 25.0,
+  "dust_fraction": 1e-09,
+  "execution_delay_hours": 3,
+  "fee_bps": 5.0,
+  "no_notice_lookback_days": 7,
+  "participation": 0.001,
+  "participation_lookback_hours": 24,
+  "slippage_bps": 2.5,
+  "stop_extra_bps": 5.0,
+  "cost_multiplier": 2.0,
+  "seed": 51,
+  "maximum_lookback_hours": 17520,
+  "book_limits": {
+   "gross": 1.0,
+   "gross_tolerance": 1e-09,
+   "max_abs_weight": 0.15,
+   "max_positions": 40,
+   "max_stop": 0.18,
+   "min_abs_weight": 0.0,
+   "min_positions": 0,
+   "min_stop": 0.03
+  }
+ },
+ "safety": {
+  "maximum_annual_turnover": 104.0,
+  "maximum_annual_fill_cost_fraction": 0.05,
+  "maximum_absolute_net_exposure": 0.45,
+  "maximum_net_to_gross_ratio": 1.0,
+  "maximum_market_beta": 0.5,
+  "maximum_symbol_gross_share": 0.25,
+  "minimum_effective_breadth": 12.0,
+  "maximum_invalid_decision_share": 0.01,
+  "maximum_drawdown": 0.15
+ },
+ "target_volatility": 0.055,
+ "maximum_parameters": 5
+}

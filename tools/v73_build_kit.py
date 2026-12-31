@@ -62,9 +62,11 @@ def rules(averages: dict[str, pd.Series]) -> dict:
 def teams_data() -> None:
     """The visible part of both markets. The manifest and the folder names say nothing else.
 
-    V73's seals are EARLIER than the graded years, so the futures mount is trimmed from BOTH
-    sides: cut at the graded end, floored at calendar.visible_history. The 2021-23 blow-up era
-    — bars, membership weeks, notices, exits, terminations — simply does not exist in the mount.
+    V73's seals are LATER than the graded years, so the futures mount is cut at the graded
+    end (2024-07-01) and keeps its whole front — a team may study 2020 spot or 2019 futures
+    history for free; the engine refuses any read whose window reaches past the cut anyway.
+    Everything after the cut — the blow-off top, the cascades, the 2026 bleed — simply does
+    not exist in the mount: not bars, not membership weeks, not notices, exits or terminations.
     """
 
     for market in design.VISIBLE:
@@ -74,7 +76,7 @@ def teams_data() -> None:
         folder.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         calendar = design.load()["calendar"]
         cut = design.interval(calendar[market])[1]
-        floor = pd.Timestamp(calendar["visible_history"]) if market == "futures" else None
+        floor = None
         name = build_is_mount(
             repo.generations_root() / design.store_id(market), STAGE / "part", cut=cut, floor=floor
         )

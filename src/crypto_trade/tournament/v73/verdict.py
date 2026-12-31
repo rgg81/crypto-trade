@@ -108,11 +108,12 @@ def by_kind(parts: Sequence[tuple[pd.Series, pd.Series]]) -> dict[str, float]:
 
 
 def by_era(daily: pd.Series, average: pd.Series, eras) -> dict[str, float]:
-    """Unique Sharpe inside each named era of the visible tape. The lowest one is the score.
+    """Unique Sharpe inside each named block of the graded window.
 
-    Law P3: the visible game scores the WEATHER MINIMUM, because V68 showed the old average-
-    style score had no measurable power over the seal (rho -0.17) — and a minimum over five
-    independent weathers is the honest summary of "works in all seasons".
+    V73 folds the graded window into five 36-week blocks and scores them with fold_score
+    (mean − std). V68's plain average (rho −0.17 vs its seal) and V71's era-minimum
+    (rho −0.23 vs its seal) are both recorded history: neither predicted generalization,
+    and this edition measures the new statistic's rho honestly, whatever its sign.
     """
 
     found = {}
@@ -123,6 +124,40 @@ def by_era(daily: pd.Series, average: pd.Series, eras) -> dict[str, float]:
         if window.sum() > 30:
             found[name] = sharpe(beyond_market(daily[window], average[window]))
     return found
+
+
+def spearman(a: Mapping[str, float], b: Mapping[str, float]) -> float:
+    """Rank correlation over the shared keys — the honest rho the seals are audited with.
+
+    Written out (rank then Pearson) so no statistics package stands between the number and
+    the reader. nan when the ranks are degenerate; the caller reports what it sees.
+    """
+
+    keys = sorted(set(a) & set(b))
+    if len(keys) < 3:
+        return float("nan")
+    def ranks(values: Mapping[str, float]) -> list[float]:
+        order = sorted(keys, key=lambda k: values[k])
+        out = {k: float(i) for i, k in enumerate(order)}
+        return [out[k] for k in keys]
+    x, y = np.asarray(ranks(a)), np.asarray(ranks(b))
+    if x.std() == 0 or y.std() == 0:
+        return float("nan")
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def fold_score(blocks: Mapping[str, float]) -> float:
+    """Law P3-V73: the certainty-adjusted seasonality, mean minus std of the block Sharpes.
+
+    A book that earns in most seasons and leans on none. Noisier than an average by
+    construction — accepted: it steers teams, the sealed windows decide the verdict.
+    """
+
+    values = np.array(list(blocks.values()), dtype=float)
+    if not values.size:
+        return NEVER
+    spread = float(values.std(ddof=1)) if values.size > 1 else 0.0
+    return float(values.mean() - spread)
 
 
 def prequential(
@@ -274,6 +309,8 @@ __all__ = [
     "combine",
     "conditions",
     "final_book",
+    "fold_score",
+    "spearman",
     "joins",
     "line_of_luck",
     "proof",

@@ -34,14 +34,14 @@ import v73_jail
 from crypto_trade.tournament.v9.artifacts import atomic_json
 from crypto_trade.tournament.v9.source_review import SourceReviewError
 from crypto_trade.tournament.v9.source_review import review as strict_review
-from crypto_trade.tournament.v73 import design, exam, feedback
+from crypto_trade.tournament.v73 import design, exam, feedback, verdict
 
 KIT = design.HOME / "kit"
 CONTROLS = design.HOME / "controls/strategy.py"
 STATE = design.ROOT / "state/top40v73"
 STAGE = v73_jail.STAGE
 TEAMS = [f"team-{n:02d}" for n in range(1, design.load()["field"]["teams"] + 1)]
-TEAM_CPUS = (17, 18)  # V67's field holds 0/19; V68 runs its teams and its grading on 17/18
+TEAM_CPUS = (17, 18)  # the authorized organizer CPUs; check other editions' fields before launch
 REFERENCES = ("long", "short", "momentum", "trend", "carry", "mix")
 SHOWN = ("long", "short")  # the others would tell a team how known ideas did
 SHARED = tuple(f"random-{seed}" for seed in range(1, 9))  # they show what all books share
@@ -117,8 +117,9 @@ def draft_prompt(taken: list[dict], minutes: int) -> str:
         "You are a quantitative research team. You will build a general trading model for crypto "
         "coins around one idea of your own. Every Monday the model chooses long and short "
         "positions among the 40 most traded coins, from hourly prices and volumes and, in one of "
-        "two markets, funding payments. It is judged by its worst stretch of the visible years "
-        "— five two-year weathers — after removing the average of the coins, and on dates nobody "
+        "two markets, funding payments. It is judged by how consistently it earns across the "
+        "visible years — five 36-week blocks, scored as the mean of the blocks' Sharpe ratios "
+        "minus their spread after removing the average of the coins — and on dates nobody "
         "has seen.\n\n"
         "Now you only choose the idea. Do not open the data and write no code; reading "
         "/work/kit/docs is fine. Think about who has to trade, why, who pays for it, and why that "
@@ -158,10 +159,11 @@ def prompt(
             "Read /work/kit/docs/RULES.md and /work/kit/docs/API.md first. "
             "/work/kit/templates/ holds a book that shows the form; it knows nothing. "
             "Before you build a book, measure your effect directly: what do coins (or the market) "
-            "do in the week after your signal? Measure it era by era over the deep history - "
+            "do in the week after your signal? Measure it block by block over the deep history - "
             + "; ".join(f"{name} {start} to {end}" for name, start, end in design.ERAS) + " - "
-            "and in both markets. The effect must show in at least four of the five eras, and if "
-            "one year carries more than 60% of it the idea belongs to that year, not to the market. "
+            "and in both markets. The effect must show in most of the five blocks, and if "
+            "one block carries more than 60% of it the idea belongs to that season, not to the "
+            "market. "
             "If the measurement says no, you may replace the idea "
             "once, now: choose one that is not in /work/lane/taken.md, and write it to "
             "/work/lane/idea.json in the same form."
@@ -190,9 +192,10 @@ def prompt(
         f"This is round {number} of {rounds}.\n\n"
         f"Your idea: {idea['title']}\nWhat it measures: {idea['measures']}\n"
         f"Why it should work: {idea['why']}\nIt is wrong if: {idea['fails_if']}\n\n"
-        f"What counts is your worst weather: the lowest Sharpe ratio among the five named eras "
-        f"of the visible years, after removing the average of the coins. Be bold with the "
-        f"mechanism and simple in the code.\n\n"
+        f"What counts is consistency: the mean of your Sharpe ratios over the five named blocks "
+        f"of the visible years minus their spread, after removing the average of the coins. Two "
+        f"gates stand beside it: no catastrophic block, and a mean at or above zero when the "
+        f"costs are doubled again. Be bold with the mechanism and simple in the code.\n\n"
         f"/work/lane is your folder and the only place that is kept: this conversation is not. "
         f"/work/kit is the kit and /work/data holds the two visible markets, spot and futures, all "
         f"read-only. There is no network, and looking for outside information is not allowed. In "
@@ -266,14 +269,28 @@ class Field:
         }
         self.grading = threading.Lock()
 
-    def grade(self, strategy: Path, configuration: dict) -> dict:
+    def grade(self, strategy: Path, configuration: dict, stress: bool = True) -> dict:
         with self.grading:
             wait_for_memory()
             results = {
                 market: exam.replay(strategy, KIT, configuration, store, self.design, market)
                 for market, store in self.stores.items()
             }
-        return feedback.measure(results, self.averages)
+            stressed = None
+            if stress and "futures" in results:
+                # the stress floor (law P3-V73): the same book, the same window, at double the
+                # graded costs. Futures only — spot carries no gate and would double the bill.
+                hard = json.loads(json.dumps(self.design))
+                hard["engine"]["cost_multiplier"] = self.design["engine"]["stress_cost_multiplier"]
+                replayed = exam.replay(
+                    strategy, KIT, configuration, self.stores["futures"], hard, "futures"
+                )
+                stressed = verdict.by_era(
+                    exam.daily(replayed["equity"], hard["calendar"]["futures"]),
+                    self.averages["futures"],
+                    design.ERAS,
+                )
+        return feedback.measure(results, self.averages, stressed)
 
     def references(self) -> dict:
         """The simple books and the random ones, each graded once and kept."""
@@ -283,7 +300,9 @@ class Field:
             path = STATE / f"references/{name}.json"
             if not path.exists():
                 book, _, seed = name.partition("-")
-                atomic_json(path, self.grade(CONTROLS, {"book": book, "seed": int(seed or 0)}))
+                atomic_json(path, self.grade(
+                    CONTROLS, {"book": book, "seed": int(seed or 0)}, stress=False
+                ))
             found[name] = json.loads(path.read_text())
         return found
 

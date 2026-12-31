@@ -20,10 +20,11 @@ SAFE = {"valid replay": True, "drawdown": True}
 @pytest.mark.parametrize(
     ("part", "period", "reason"),
     [
-        # V73 is inverted: the graded years follow the seals. Each case breaks one wall.
-        ("futures", ("2023-08-01", "2026-12-28"), "must start after the teams' history floor"),
-        ("catchup", ("2022-12-25", "2023-06-19"), "maturity gap"),
-        ("spot", ("2018-04-16", "2021-02-01"), "precede the sealed years"),
+        # V73 is forward: the graded years precede the seals. Each case breaks one wall.
+        ("futures", ("2021-01-18", "2024-07-02"), "maturity gap must separate the visible years"),
+        ("catchup", ("2026-07-06", "2026-12-28"), "maturity gap must separate the two sealed"),
+        ("spot", ("2018-04-16", "2021-06-01"), "precede the graded futures years"),
+        ("holdout", ("2024-06-01", "2026-06-01"), "maturity gap must separate the visible years"),
     ],
 )
 def test_a_calendar_that_touches_a_hidden_period_is_refused(part, period, reason):
@@ -33,10 +34,10 @@ def test_a_calendar_that_touches_a_hidden_period_is_refused(part, period, reason
         d.check(value)
 
 
-def test_the_history_floor_must_clear_the_catchup():
+def test_the_history_floor_must_precede_the_graded_years():
     value = copy.deepcopy(d.load())
-    value["calendar"]["visible_history"] = "2023-07-10T00:00:00Z"
-    with pytest.raises(ValueError, match="a label horizon after the catchup ends"):
+    value["calendar"]["visible_history"] = "2021-06-01T00:00:00Z"
+    with pytest.raises(ValueError, match="history floor must precede"):
         d.check(value)
 
 
@@ -226,12 +227,21 @@ def test_weights_learned_on_the_first_half_do_not_touch_the_second():
                           "total", "shares"}
 
 
-def test_the_era_minimum_scores_the_worst_weather():
-    at = pd.date_range("2024-07-01", "2026-12-27", freq="D", tz="UTC")
+def test_the_fold_score_rewards_consistency_and_by_era_covers_the_blocks():
+    at = pd.date_range(pd.Timestamp(d.ERAS[0][1], tz="UTC"),
+                       pd.Timestamp(d.ERAS[-1][2], tz="UTC"), freq="D", inclusive="left")
     rng = np.random.default_rng(7)
     worst = pd.Series(rng.normal(0.001, 0.01, len(at)), at)
     first_end = pd.Timestamp(d.ERAS[0][2], tz="UTC")
-    worst.loc[worst.index < first_end] = rng.normal(-0.004, 0.03, int((worst.index < first_end).sum()))
+    bad = worst.index < first_end
+    worst.loc[bad] = rng.normal(-0.004, 0.03, int(bad.sum()))
     scores = v.by_era(worst, pd.Series(0.0, at), d.ERAS)
-    assert set(scores) == {name for name, _, _ in d.ERAS}
-    assert min(scores.values()) == scores["the melt-up and the December dump"]
+    assert set(scores) == {name for name, _, _ in d.ERAS} and len(scores) == 5
+    assert min(scores, key=lambda k: scores[k]) == d.ERAS[0][0]
+    # mean minus std: a steady book beats a spiky one with the same average
+    steady = {"a": 1.0, "b": 1.0, "c": 1.0, "d": 1.0, "e": 1.0}
+    spiky = {"a": 3.0, "b": 2.0, "c": 1.0, "d": 0.0, "e": -1.0}
+    assert v.fold_score(steady) == pytest.approx(1.0)
+    assert v.fold_score(spiky) == pytest.approx(1.0 - float(np.std(list(spiky.values()), ddof=1)))
+    assert v.fold_score(steady) > v.fold_score(spiky)
+    assert v.fold_score({}) == v.NEVER
