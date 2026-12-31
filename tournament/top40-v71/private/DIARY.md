@@ -56,3 +56,8 @@ connection blip; zombies never bind gateway.sock but poison other CLIs' discover
 gateway verified, resumed field 03:41Z to finish r2 for 01/07 and run r3. If the loop keeps
 recurring mid-round, the structural fix (one gateway per edition / disable in-jail autostart) is
 known — it is an infra change and would rebind the stage, so it stays a last resort mid-edition.
+
+2026-12-31 08:38Z — FIELD CLOSED (exit 0), 36/36 valid rounds. Six books positive on the era-
+minimum at doubled costs: 06 +0.94, 09 +0.86, 03 +0.51, 12 +0.47, 08 +0.25, 05 +0.03. Round-model
+resume worked exactly as designed (two zombie-gateway interrupts absorbed without losing a round).
+Verdict next: preflight, then the single spend of the blow-up-era seals.

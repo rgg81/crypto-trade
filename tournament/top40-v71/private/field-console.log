@@ -1,0 +1,189 @@
+[2026-12-30T17:07:14Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+[2026-12-30T17:07:14Z] field: 12 teams, 3 rounds of 5400 s
+[2026-12-30T17:09:16Z] team-09 has no complete idea (attempt 1, code 1)
+[2026-12-30T17:11:26Z] team-09 has no complete idea (attempt 2, code 1)
+[2026-12-30T17:14:08Z] team-09 has no complete idea (attempt 3, code 1)
+Traceback (most recent call last):
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v71/tools/run_v71_field.py", line 495, in <module>
+    main()
+    ~~~~^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v71/tools/run_v71_field.py", line 478, in main
+    field.draft()
+    ~~~~~~~~~~~^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v71/tools/run_v71_field.py", line 347, in draft
+    raise RoundInterruptedError(f"{team} chose no idea")
+RoundInterruptedError: team-09 chose no idea
+FIELD-EXIT-1
+[2026-12-30T17:18:28Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+[2026-12-30T17:18:28Z] field: 12 teams, 3 rounds of 5400 s
+[2026-12-30T17:22:17Z] team-09 chose after 228 s: Absorbed forced flow reverses; chosen flow persists
+[2026-12-30T17:25:27Z] team-03 chose after 172 s: Price runs toward the trapped cohort's forced exit
+[2026-12-30T17:29:08Z] team-02 chose after 203 s: Few big hands continue; the crowd that moved it fades
+[2026-12-30T17:32:31Z] team-11 chose after 191 s: Volume that ignores the price has a deadline
+[2026-12-30T17:34:24Z] team-12 chose after 97 s: Off-clock flow persists; rush-hour flow has a curfew
+[2026-12-30T17:42:11Z] team-08 chose after 463 s: Contagion gives back; the coin's own buyer keeps paying
+[2026-12-30T17:49:37Z] team-06 chose after 440 s: Volume that arrives together must leave together
+[2026-12-30T17:53:08Z] team-05 chose after 194 s: Payers who win keep paying; payers who lose must leave
+[2026-12-30T17:59:24Z] team-10 chose after 364 s: Fade whichever side paid the concession in its own hour
+[2026-12-30T18:02:20Z] team-07 chose after 172 s: Late money pays the queue that moved first
+[2026-12-30T18:09:43Z] team-01 chose after 441 s: Round anchors worn thin by repeated attacks give way
+[2026-12-30T18:19:22Z] team-04 chose after 575 s: Rented seats: money entering the list must leave another
+[2026-12-30T18:19:22Z] team-09 r1: starts, Absorbed forced flow reverses; chosen flow persists
+[2026-12-30T18:19:22Z] team-03 r1: starts, Price runs toward the trapped cohort's forced exit
+[2026-12-30T18:19:22Z] team-02 r1: starts, Few big hands continue; the crowd that moved it fades
+[2026-12-30T18:19:22Z] team-11 r1: starts, Volume that ignores the price has a deadline
+[2026-12-30T19:13:44Z] team-03 r1: valid True, 49 min, [], score -1.75, crash -0.91, rally +2.65, flat +0.98
+[2026-12-30T19:13:44Z] team-12 r1: starts, Off-clock flow persists; rush-hour flow has a curfew
+[2026-12-30T19:44:39Z] team-09 r1: valid True, 75 min, [], score -1.66, crash -0.58, rally +1.39, flat +0.61
+[2026-12-30T19:44:39Z] team-08 r1: starts, Contagion gives back; the coin's own buyer keeps paying
+[2026-12-30T20:00:11Z] team-11 r1: valid True, 78 min, [], score -3.47, crash -1.88, rally +1.69, flat +0.12
+[2026-12-30T20:00:11Z] team-06 r1: starts, Volume that arrives together must leave together
+[2026-12-30T20:01:36Z] team-02 r1: valid True, 86 min, ['breadth on spot', 'breadth on futures'], score -0.53, crash -0.55, rally +1.38, flat -0.05
+[2026-12-30T20:01:36Z] team-05 r1: starts, Payers who win keep paying; payers who lose must leave
+[2026-12-30T20:05:06Z] team-12 r1: valid True, 50 min, [], score -1.35, crash -0.14, rally -0.21, flat +1.14
+[2026-12-30T20:05:06Z] team-10 r1: starts, Fade whichever side paid the concession in its own hour
+[2026-12-30T20:48:46Z] team-05 r1: valid True, 45 min, [], score -1.29, crash -0.87, rally +1.63, flat +0.24
+[2026-12-30T20:48:46Z] team-07 r1: starts, Late money pays the queue that moved first
+[2026-12-30T20:51:49Z] team-08 r1: valid True, 66 min, [], score -0.15, crash -0.36, rally +2.22, flat +1.27
+[2026-12-30T20:51:49Z] team-01 r1: starts, Round anchors worn thin by repeated attacks give way
+[2026-12-30T21:03:57Z] team-10 r1: valid True, 56 min, [], score -0.84, crash -1.02, rally +1.97, flat +0.42
+[2026-12-30T21:03:57Z] team-04 r1: starts, Rented seats: money entering the list must leave another
+[2026-12-30T21:12:19Z] team-06 r1: valid True, 69 min, [], score +0.73, crash -0.54, rally +1.24, flat +1.86
+[2026-12-30T22:04:50Z] team-04 r1: valid True, 59 min, [], score -1.12, crash -1.61, rally +2.60, flat +0.76
+[2026-12-30T22:06:46Z] team-01 r1: valid True, 73 min, [], score -2.43, crash -1.15, rally -0.07, flat +0.63
+[2026-12-30T22:22:01Z] team-07 r1: repair 1, line 132: coin name in the code: 'A'
+[2026-12-30T22:40:39Z] team-07 r1: valid True, 108 min, [], score -2.32, crash +0.05, rally -1.99, flat -1.17
+[2026-12-30T22:40:39Z] team-03 changed its idea: The same hand keeps hitting: persistent aggression has an unfinished order
+[2026-12-30T22:40:39Z] team-02 changed its idea: Few big hands continue; the crowd that moved it fades
+[2026-12-30T22:40:39Z] team-11 changed its idea: Volume that chases the price is a fight, and the fight unwinds
+[2026-12-30T22:40:39Z] team-12 changed its idea: Violence is borrowed money: the churn tax is paid out of next week
+[2026-12-30T22:40:39Z] team-05 changed its idea: Payers who win keep paying; payers who lose must leave
+[2026-12-30T22:40:39Z] team-10 changed its idea: Join the side being paid to warehouse; fade the side paying to hold
+[2026-12-30T22:40:39Z] team-07 changed its idea: Late money pays the queue that moved first
+[2026-12-30T22:40:39Z] round 1 is complete
+[2026-12-30T22:40:39Z] team-03 r2: starts, The same hand keeps hitting: persistent aggression has an unfinished order
+[2026-12-30T22:40:39Z] team-09 r2: starts, Absorbed forced flow reverses; chosen flow persists
+[2026-12-30T22:40:39Z] team-11 r2: starts, Volume that chases the price is a fight, and the fight unwinds
+[2026-12-30T22:40:39Z] team-02 r2: starts, Few big hands continue; the crowd that moved it fades
+[2026-12-30T23:51:27Z] team-09 r2: valid True, 69 min, [], score -1.33, crash -0.77, rally +0.55, flat +0.13
+[2026-12-30T23:51:27Z] team-12 r2: starts, Violence is borrowed money: the churn tax is paid out of next week
+[2026-12-30T23:54:11Z] team-11 r2: valid True, 71 min, [], score -1.45, crash +0.03, rally +0.77, flat +1.14
+[2026-12-30T23:54:11Z] team-08 r2: starts, Contagion gives back; the coin's own buyer keeps paying
+[2026-12-30T23:55:23Z] team-03 r2: valid True, 73 min, [], score -1.41, crash -0.39, rally +1.25, flat +0.46
+[2026-12-30T23:55:23Z] team-06 r2: starts, Volume that arrives together must leave together
+[2026-12-30T23:55:56Z] team-06 r2: the agent stopped after 33 s, code 1
+[2026-12-31T00:15:33Z] team-02 r2: valid True, 93 min, [], score -1.91, crash -0.28, rally +2.38, flat -0.28
+[2026-12-31T00:15:33Z] team-05 r2: starts, Payers who win keep paying; payers who lose must leave
+[2026-12-31T00:53:07Z] team-06 r2: valid True, 54 min, [], score +0.75, crash -0.26, rally +1.75, flat +1.80
+[2026-12-31T00:53:07Z] team-10 r2: starts, Join the side being paid to warehouse; fade the side paying to hold
+[2026-12-31T01:09:00Z] team-12 r2: valid True, 72 min, [], score +0.08, crash +0.24, rally -0.39, flat +1.01
+[2026-12-31T01:09:00Z] team-07 r2: starts, Late money pays the queue that moved first
+[2026-12-31T01:10:48Z] team-07 r2: the agent stopped after 107 s, code 1
+[2026-12-31T01:14:19Z] team-07 r2: the agent stopped after 121 s, code 1
+[2026-12-31T01:16:08Z] team-08 r2: valid True, 74 min, [], score +0.11, crash +0.23, rally +1.97, flat +1.56
+[2026-12-31T01:16:08Z] team-01 r2: starts, Round anchors worn thin by repeated attacks give way
+[2026-12-31T01:17:56Z] team-07 r2: the agent stopped after 126 s, code 1
+[2026-12-31T01:17:56Z] team-07 stopped: RoundInterruptedError: the agent keeps stopping
+[2026-12-31T01:17:56Z] team-04 r2: starts, Rented seats: money entering the list must leave another
+[2026-12-31T01:18:07Z] team-01 r2: the agent stopped after 119 s, code 1
+[2026-12-31T01:21:21Z] team-01 r2: the agent stopped after 104 s, code 1
+[2026-12-31T01:25:38Z] team-01 r2: the agent stopped after 166 s, code 1
+[2026-12-31T01:25:38Z] team-01 stopped: RoundInterruptedError: the agent keeps stopping
+----------------------------------------
+Exception occurred during processing of request from 
+[2026-12-31T01:46:26Z] team-04: refused ['a request that is not a chat']
+Traceback (most recent call last):
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v71/tools/v71_gate.py", line 69, in do_POST
+    body, removed = clean(json.loads(sent), self.server.model)
+                          ~~~~~~~~~~^^^^^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 361, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ~~~~~~~~~~~~~~^^^^^^^^
+json.decoder.JSONDecodeError: Unterminated string starting at: line 1 column 125607 (char 125606)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/http/server.py", line 447, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/http/server.py", line 435, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v71/tools/v71_gate.py", line 71, in do_POST
+    return self.refuse("a request that is not a chat")
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roberto/crypto-trade/.claude/worktrees/quant-portfolio-blind-top40-v71/tools/v71_gate.py", line 55, in refuse
+    self.end_headers()
+    ~~~~~~~~~~~~~~~~^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/http/server.py", line 549, in end_headers
+    self.flush_headers()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/http/server.py", line 553, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roberto/.local/share/uv/python/cpython-3.13.12-linux-x86_64-gnu/lib/python3.13/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+[2026-12-31T01:46:27Z] team-04 r2: the agent stopped after 1705 s, code 1
+[2026-12-31T01:46:27Z] team-10 r2: the agent stopped after 3189 s, code 1
+[2026-12-31T01:46:30Z] team-05 r2: the agent stopped after 5441 s, code 1
+[2026-12-31T02:01:47Z] team-04 r2: the agent stopped after 828 s, code 1
+[2026-12-31T02:08:44Z] team-05 r2: valid True, 108 min, [], score +0.03, crash +0.04, rally +1.17, flat +0.67
+[2026-12-31T03:04:46Z] team-10 r2: valid True, 128 min, [], score -0.19, crash -0.75, rally +1.82, flat +1.21
+[2026-12-31T03:37:11Z] team-04 r2: valid True, 131 min, [], score -1.07, crash -1.21, rally +2.23, flat +1.17
+round 2: 2 teams stopped early; run this again
+FIELD-EXIT-1
+[2026-12-31T03:39:25Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+[2026-12-31T03:39:25Z] field: 12 teams, 3 rounds of 5400 s
+[2026-12-31T03:39:26Z] round 1 is complete
+[2026-12-31T03:39:26Z] team-07 r2: starts, Late money pays the queue that moved first
+[2026-12-31T03:39:26Z] team-01 r2: starts, Round anchors worn thin by repeated attacks give way
+[2026-12-31T04:43:51Z] team-01 r2: valid True, 62 min, [], score -1.12, crash -0.62, rally +1.84, flat +1.13
+[2026-12-31T04:53:51Z] team-07 r2: valid True, 73 min, [], score -2.90, crash +0.25, rally -0.72, flat -0.07
+[2026-12-31T04:53:51Z] round 2 is complete
+[2026-12-31T04:53:51Z] team-03 r3: starts, The same hand keeps hitting: persistent aggression has an unfinished order[2026-12-31T04:53:51Z] team-02 r3: starts, Few big hands continue; the crowd that moved it fades[2026-12-31T04:53:51Z] team-11 r3: starts, Volume that chases the price is a fight, and the fight unwinds
+[2026-12-31T04:53:51Z] team-09 r3: starts, Absorbed forced flow reverses; chosen flow persists
+
+
+[2026-12-31T05:53:17Z] team-02 r3: valid True, 58 min, [], score -1.54, crash -0.21, rally +2.64, flat -0.45
+[2026-12-31T05:53:17Z] team-12 r3: starts, Violence is borrowed money: the churn tax is paid out of next week
+[2026-12-31T06:12:22Z] team-03 r3: valid True, 74 min, [], score +0.51, crash -0.12, rally +1.06, flat +1.63
+[2026-12-31T06:12:22Z] team-08 r3: starts, Contagion gives back; the coin's own buyer keeps paying
+[2026-12-31T06:16:38Z] team-11 r3: valid True, 80 min, ['net exposure on futures'], score -0.68, crash -0.90, rally -0.58, flat +1.20
+[2026-12-31T06:16:38Z] team-06 r3: starts, Volume that arrives together must leave together
+[2026-12-31T06:23:34Z] team-09 r3: valid True, 84 min, [], score +0.86, crash -0.21, rally +1.23, flat +2.21
+[2026-12-31T06:23:34Z] team-05 r3: starts, Payers who win keep paying; payers who lose must leave
+[2026-12-31T06:57:23Z] team-08 r3: valid True, 42 min, [], score +0.25, crash +0.12, rally +2.08, flat +1.66
+[2026-12-31T06:57:23Z] team-10 r3: starts, Join the side being paid to warehouse; fade the side paying to hold
+[2026-12-31T06:58:06Z] team-10 r3: the agent stopped after 43 s, code 1
+[2026-12-31T07:13:42Z] team-12 r3: valid True, 79 min, [], score +0.47, crash +0.51, rally +0.07, flat +1.08
+[2026-12-31T07:13:42Z] team-07 r3: starts, Late money pays the queue that moved first
+[2026-12-31T07:31:15Z] team-06 r3: valid True, 72 min, [], score +0.94, crash -0.31, rally +1.72, flat +1.77
+[2026-12-31T07:31:15Z] team-01 r3: starts, Round anchors worn thin by repeated attacks give way
+[2026-12-31T07:35:42Z] team-05 r3: valid True, 71 min, [], score +0.03, crash +0.04, rally +1.17, flat +0.67
+[2026-12-31T07:35:42Z] team-04 r3: starts, Rented seats: money entering the list must leave another
+[2026-12-31T07:37:17Z] team-10 r3: valid True, 38 min, [], score -0.19, crash -0.71, rally +1.66, flat +1.24
+[2026-12-31T08:14:51Z] team-01 r3: valid True, 42 min, [], score -0.17, crash -0.35, rally +0.89, flat +0.72
+[2026-12-31T08:16:06Z] team-07 r3: valid True, 61 min, [], score -1.77, crash -0.70, rally +0.04, flat +0.08
+[2026-12-31T08:38:24Z] team-04 r3: valid True, 60 min, [], score -0.55, crash -1.16, rally +3.20, flat +1.27
+[2026-12-31T08:38:24Z] round 3 is complete
+[2026-12-31T08:38:24Z] finished
+FIELD-EXIT-0
