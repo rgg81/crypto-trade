@@ -1,0 +1,34 @@
+{
+ "schema": "top40-v71-paper-v1",
+ "authority": "no real orders, no live capital",
+ "promotion_basis": "organizer_discretion_non_qualifying: Roberto 2026-12-31 promoted team-12 alone to paper after the V71 verdict came back NOT PROVEN (all weight sets positive, t 1.41 < luck 1.91). Forward paper is an independent test of a pre-registered expectation, never ladder evidence.",
+ "verdict": "NOT PROVEN",
+ "verdict_sha": "237cb7763cace63085b70e3e9abe25a36ba02e77a996da1dd07f4be60d2842ba",
+ "design_sha": "ea002cb22c37dde82be381f734ac412c043a05a08ac920c9cdcf95169d1e2ac0",
+ "seam": "2026-12-28 00:00:00+00:00",
+ "parent_terminations": [
+  "AERGOUSDT@20250416"
+ ],
+ "scale_note": "team-12 round 3 at share 1.0, sized as the team sized it",
+ "graded_score": 0.46815588380403644,
+ "graded_by_era": {
+  "the 2026 bleed": 1.2679330394073551,
+  "the blow-off top and the spring flush": 1.034731789188647,
+  "the melt-up and the December dump": 2.005311585913204,
+  "the summer rally and the autumn cascade": 0.6095102281641435,
+  "the whipsaw finish": 0.46815588380403644
+ },
+ "anchor_note": "parity baseline: graded r3 replay on the field mount (hourly equity)",
+ "desks": {
+  "team-12": {
+   "share": 1.0,
+   "round": 3,
+   "source_sha": "7173ecc1840416f83eab54956e4cf1a509a7b0f295a99a0f6b848d0f76d9a330",
+   "book_sha": "7173ecc1840416f83eab54956e4cf1a509a7b0f295a99a0f6b848d0f76d9a330",
+   "seam": "2026-12-28 00:00:00+00:00"
+  }
+ },
+ "generation": "bf39622157c850488a3c234923a88d89e9de1a3e37b45994fb0a9e00cd21a514",
+ "forward_since": "2026-12-31T10:36:09+00:00",
+ "frozen_generation": "e354d9c78261037e11bb0dd2f3cda91ae1e004a279c85803ad2f9b3a703f7f20"
+}

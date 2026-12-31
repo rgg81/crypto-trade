@@ -1,24 +1,29 @@
-"""V68 paper desk: the PROVEN combined book continued on observed data.
+"""V71 paper desk: Roberto's owner-pick of team-12 on observed data.
 
-Roberto promoted the combined book to paper trading on 2026-12-30, after the sealed
-verdict (state/top40v71/verdict.json: members, shares, t=2.20 vs luck 2.09). The desk
-is five frozen member books run at their verdict shares, each in its own account,
-marked against newly appended bars past the seam.
+Promotion basis (recorded verbatim in desk.json): the V71 verdict was NOT PROVEN -
+the combined book's every weight set was positive but its t (1.40-1.42) sat below
+the line of luck (1.91). On 2026-12-31 Roberto directed promoting TEAM-12 ALONE:
+the edition's only book positive in all five visible eras, on both seals, and on
+every weighting (organizer_discretion_non_qualifying). Its forward tape is an
+independent paper test; it never counts as ladder/verdict evidence, and the seals
+stay spent.
 
-Paper authority permits NO real orders and NO live capital. The seam is frozen at the
-catchup end (2026-12-29T00:00Z); appends beyond it are forward evidence only, never
-retroactive. Every cycle re-proves parity: the replay of the frozen book must reproduce
-the sealed catchup equity hour-for-hour up to the seam, or the cycle is refused and
-forward numbers are withheld. Historical (sealed) and forward (paper) evidence stay
-separate in every artefact this writes.
+Paper authority permits NO real orders and NO live capital. The seam is frozen at
+the visible end (design calendar futures end, 2026-12-28T00:00Z); appends beyond it
+are forward evidence only, never retroactive. Every cycle re-proves parity two ways:
+the replay of the frozen r3 book over the extended desk store must reproduce the
+graded anchor equity hour-for-hour up to the seam (drift <= 1e-9), and its era-
+minimum score must equal the field's result.json score - or the cycle is refused and
+forward numbers are withheld. Historical (sealed/visible) and forward (paper)
+evidence stay separate in every artefact this writes.
 
     python tools/v71_paper.py prepare
-    python tools/v71_paper.py cycle [--proxy http://127.0.0.1:8000]
+    python tools/v71_paper.py cycle [--proxy http://127.0.0.1:8000] [--reuse-store]
     python tools/v71_paper.py status
 
-Design lineage: tools/paper_v63.py's laws (frozen source bytes, seam parity or refuse,
-paper authority), expressed on V68's own exam/verdict machinery so the desk is the same
-code path that rendered the verdict.
+Design lineage: tools/v68_paper.py's laws (frozen source bytes, seam parity or
+refuse, past-frozen lifecycle, desk-scoped store), expressed on V71's own
+exam/verdict machinery so the desk is the same code path that graded the rounds.
 """
 
 from __future__ import annotations
@@ -40,14 +45,19 @@ if str(ROOT / "src") not in sys.path:
 
 from crypto_trade.tournament.v9 import data_repository as repo  # noqa: E402
 from crypto_trade.tournament.v9.store import CausalStore  # noqa: E402
-from crypto_trade.tournament.v71 import design, exam  # noqa: E402
+from crypto_trade.tournament.v71 import design, exam, verdict  # noqa: E402
 
 PAPER = ROOT / "state" / "top40v71" / "paper"
-SEALED = ROOT / "state" / "top40v71" / "sealed"
 FIELD = ROOT / "state" / "top40v71" / "field"
 VERDICT = ROOT / "state" / "top40v71" / "verdict.json"
 KIT = ROOT / "tournament" / "top40-v71" / "kit"
+TEAM = "team-12"  # the single promoted book, at full share
 SCHEMA = "top40-v71-paper-v1"
+PROMOTION_BASIS = (
+    "organizer_discretion_non_qualifying: Roberto 2026-12-31 promoted team-12 alone to paper "
+    "after the V71 verdict came back NOT PROVEN (all weight sets positive, t 1.41 < luck 1.91). "
+    "Forward paper is an independent test of a pre-registered expectation, never ladder evidence."
+)
 
 
 def sha(path: Path) -> str:
@@ -69,10 +79,19 @@ def final_book(team: str) -> tuple[Path, dict, int]:
     return book, configuration, number
 
 
+def score_of(equity: pd.Series, average: pd.Series, settings: dict) -> tuple[float, dict]:
+    """The official visible score (era minimum) of an equity curve, on the graded window."""
+
+    period = dict(settings["calendar"]["futures"])
+    daily = exam.daily(equity[equity.index <= pd.Timestamp(period["end"])], period)
+    era = verdict.by_era(daily, average.reindex(daily.index), design.ERAS)
+    return min(era.values()), era
+
+
 def freeze_past_lifecycle(generation: Path, record: dict) -> Path:
     """Past-frozen law for the lifecycle table: terminations the sealed parent did not
     carry, with ``last_real_bar`` before the seam, are retroactive reinterpretations of
-    history the verdict already rendered - they are dropped. Rows the parent carried, and
+    history the field already graded - they are dropped. Rows the parent carried, and
     genuine forward terminations (last_real_bar >= seam), stay.
 
     The extend tool seals its generation files read-only (that seal is deliberate and
@@ -95,8 +114,6 @@ def freeze_past_lifecycle(generation: Path, record: dict) -> Path:
     candidate = generation.parent / (generation.name + ".frozen-past")
 
     def _writable(folder: Path) -> None:
-        # the copy inherits the sealed directory's read-only mode; as owner we lift it on
-        # OUR OWN desk copy (blocks stay hardlinked; nothing is rewritten in place)
         for item in [folder, *folder.rglob("*")]:
             if item.is_dir():
                 item.chmod(0o755)
@@ -136,47 +153,56 @@ def freeze_past_lifecycle(generation: Path, record: dict) -> Path:
 
 
 def prepare(args) -> int:
-    verdict = json.loads(VERDICT.read_text())
-    seam = pd.Timestamp(design.load()["calendar"]["catchup"]["end"])
+    seam = pd.Timestamp(design.load()["calendar"]["futures"]["end"])
     parents = sorted(pd.read_parquet(
         repo.generations_root() / design.store_id("futures") / "terminations.parquet"
     )["symbol"])
-    desks = {}
-    for team, share in verdict["shares"].items():
-        source, configuration, number = final_book(team)
-        anchor = pd.read_parquet(SEALED / "catchup" / f"{team}.parquet")["equity"]
-        folder = PAPER / "desks" / team
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "book").mkdir(exist_ok=True)
-        (folder / "book" / "strategy.py").write_bytes(source.read_bytes())
-        (folder / "configuration.json").write_text(json.dumps(configuration, indent=1))
-        anchor.to_frame("equity").to_parquet(folder / "anchor.parquet")
-        desks[team] = {
-            "share": share,
-            "round": number,
-            "source_sha": sha(folder / "book" / "strategy.py"),
-            "book_sha": sha(source),
-            "seam": str(seam),
-        }
-        assert sha(folder / "book" / "strategy.py") == sha(source)
+    graded = json.loads((FIELD / TEAM / "r3" / "result.json").read_text())
+    source, configuration, number = final_book(TEAM)
+    folder = PAPER / "desks" / TEAM
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "book").mkdir(exist_ok=True)
+    (folder / "book" / "strategy.py").write_bytes(source.read_bytes())
+    (folder / "configuration.json").write_text(json.dumps(configuration, indent=1))
+    assert sha(folder / "book" / "strategy.py") == sha(source)
+    # the anchor: the graded replay's own store and window (the sealed futures generation,
+    # with the exam's visible_history clamp that the field's mounts were also cut by)
+    mount = exam.store("futures")
+    settings = json.loads(json.dumps(design.load()))
+    base = exam.replay(folder / "book" / "strategy.py", KIT, configuration, mount, settings, "futures")
+    anchor = base["equity"]
+    if anchor.name is None:
+        anchor.index.name = "time"
+    anchor.to_frame("equity").to_parquet(folder / "anchor.parquet")
+    score, era = score_of(anchor, exam.average(mount, settings["calendar"]["futures"]), settings)
+    if abs(score - graded["score"]) > 1e-6 or any(
+        abs(era[k] - graded["by_era"][k]) > 1e-6 for k in era
+    ):
+        raise SystemExit(f"anchor replay disagrees with the graded r3: {score} vs {graded['score']}")
     record = {
         "schema": SCHEMA,
-        "authority": "Roberto, 2026-12-30: promote the V68 combined book to paper",
+        "authority": "no real orders, no live capital",
+        "promotion_basis": PROMOTION_BASIS,
+        "verdict": "NOT PROVEN",
         "verdict_sha": sha(VERDICT),
         "design_sha": sha(ROOT / "tournament" / "top40-v71" / "design.json"),
         "seam": str(seam),
         "parent_terminations": parents,
-        "scale_note": "members run as the teams sized them; the book earns through "
-        "the verdict's frozen shares. No real orders.",
-        "desks": desks,
+        "scale_note": f"{TEAM} round {number} at share 1.0, sized as the team sized it",
+        "graded_score": graded["score"], "graded_by_era": graded["by_era"],
+        "anchor_note": "parity baseline: graded r3 replay on the field mount (hourly equity)",
+        "desks": {TEAM: {"share": 1.0, "round": number,
+                         "source_sha": sha(folder / "book" / "strategy.py"),
+                         "book_sha": sha(source), "seam": str(seam)}},
     }
     if (PAPER / "desk.json").exists():  # prepare is idempotent: keep the live forward pointer
         before = json.loads((PAPER / "desk.json").read_text())
-        for key in ("generation", "forward_since"):
+        for key in ("generation", "forward_since", "frozen_generation"):
             if key in before:
                 record[key] = before[key]
     (PAPER / "desk.json").write_text(json.dumps(record, indent=1) + "\n")
-    print(f"prepared {len(desks)} member desks under {PAPER}; seam {seam}")
+    print(f"prepared {TEAM} (round {number}, share 1.0) under {PAPER}; seam {seam}; "
+          f"anchor parity vs graded r3 exact")
     return 0
 
 
@@ -197,21 +223,18 @@ def extend(proxy: str, record: dict) -> Path:
         generation = store_root / sealed.name
         if not generation.exists():
             shutil.copytree(sealed, generation, copy_function=os.link)
-    end = pd.Timestamp.now(tz="UTC").ceil("8h") + pd.Timedelta(hours=8)
+    # the last CLOSED hour (a future end pre-allocated NaN hours the next run never refilled,
+    # and freezing the bar seconds after it closes fails the finality probe for good)
+    end = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(minutes=5)).floor("h")
     command = [
         sys.executable,
         str(ROOT / "tools" / "extend_generation.py"),
-        "--generation",
-        str(generation),
+        "--generation", str(generation),
         "--in-place",
-        "--out-root",
-        str(store_root),
-        "--proxy",
-        proxy,
-        "--end",
-        end.isoformat(),
-        "--admit-symbols",
-        "4",
+        "--out-root", str(store_root),
+        "--proxy", proxy,
+        "--end", end.isoformat(),
+        "--admit-symbols", "4",
         "--frozen-past-weeks",
     ]
     result = subprocess.run(command, capture_output=True, text=True)
@@ -244,80 +267,73 @@ def cycle(args) -> int:
     market = CausalStore.open(store_dir, verify=False)
     settings = json.loads(json.dumps(design.load()))
     end = pd.Timestamp(market.end).tz_convert("UTC").normalize()
-    settings["calendar"]["catchup"] = {
-        "start": settings["calendar"]["catchup"]["start"],
+    settings["calendar"]["futures"] = {
+        "start": settings["calendar"]["futures"]["start"],
         "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
-    curves, refused = {}, []
-    for team, desk in record["desks"].items():
-        folder = PAPER / "desks" / team
-        if sha(folder / "book" / "strategy.py") != desk["source_sha"]:
-            refused.append(f"{team}: frozen source moved")
-            continue
+    desk = record["desks"][TEAM]
+    folder = PAPER / "desks" / TEAM
+    refused = []
+    if sha(folder / "book" / "strategy.py") != desk["source_sha"]:
+        refused.append(f"{TEAM}: frozen source moved")
+        equity = None
+    else:
         result = exam.replay(
-            folder / "book" / "strategy.py", KIT, json.loads((folder / "configuration.json").read_text()),
-            market, settings, "catchup",
+            folder / "book" / "strategy.py", KIT,
+            json.loads((folder / "configuration.json").read_text()),
+            market, settings, "futures",
         )
-        equity, anchor = result["equity"], pd.read_parquet(folder / "anchor.parquet")["equity"]
+        equity = result["equity"]
+        anchor = pd.read_parquet(folder / "anchor.parquet")["equity"]
         common = equity.index.intersection(anchor.index)
         common = common[common <= seam]
         drift = float((equity.loc[common] - anchor.loc[common]).abs().max())
         if not common.size or drift > 1e-9:
-            refused.append(f"{team}: seam parity broken (drift {drift:.2e})")
-            continue
-        curves[team] = equity
-    combined = None
+            refused.append(f"{TEAM}: seam parity broken (drift {drift:.2e})")
+            equity = None
+        else:
+            score, _ = score_of(equity, exam.average(market, settings["calendar"]["futures"]), settings)
+            if abs(score - record["graded_score"]) > 1e-6:
+                refused.append(f"{TEAM}: score drifted {score} vs {record['graded_score']}")
+                equity = None
     forward = {}
-    if not refused and curves:
-        combined = None
-        for team, equity in curves.items():
-            leg = record["desks"][team]["share"] * equity
-            combined = leg if combined is None else combined + leg
-        tail = combined[combined.index > seam]
-        base = float(combined[combined.index <= seam].iloc[-1])
-        path = tail / base
+    if equity is not None:
+        past = equity[equity.index <= seam]
+        path = equity[equity.index > seam] / float(past.iloc[-1])
         daily = path / path.shift(fill_value=1.0) - 1.0
         daily = daily.groupby(daily.index.tz_convert("UTC").date).apply(lambda s: (1 + s).prod() - 1)
         forward = {
-            "days_past_seam": int(len(path)),
+            "days_past_seam": int((equity.index[-1] - seam).days),
             "forward_return": float(path.iloc[-1] - 1) if len(path) else 0.0,
             "forward_max_drawdown": float((1 - path / path.cummax()).max()) if len(path) else 0.0,
             "forward_daily": {str(k): round(float(v), 5) for k, v in daily.items()},
         }
     entry = {
         "schema": SCHEMA, "at": stamp, "generation": store_dir.name, "seam": str(seam),
-        "complete": bool(curves) and len(curves) == len(record["desks"]),
-        "members": {
-            team: {
-                "share": record["desks"][team]["share"],
-                "seam_equity": float(equity[equity.index <= seam].iloc[-1]),
-                "final_equity": float(equity.iloc[-1]),
-                "forward_return": float(
-                    equity.iloc[-1] / equity[equity.index <= seam].iloc[-1] - 1
-                ),
-                "forward_days": int((equity.index[-1] - seam).days),
-            }
-            for team, equity in curves.items()
-        },
-        "evidence_class": "paper" if forward else "refused",
+        "complete": equity is not None,
+        "members": {} if equity is None else {TEAM: {
+            "share": desk["share"],
+            "seam_equity": float(equity[equity.index <= seam].iloc[-1]),
+            "final_equity": float(equity.iloc[-1]),
+            "forward_return": float(equity.iloc[-1] / equity[equity.index <= seam].iloc[-1] - 1),
+            "forward_days": int((equity.index[-1] - seam).days),
+        }},
+        "evidence_class": "paper_owner_pick_non_qualifying" if forward else "refused",
         "refused": refused, "forward": forward,
+        "promotion_basis": record["promotion_basis"],
         "authority": "no real orders, no live capital",
     }
-    PAPER.mkdir(parents=True, exist_ok=True)
     with (PAPER / "cycles.jsonl").open("a") as handle:
         handle.write(json.dumps(entry) + "\n")
-    for team, equity in curves.items():
-        equity.to_frame("equity").to_parquet(PAPER / f"equity-{team}.parquet")
-    if combined is not None:
-        at_seam = float(combined[combined.index <= seam].iloc[-1])
-        (combined / at_seam).to_frame("equity").to_parquet(PAPER / "equity-combined.parquet")
+    if equity is not None:
+        at_seam = float(equity[equity.index <= seam].iloc[-1])
+        (equity / at_seam).to_frame("equity").to_parquet(PAPER / f"equity-{TEAM}.parquet")
     print(json.dumps(entry, indent=1))
     return 0 if forward else 1
 
 
 def status(args) -> int:
-    line = (PAPER / "cycles.jsonl").read_text().splitlines()[-1]
-    print(line)
+    print((PAPER / "cycles.jsonl").read_text().splitlines()[-1])
     return 0
 
 

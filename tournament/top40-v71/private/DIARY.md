@@ -73,3 +73,17 @@ Baseline unique (EW basket) 0.47. Verdict per set: positive, not proven. Seals s
 against them. The inversion did its job: it re-broke visible->sealed (r3 era-min vs sealed SR
 correlation again near zero, n=12) and showed the era rule cannot manufacture robustness — the
 survivor is the book that was never visible-positive.
+
+## 2026-12-31 12:05Z — team-12 owner-pick paper desk LIVE (post-verdict, non-qualifying)
+
+Roberto directed promoting team-12 alone despite the NOT PROVEN verdict. Promotion recorded as
+`organizer_discretion_non_qualifying`; forward paper is an independent test of a pre-registered
+expectation (PAPER.md), never ladder evidence, never a re-verdict against the spent seals.
+
+Implemented `tools/v71_paper.py` (V68 desk laws on V71's own exam/verdict path): single book
+(entered r3 bytes via the verdict's own resolution), seam = visible end 2026-12-28T00:00Z,
+desk-scoped hardlink store (sealed parent untouched, past-frozen lifecycle law), costs = the
+frozen engine's. Parity two ways: anchor replay equals the graded r3 score exactly (tol 1e-6),
+and every cycle's equity equals the anchor hour-for-hour up to the seam (drift ≤ 1e-9 — cycle 1
+exact). Cycle 1 at 10:36Z: complete, refused=[], forward 3 days +0.27%, max DD 0.41%.
+Daily cron `v71-paper-desk-daily` (13:05 local, script-only watchdog) created.
