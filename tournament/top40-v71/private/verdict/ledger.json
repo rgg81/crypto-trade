@@ -1,0 +1,744 @@
+[
+ {
+  "at": "2026-12-30 17:13:59+00:00",
+  "team": "bench-1",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:14:23+00:00",
+  "team": "bench-1",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:15:16+00:00",
+  "team": "bench-2",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:15:29+00:00",
+  "team": "bench-2",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:16:34+00:00",
+  "team": "bench-3",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:17:16+00:00",
+  "team": "bench-3",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:18:11+00:00",
+  "team": "bench-4",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:18:26+00:00",
+  "team": "bench-4",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:21:38+00:00",
+  "team": "bench-5",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:21:54+00:00",
+  "team": "bench-5",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:22:38+00:00",
+  "team": "bench-6",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:22:54+00:00",
+  "team": "bench-6",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:23:44+00:00",
+  "team": "bench-7",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:24:02+00:00",
+  "team": "bench-7",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:24:45+00:00",
+  "team": "bench-8",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:24:58+00:00",
+  "team": "bench-8",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:25:51+00:00",
+  "team": "bench-9",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:26:20+00:00",
+  "team": "bench-9",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:27:06+00:00",
+  "team": "bench-10",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:27:19+00:00",
+  "team": "bench-10",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:27:59+00:00",
+  "team": "bench-11",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:28:26+00:00",
+  "team": "bench-11",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:30:31+00:00",
+  "team": "bench-12",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:30:45+00:00",
+  "team": "bench-12",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:31:23+00:00",
+  "team": "bench-13",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:31:36+00:00",
+  "team": "bench-13",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:32:17+00:00",
+  "team": "bench-14",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:32:30+00:00",
+  "team": "bench-14",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:33:18+00:00",
+  "team": "bench-15",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:33:31+00:00",
+  "team": "bench-15",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:34:00+00:00",
+  "team": "bench-16",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:34:09+00:00",
+  "team": "bench-16",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:34:52+00:00",
+  "team": "bench-17",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:35:00+00:00",
+  "team": "bench-17",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:35:41+00:00",
+  "team": "bench-18",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:35:52+00:00",
+  "team": "bench-18",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:36:23+00:00",
+  "team": "bench-19",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:36:33+00:00",
+  "team": "bench-19",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:37:03+00:00",
+  "team": "bench-20",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:37:15+00:00",
+  "team": "bench-20",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:39:32+00:00",
+  "team": "bench-21",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:39:45+00:00",
+  "team": "bench-21",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:40:28+00:00",
+  "team": "bench-22",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:40:43+00:00",
+  "team": "bench-22",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:41:29+00:00",
+  "team": "bench-23",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:41:41+00:00",
+  "team": "bench-23",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:42:32+00:00",
+  "team": "bench-24",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:42:51+00:00",
+  "team": "bench-24",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:43:39+00:00",
+  "team": "bench-25",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:44:01+00:00",
+  "team": "bench-25",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:44:55+00:00",
+  "team": "bench-26",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:45:12+00:00",
+  "team": "bench-26",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:45:50+00:00",
+  "team": "bench-27",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:46:00+00:00",
+  "team": "bench-27",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:46:36+00:00",
+  "team": "bench-28",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:46:44+00:00",
+  "team": "bench-28",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:47:36+00:00",
+  "team": "bench-29",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:47:56+00:00",
+  "team": "bench-29",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:49:30+00:00",
+  "team": "bench-30",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:49:44+00:00",
+  "team": "bench-30",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:50:32+00:00",
+  "team": "bench-31",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:50:43+00:00",
+  "team": "bench-31",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:51:22+00:00",
+  "team": "bench-32",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:51:34+00:00",
+  "team": "bench-32",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:52:22+00:00",
+  "team": "bench-33",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:52:35+00:00",
+  "team": "bench-33",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:53:21+00:00",
+  "team": "bench-34",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:53:39+00:00",
+  "team": "bench-34",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:54:08+00:00",
+  "team": "bench-35",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:54:16+00:00",
+  "team": "bench-35",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:54:56+00:00",
+  "team": "bench-36",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:55:05+00:00",
+  "team": "bench-36",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:55:48+00:00",
+  "team": "bench-37",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:55:54+00:00",
+  "team": "bench-37",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:56:19+00:00",
+  "team": "bench-38",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:56:26+00:00",
+  "team": "bench-38",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:56:48+00:00",
+  "team": "bench-39",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:56:55+00:00",
+  "team": "bench-39",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:58:11+00:00",
+  "team": "bench-40",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-30 17:58:18+00:00",
+  "team": "bench-40",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-31 08:40:57+00:00",
+  "team": "control-short",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-31 08:41:21+00:00",
+  "team": "control-long",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "957df9c8e494857e"
+ },
+ {
+  "at": "2026-12-31 08:41:53+00:00",
+  "team": "team-01",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "5365320b81ba8071"
+ },
+ {
+  "at": "2026-12-31 08:42:05+00:00",
+  "team": "team-01",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "5365320b81ba8071"
+ },
+ {
+  "at": "2026-12-31 08:42:47+00:00",
+  "team": "team-02",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "1c866f6d817d3c76"
+ },
+ {
+  "at": "2026-12-31 08:42:53+00:00",
+  "team": "team-02",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "1c866f6d817d3c76"
+ },
+ {
+  "at": "2026-12-31 08:43:23+00:00",
+  "team": "team-03",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "0e603c3074bab552"
+ },
+ {
+  "at": "2026-12-31 08:43:31+00:00",
+  "team": "team-03",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "0e603c3074bab552"
+ },
+ {
+  "at": "2026-12-31 08:44:17+00:00",
+  "team": "team-04",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "33bfae296184d8fb"
+ },
+ {
+  "at": "2026-12-31 08:44:29+00:00",
+  "team": "team-04",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "33bfae296184d8fb"
+ },
+ {
+  "at": "2026-12-31 08:44:53+00:00",
+  "team": "team-05",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "9f0a3f5ea3bfa8f5"
+ },
+ {
+  "at": "2026-12-31 08:45:04+00:00",
+  "team": "team-05",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "9f0a3f5ea3bfa8f5"
+ },
+ {
+  "at": "2026-12-31 08:45:37+00:00",
+  "team": "team-06",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "27d0423780af1771"
+ },
+ {
+  "at": "2026-12-31 08:45:45+00:00",
+  "team": "team-06",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "27d0423780af1771"
+ },
+ {
+  "at": "2026-12-31 08:46:12+00:00",
+  "team": "team-07",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "a559a5dda3856b06"
+ },
+ {
+  "at": "2026-12-31 08:46:20+00:00",
+  "team": "team-07",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "a559a5dda3856b06"
+ },
+ {
+  "at": "2026-12-31 08:46:46+00:00",
+  "team": "team-08",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "b4d5f1f719adba5e"
+ },
+ {
+  "at": "2026-12-31 08:46:53+00:00",
+  "team": "team-08",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "b4d5f1f719adba5e"
+ },
+ {
+  "at": "2026-12-31 08:47:20+00:00",
+  "team": "team-09",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "13edb5ad6fd8b954"
+ },
+ {
+  "at": "2026-12-31 08:47:29+00:00",
+  "team": "team-09",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "13edb5ad6fd8b954"
+ },
+ {
+  "at": "2026-12-31 08:47:50+00:00",
+  "team": "team-10",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "8ce717ec68349aaf"
+ },
+ {
+  "at": "2026-12-31 08:47:59+00:00",
+  "team": "team-10",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "8ce717ec68349aaf"
+ },
+ {
+  "at": "2026-12-31 08:48:45+00:00",
+  "team": "team-11",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "2e71877f37ef581d"
+ },
+ {
+  "at": "2026-12-31 08:48:56+00:00",
+  "team": "team-11",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "2e71877f37ef581d"
+ },
+ {
+  "at": "2026-12-31 08:49:18+00:00",
+  "team": "team-12",
+  "part": "holdout",
+  "design": "ea002cb22c37dde8",
+  "book": "7173ecc1840416f8"
+ },
+ {
+  "at": "2026-12-31 08:49:25+00:00",
+  "team": "team-12",
+  "part": "catchup",
+  "design": "ea002cb22c37dde8",
+  "book": "7173ecc1840416f8"
+ }
+]

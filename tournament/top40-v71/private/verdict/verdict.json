@@ -1,0 +1,270 @@
+{
+ "entered": {
+  "team-01": 3,
+  "team-02": 3,
+  "team-03": 3,
+  "team-04": 3,
+  "team-05": 3,
+  "team-06": 3,
+  "team-07": 3,
+  "team-08": 3,
+  "team-09": 3,
+  "team-10": 3,
+  "team-11": 3,
+  "team-12": 3
+ },
+ "baseline_unique": 0.4687619247751162,
+ "line_of_luck": 1.9123101255997832,
+ "teams": {
+  "team-01": {
+   "joins": false,
+   "failed": [
+    "always short"
+   ],
+   "sharpe": 0.1633103075195035,
+   "unique": 0.27961843778014145,
+   "volatility": 0.0487671593400929
+  },
+  "team-02": {
+   "joins": false,
+   "failed": [
+    "always short"
+   ],
+   "sharpe": 0.07635297546667028,
+   "unique": 0.0799878399455759,
+   "volatility": 0.05584997399829574
+  },
+  "team-03": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.7225816925360119,
+   "unique": -0.6255764601492563,
+   "volatility": 0.05381706464576575
+  },
+  "team-04": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.20200077524180074,
+   "unique": -0.15277702674916355,
+   "volatility": 0.06607899944964475
+  },
+  "team-05": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.5043638433301085,
+   "unique": -0.4450857172802751,
+   "volatility": 0.05797012574721535
+  },
+  "team-06": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.6068601785502071,
+   "unique": -0.5243163713382128,
+   "volatility": 0.06157565325152607
+  },
+  "team-07": {
+   "joins": false,
+   "failed": [
+    "always short"
+   ],
+   "sharpe": 0.1255672386893485,
+   "unique": 0.10812568469810228,
+   "volatility": 0.055382412478460256
+  },
+  "team-08": {
+   "joins": false,
+   "failed": [
+    "always short"
+   ],
+   "sharpe": 0.19558728415426735,
+   "unique": 0.1048705904904519,
+   "volatility": 0.05460126055858432
+  },
+  "team-09": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.20207666620874334,
+   "unique": -0.17957089079649666,
+   "volatility": 0.05863869902497154
+  },
+  "team-10": {
+   "joins": true,
+   "failed": [],
+   "sharpe": 0.8625212249052697,
+   "unique": 0.8575544756548442,
+   "volatility": 0.059957861779338116
+  },
+  "team-11": {
+   "joins": false,
+   "failed": [
+    "sharpe",
+    "unique",
+    "always short"
+   ],
+   "sharpe": -0.6731831381749028,
+   "unique": -0.7141773636139976,
+   "volatility": 0.062171510929844805
+  },
+  "team-12": {
+   "joins": true,
+   "failed": [],
+   "sharpe": 0.4260995536480471,
+   "unique": 0.710071208551182,
+   "volatility": 0.04404365346407182
+  }
+ },
+ "members": [
+  "team-10",
+  "team-12"
+ ],
+ "dropped_by_cap": [],
+ "shares": {
+  "unique-over-volatility": {
+   "team-10": 0.47010039176132207,
+   "team-12": 0.5298996082386779
+  },
+  "inverse-volatility": {
+   "team-10": 0.4234904978162099,
+   "team-12": 0.57650950218379
+  },
+  "equal": {
+   "team-10": 0.5,
+   "team-12": 0.5
+  }
+ },
+ "proofs": {
+  "unique-over-volatility": {
+   "verdict": "positive",
+   "failed": [
+    "luck"
+   ],
+   "catchup_sharpe": 1.3905848418485958,
+   "holdout_sharpe": 0.7876141405314303,
+   "t_value": 1.409211468231115,
+   "luck": 1.9123101255997832,
+   "drawdown": 0.11678569285545903,
+   "conditions": {
+    "crash": 0.10091146014286023,
+    "flat": 0.04259187215893068,
+    "rally": 0.12319405533916084
+   },
+   "catchup_total": 0.03233571389209433,
+   "holdout_total": 0.08414466257576159
+  },
+  "inverse-volatility": {
+   "verdict": "positive",
+   "failed": [
+    "luck"
+   ],
+   "catchup_sharpe": 1.4881122521539394,
+   "holdout_sharpe": 0.7682304639134944,
+   "t_value": 1.4191422783300678,
+   "luck": 1.9123101255997832,
+   "drawdown": 0.11485656991237825,
+   "conditions": {
+    "crash": 0.0956694718874842,
+    "flat": 0.054075737434633675,
+    "rally": 0.11346599406629854
+   },
+   "catchup_total": 0.03517965557239244,
+   "holdout_total": 0.07982555720813544
+  },
+  "equal": {
+   "verdict": "positive",
+   "failed": [
+    "luck"
+   ],
+   "catchup_sharpe": 1.3241227907796462,
+   "holdout_sharpe": 0.7983195760553528,
+   "t_value": 1.4006486716769408,
+   "luck": 1.9123101255997832,
+   "drawdown": 0.11801022358549251,
+   "conditions": {
+    "crash": 0.10425109878784444,
+    "flat": 0.035287728955976094,
+    "rally": 0.12944064859737292
+   },
+   "catchup_total": 0.030511364276652575,
+   "holdout_total": 0.08691530948145232
+  }
+ },
+ "prequential": {
+  "unique-over-volatility": {
+   "weight_set": "unique-over-volatility",
+   "fit_days": 362,
+   "score_days": 365,
+   "sharpe": 0.23788662762359336,
+   "t_value": 0.23788662762359336,
+   "total": 0.012524026270214206,
+   "shares": {
+    "team-10": 0.7444152151400898,
+    "team-12": 0.25558478485991026
+   }
+  },
+  "inverse-volatility": {
+   "weight_set": "inverse-volatility",
+   "fit_days": 362,
+   "score_days": 365,
+   "sharpe": 0.6534617496307754,
+   "t_value": 0.6534617496307754,
+   "total": 0.030362354706891637,
+   "shares": {
+    "team-10": 0.39686548581881625,
+    "team-12": 0.6031345141811838
+   }
+  },
+  "equal": {
+   "weight_set": "equal",
+   "fit_days": 362,
+   "score_days": 365,
+   "sharpe": 0.518876985003954,
+   "t_value": 0.518876985003954,
+   "total": 0.025101499412249373,
+   "shares": {
+    "team-10": 0.5,
+    "team-12": 0.5
+   }
+  }
+ },
+ "lifecycle_epoch": {
+  "spot": {
+   "sha256": "a771b9d8fcb8c3cb6dc60150e55feb87594b599011fd45634d071b7ca549ae88",
+   "rows": 20
+  },
+  "futures": {
+   "sha256": "bc0548b0fcf9059ca1412379d5296893e711bd830bf2dcda26ddb5ab6d8324a7",
+   "rows": 1
+  }
+ },
+ "visible_volatility": 0.042541940239646546,
+ "rule": "PROVEN only if every weight set clears the line (V71 law P1)",
+ "trials_note": [
+  "V65 (2024-12..2026-12, forward catchup)",
+  "V66 (spot era 2018-20 seal + 2022-26 hidden, informative)",
+  "V67 (2024-07..2026-12 seal)",
+  "V68 (2024-07..2026-12 seal, rule set A)",
+  "V69 (2024-07..2026-12 seal, rule set B)",
+  "V70 (2024-07..2026-12 seal, running)"
+ ],
+ "verdict": "['positive', 'positive', 'positive']"
+}

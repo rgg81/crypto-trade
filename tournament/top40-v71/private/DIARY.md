@@ -61,3 +61,15 @@ known — it is an infra change and would rebind the stage, so it stays a last r
 minimum at doubled costs: 06 +0.94, 09 +0.86, 03 +0.51, 12 +0.47, 08 +0.25, 05 +0.03. Round-model
 resume worked exactly as designed (two zombie-gateway interrupts absorbed without losing a round).
 Verdict next: preflight, then the single spend of the blow-up-era seals.
+
+2026-12-31 — VERDICT SPENT (private/verdict/). NOT PROVEN under frozen P1. Per-team holdout: only
+team-10 (SR 0.86, unique 0.86) and team-12 (SR 0.43, unique 0.71) clear gates; of the six visible
+era-positive books, FIVE go negative on the blow-up-era seal (03, 05, 06, 09 negative; 08 positive
+SR but fails the always-short control); four others fail only always-short (positive but a
+directionive bet). Combined = [10, 12]. Every weight set: holdout SR ~0.77-0.80 (+8.0..8.7% over
+2y), catchup SR 1.32-1.49 (+3.1..3.5%), DD ~11.5-11.8%, all three conditions positive — but t
+1.40/1.42/1.40 vs luck line 1.91 -> all three fail ONLY on luck. Prequential anchor 0.24/0.65/0.52.
+Baseline unique (EW basket) 0.47. Verdict per set: positive, not proven. Seals spent; no refit
+against them. The inversion did its job: it re-broke visible->sealed (r3 era-min vs sealed SR
+correlation again near zero, n=12) and showed the era rule cannot manufacture robustness — the
+survivor is the book that was never visible-positive.
