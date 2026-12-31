@@ -119,8 +119,8 @@ def run_coupled(
     initial account and inputs. Callers must supply that history for continuation; a bare account
     checkpoint cannot initialize an arbitrary learned strategy.
     """
-    if cost_multiplier not in (1.0, 2.0):
-        raise ValueError("unsupported execution scenario")
+    if cost_multiplier not in (1.0, 2.0, 4.0):  # 4.0: V73's stress floor replay (m is a pure
+        raise ValueError("unsupported execution scenario")  # cost scalar; no policy branches on it)
     if type(refit_weeks) is not int or refit_weeks < 1:
         raise ValueError("positive refit period required")
     if state is not None and prior_decisions:
