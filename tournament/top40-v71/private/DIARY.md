@@ -46,3 +46,13 @@ mean +0.02 (unbiased sanity ok) sd 0.39 max +0.74; both-positive 20%. Read: pure
 Sharpe ~1.6 on a 25-week catchup and 1 in 5 random books looks positive on both seals. This is the
 scale that kills any temptation to select or validate members on catchup alone; the t-vs-line gate
 on the 104-week holdout (P1, every weight set) remains the authority, catchup is confirmation.
+
+2026-12-31 03:40Z — FIELD INTERRUPT #2 (r2 tail). ten of twelve r2 books graded valid; team-01 and
+team-07 stopped early -> runner exits 1 by design ("run this again"). Cause is the same host-level
+loop as attempt 1: jailed agent CLIs (four were traced, all spawned from the CONCURRENT other-
+edition field under ~/.signal-lab) each auto-spawned a zombie default-profile gateway on a
+connection blip; zombies never bind gateway.sock but poison other CLIs' discovery. Real gateway
+279349 stayed healthy throughout (fresh heartbeat, backlog 0). Killed the four zombies, single
+gateway verified, resumed field 03:41Z to finish r2 for 01/07 and run r3. If the loop keeps
+recurring mid-round, the structural fix (one gateway per edition / disable in-jail autostart) is
+known — it is an infra change and would rebind the stage, so it stays a last resort mid-edition.
