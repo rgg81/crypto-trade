@@ -1,0 +1,26 @@
+[
+  {
+    "at": "2026-12-31T15:51:29+00:00",
+    "reason": "v73 law: forward 180-week graded window 2021-01-18..2024-07-01, five 36-week blocks, fold score mean-std, worst-block and 4x-stress gates, seals 2024-07-08..2026-12-28 hidden",
+    "files": {
+      "tournament/top40-v73/design.json": "39040b6721b2dcaeddf41c5db1a7af18e08100e4cdee42fcea2b35cc8be795c6",
+      "tournament/top40-v73/data-spot.json": "e1f18cab4c305c7a130d8fd372e51c889ddaf7e77b21bcde307413d5fd478f38",
+      "tournament/top40-v73/data-futures.json": "cce3d8aeeca14a17648887f8372dd36a0325e8169086b2a6be1ee688eeb42fa6",
+      "tournament/top40-v73/controls/strategy.py": "957df9c8e494857e3f1787614847567cbab5d1fafb532ca989ad64820d9de079",
+      "src/crypto_trade/tournament/v73/design.py": "e017c1bfb51b0da631401d25f2bfedd80b6bebb633c2759a80867c5da9ef41d7",
+      "src/crypto_trade/tournament/v73/data.py": "aab0af102bd5bc5ee1e5fbaa8fae7b1522341216780993e6e62ebb2a41dbecdb",
+      "src/crypto_trade/tournament/v73/exam.py": "d329f0b48cc13d32c0e7fae9ed1c45f2285a5554463a3f0a6c48197d4a77725f",
+      "src/crypto_trade/tournament/v73/verdict.py": "3cf7310be76d45423677886bf98e51225c6642fc147275deb8f08f62d407352d",
+      "src/crypto_trade/tournament/v66/data.py": "46057239bbbfc0f44242b2a74e61c9a0ddedf8da4ffad806f83a1d20cdd3f338",
+      "src/crypto_trade/tournament/v66/verdict.py": "20290fc0769a41a1948843c94fc93ae4f640860e6c75a48211a1b69a43509ea4",
+      "src/crypto_trade/tournament/v65/design.py": "ac9b2746a17a71bbdab93d3728b1d7707ba4bc37d35973535be831647d5d3bdd",
+      "src/crypto_trade/tournament/v65/exam.py": "ba17572113117fd1f0739eb716b5552367f2b4f6a74d34045d9a59ab38adf9f4",
+      "src/crypto_trade/tournament/v65/verdict.py": "59cebc194d2268f1d9ae3fc2afb4bb381fedebc1cc02934d5066d1daf36d460f",
+      "src/crypto_trade/tournament/v63/generalization.py": "208a1f89ac33eca45299a6405b4c025336bec96977ec6b362132b8431b047f62",
+      "src/crypto_trade/tournament/v63/regime_evaluation.py": "5f733dee0c95c0533044e5442f3c4c6a54113e44c5d4b86983aceb50a1224d76",
+      "src/crypto_trade/tournament/v9/coupled.py": "f8aa3badd5756860fd37273ad8043e66a85164dfbf1ff601144a57df900eb0a6",
+      "src/crypto_trade/tournament/v9/engine.py": "f17a762687f2a3867c71e24588ad82d17c8da999cccc7858efc240b4254f3b7a",
+      "src/crypto_trade/tournament/v9/broker.py": "bc2b5912c901041960e9fac53e169c17b667be000123ceaae748780006080a62"
+    }
+  }
+]

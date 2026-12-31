@@ -334,7 +334,7 @@ def measured(number, market):
             daily=daily.tolist(), unique=0.5, failed=[], volatility=0.05, halted=False, errors=[],
             invalid_weeks=0, beta=0.1, sharpe=0.4, drawdown=0.1, turnover=9.0, costs=0.01, net=0.2,
             largest_coin=0.1, breadth=20.0,
-            quarters=[dict(start="2025-01-06", condition="flat", coins=0.01, book=0.01)],
+            quarters=[dict(start="2022-01-03", condition="flat", coins=0.01, book=0.01)],
         )  # fmt: skip
     kinds = dict.fromkeys(verdict.KINDS, 0.3)
     return {"valid": True, "score": 0.3, "by_kind": kinds, "by_era": {}, "shadow_score": 0.3,
@@ -342,7 +342,7 @@ def measured(number, market):
 
 
 def test_after_a_round_every_team_gets_feedback_and_twins_are_told(runner, monkeypatch, tmp_path):
-    days = pd.date_range("2025-01-06", periods=182, tz="UTC")
+    days = pd.date_range("2022-01-03", periods=182, tz="UTC")
     rng = np.random.default_rng(1)
     runner.averages = {m: pd.Series(rng.normal(0, 0.03, 182), days) for m in d.VISIBLE}
     books = {
@@ -371,7 +371,7 @@ def test_after_a_round_every_team_gets_feedback_and_twins_are_told(runner, monke
 
 
 def test_the_feedback_names_the_right_market():
-    days = pd.date_range("2025-01-06", periods=182, tz="UTC")
+    days = pd.date_range("2022-01-03", periods=182, tz="UTC")
     result = measured(1, {m: pd.Series(0.01, days) for m in d.VISIBLE}) | {"round": 1}
     result["markets"]["spot"]["unique"], result["markets"]["futures"]["unique"] = 1.11, 2.22
     stored = json.loads(json.dumps(result, sort_keys=True))
@@ -379,7 +379,7 @@ def test_the_feedback_names_the_right_market():
 
 
 def test_what_all_books_with_stops_share_is_no_overlap():
-    days = pd.date_range("2025-01-06", periods=182, tz="UTC")
+    days = pd.date_range("2022-01-03", periods=182, tz="UTC")
     rng = np.random.default_rng(1)
     averages = {m: pd.Series(rng.normal(0, 0.03, 182), days) for m in d.VISIBLE}
     stops = rng.normal(0, 0.005, 182)

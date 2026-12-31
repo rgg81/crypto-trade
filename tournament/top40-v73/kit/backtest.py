@@ -373,8 +373,9 @@ def summary(*results: dict) -> dict:
     """The numbers of the official feedback, from local replays of one market or both.
 
     ``score`` is the certainty-adjusted seasonality: the mean of the unique Sharpe ratios of
-    the seven blocks of the futures tape minus their spread (standard deviation). When no
-    futures result is replayed, the lowest of the three types of market stands in for it.
+    the five blocks of the futures tape minus their spread (standard deviation). When no
+    futures result is replayed, the same rule applied to the three types of market stands in
+    for it — exactly what the official engine does for a spot-only round.
     ``limits_broken`` names the limits of RULES.md that a market's replay does not respect.
     """
 
@@ -384,12 +385,9 @@ def summary(*results: dict) -> dict:
     eras = {}
     for result in results:
         eras.update(era_scores(result) if result["market"] == "futures" else {})
-    if eras:
-        values = list(eras.values())
-        spread = float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
-        score = round(sum(values) / len(values) - spread, 2)
-    else:
-        score = min(by_type.values())
+    values = list(eras.values()) if eras else list(by_type.values())
+    spread = float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
+    score = round(sum(values) / len(values) - spread, 2)
     return dict(
         score=score,
         unique_sharpe_by_type=by_type,

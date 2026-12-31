@@ -109,7 +109,7 @@ def test_the_example_passes_the_check_and_knows_nothing():
 
 @needs_data
 def test_a_strategy_gets_nothing_from_the_future(kit):
-    tape, now = kit[0].Tape("futures"), pd.Timestamp("2025-06-02", tz="UTC")
+    tape, now = kit[0].Tape("futures"), pd.Timestamp("2023-05-29", tz="UTC")
     context = kit[0].Context(tape, now, None, None, None)
     funding = context.funding(days=14)
     assert len(funding) > 1000 and funding["funding_time"].max() < now
@@ -144,7 +144,7 @@ def build_strategy(configuration):
 @engine
 @pytest.mark.parametrize(
     ("market", "start", "end"),
-    [("spot", "2019-08-05", "2020-02-03"), ("futures", "2025-03-03", "2025-09-01")],
+    [("spot", "2019-08-05", "2020-02-03"), ("futures", "2022-02-28", "2022-08-29")],
 )
 def test_the_simulator_agrees_with_the_engine(kit, tmp_path, market, start, end):
     value = copy.deepcopy(d.load())

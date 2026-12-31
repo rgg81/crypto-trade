@@ -49,3 +49,16 @@
   block boundaries invite fold-tuning (mitigations: std penalty + stress floor + rho audit).
 - Tests: rules+kit+field+tests 103 passed; store-gated tests run after FROZEN.json.
 - V72 field still running (2h45m at check): no V73 trial or field starts while it lives.
+
+## Stage + suite pass (2026-12-31, UTC)
+
+- Law frozen (FROZEN.json): forward calendar, five blocks, fold score, gates, seals.
+- Stage ~/.desk-lab3 built by v73_jail.prepare() from the v65 toolchain — never hand-made:
+  python/, venv/ (rewritten symlinks + neutralized names), kit/, gate.py, data/ mounts.
+- Mounts tripwired: spot ends 2020-06-28T23:00, futures ends 2024-06-30T23:00 — the seals are
+  physically absent (bars, membership, notices, exits, funding all cut).
+- kit/py still carried the V71 venv path (copied after the scaffold sed) — now .desk-lab3.
+- Test dates must be Mondays: membership weeks are Monday-anchored; a Friday window makes
+  the kit universe empty and the replay silently flat. Windows fixed to Mondays.
+- SUITE: 61 passed, 0 failed (rules+kit+field+tests, incl. frozen-law and 40/40-weeks checks).
+- Ready for: trial (2 teams) once V72's field releases the CPUs/gateway, then field 12x3.
