@@ -96,3 +96,12 @@ The A/B material is already visible: fold and era-min shadow DISAGREE on 07 (-0.
 Which ordering predicts the sealed 2.48y better is the experiment.
 Verdict preflight: plumbing OK, no sealed part opened. Next: P4 random bench (K=40), then
 the one-shot seal run pending owner GO.
+
+## P4 random-control bench (2027-01-02, K=40, doubled costs, full seal path)
+
+Random books through the SAME sealed holdout+catchup replays (no team book opened):
+- holdout unique SR: mean -0.38, sd 0.52, MAX +0.56 -> two-year blind alpha is strongly
+  negative for noise; a team above ~+0.6 unique has beaten every random draw.
+- catchup SR: mean +0.56, sd 1.06, p95 +2.45, max +3.26 -> the 2026 H2 catchup window is a
+  luck machine; catchup height ALONE means nothing (V71's bench differed because windows differ).
+- both-positive share 17.5% (7/40). The verdict's luck line must clear the max, not the mean.

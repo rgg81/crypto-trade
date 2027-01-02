@@ -1,0 +1,55 @@
+bench-01 catchup sharpe +3.26 holdout unique +0.45
+bench-02 catchup sharpe +1.40 holdout unique -0.20
+bench-03 catchup sharpe -0.17 holdout unique -0.35
+bench-04 catchup sharpe +1.00 holdout unique -0.41
+bench-05 catchup sharpe +1.80 holdout unique -0.36
+bench-06 catchup sharpe -0.03 holdout unique -0.61
+bench-07 catchup sharpe +1.56 holdout unique +0.00
+bench-08 catchup sharpe +0.08 holdout unique -0.18
+bench-09 catchup sharpe -1.26 holdout unique -0.65
+bench-10 catchup sharpe +2.78 holdout unique +0.42
+bench-11 catchup sharpe +0.34 holdout unique +0.44
+bench-12 catchup sharpe -0.50 holdout unique -0.94
+bench-13 catchup sharpe +1.00 holdout unique -0.70
+bench-14 catchup sharpe +0.92 holdout unique -0.82
+bench-15 catchup sharpe +2.44 holdout unique -1.36
+bench-16 catchup sharpe -0.18 holdout unique -0.23
+bench-17 catchup sharpe -0.32 holdout unique -1.53
+bench-18 catchup sharpe +1.23 holdout unique -0.05
+bench-19 catchup sharpe -0.48 holdout unique -0.53
+bench-20 catchup sharpe -0.54 holdout unique -0.88
+bench-21 catchup sharpe +1.07 holdout unique -0.14
+bench-22 catchup sharpe +0.13 holdout unique -0.80
+bench-23 catchup sharpe +0.98 holdout unique -0.61
+bench-24 catchup sharpe +1.02 holdout unique -0.88
+bench-25 catchup sharpe +1.20 holdout unique -0.81
+bench-26 catchup sharpe -1.82 holdout unique -0.10
+bench-27 catchup sharpe +1.34 holdout unique -0.63
+bench-28 catchup sharpe -0.28 holdout unique -1.01
+bench-29 catchup sharpe -0.34 holdout unique -0.64
+bench-30 catchup sharpe +0.48 holdout unique +0.19
+bench-31 catchup sharpe +0.83 holdout unique +0.55
+bench-32 catchup sharpe +0.80 holdout unique -0.78
+bench-33 catchup sharpe +0.04 holdout unique +0.29
+bench-34 catchup sharpe +0.51 holdout unique -0.42
+bench-35 catchup sharpe -0.06 holdout unique +0.56
+bench-36 catchup sharpe -0.04 holdout unique +0.11
+bench-37 catchup sharpe -0.13 holdout unique +0.23
+bench-38 catchup sharpe -0.46 holdout unique -0.46
+bench-39 catchup sharpe +0.69 holdout unique -0.97
+bench-40 catchup sharpe +2.15 holdout unique -0.40
+{
+ "k": 40,
+ "catchup_sharpe": {
+  "mean": 0.5611643291582162,
+  "sd": 1.0550006069899682,
+  "max": 3.2605952800121782,
+  "p95": 2.4523907193589096
+ },
+ "holdout_unique": {
+  "mean": -0.3799832672006835,
+  "sd": 0.5222191464156073,
+  "max": 0.5574596264318429
+ },
+ "both_positive_share": 0.175
+}
