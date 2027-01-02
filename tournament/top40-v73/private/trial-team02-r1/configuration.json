@@ -1,0 +1,7 @@
+{
+  "per_side": 8,
+  "recent_weeks": 3,
+  "crowd_weight": 2.0,
+  "forecast_volatility": 0.055,
+  "stop_multiple": 4.0
+}

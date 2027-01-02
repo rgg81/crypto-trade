@@ -74,3 +74,15 @@
 - Freeze discipline did its job: the runner refused to start with a changed law file;
   FROZEN.json got an append-only second entry naming the addendum. Trial relaunched on the
   kept lanes (ideas recorded, files survive; no team work lost).
+
+## Field rounds 1-2 (2027-01-01/02, UTC)
+
+- Drafts 12/12 distinct; round 1 closed 12/12 valid by 16:06Z.
+- 17:12-17:28Z transient "Gateway starting: deadline" storm: team-03 and team-06 burned all
+  three r2 session starts; team-09 recovered after one. Runner exited "2 teams stopped early".
+  Resumed 2027-01-01T03:07Z (host had idled ~8h; nothing was lost — every valid result is
+  cached, only the two interrupted lanes redo r2).
+- r1 standouts: team-12 +0.38, team-04 +0.03; r2 so far: team-12 +0.62 (improving), team-05
+  -0.84 (drawdown break on futures), team-04 +0.03, team-09 -0.11, team-02 -1.28, team-10 -0.64.
+- close(1) overlap flags (max 0.5): team-03~team-05 (0.55), team-06~team-07 (0.62) — told to
+  move away; final_book correlation cap will also act at the seal.

@@ -1,0 +1,8 @@
+[2026-12-31T18:21:42Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+[2026-12-31T18:21:42Z] trial: 2 teams, 1 rounds of 3600 s
+[2026-12-31T18:21:42Z] team-01 r1: starts, The price no one wanted: reversion of forced-flow dislocations
+[2026-12-31T18:21:42Z] team-02 r1: starts, How many people it took to move a coin
+[2026-12-31T18:45:35Z] team-01 r1: valid True, 20 min, [], score -1.21, crash +0.06, rally -1.56, flat -1.25
+[2026-12-31T18:49:53Z] team-02 r1: valid True, 25 min, [], score -0.13, crash +0.21, rally +0.75, flat +0.14
+[2026-12-31T18:49:53Z] round 1 is complete
+[2026-12-31T18:49:53Z] finished
