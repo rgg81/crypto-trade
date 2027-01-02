@@ -86,3 +86,13 @@
   -0.84 (drawdown break on futures), team-04 +0.03, team-09 -0.11, team-02 -1.28, team-10 -0.64.
 - close(1) overlap flags (max 0.5): team-03~team-05 (0.55), team-06~team-07 (0.62) — told to
   move away; final_book correlation cap will also act at the seal.
+
+## Field closed (2027-01-02T07:23Z) — 36/36 valid, zero stops in round 3
+
+r3 fold scores: 12 +0.62, 07 +0.57, 09 +0.52, 01 +0.39, 08 +0.27, 11 +0.11, 04 +0.03,
+10 -0.22, 05 -0.12, 06 -1.11, 03 -1.71, 02 -2.09. Field mean -0.23, sd 0.87.
+The A/B material is already visible: fold and era-min shadow DISAGREE on 07 (-0.37 shadow,
++0.57 fold), 08 (-0.92, +0.27), 09 (-0.79, +0.52), 02 (-1.28 shadow, -2.09 fold).
+Which ordering predicts the sealed 2.48y better is the experiment.
+Verdict preflight: plumbing OK, no sealed part opened. Next: P4 random bench (K=40), then
+the one-shot seal run pending owner GO.

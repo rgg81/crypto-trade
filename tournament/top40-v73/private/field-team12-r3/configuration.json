@@ -1,0 +1,7 @@
+{
+  "lookback_weeks": 104,
+  "drift_gate": 0.6,
+  "stretch": 0.016,
+  "forecast_volatility": 0.055,
+  "stop_multiple": 3.0
+}

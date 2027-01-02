@@ -1,0 +1,119 @@
+[2027-01-01T10:02:58Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+[2027-01-01T10:02:58Z] field: 12 teams, 3 rounds of 5400 s
+[2027-01-01T10:06:19Z] team-01 chose after 193 s: Path shape: steady grinds persist, freak-hour spikes revert
+[2027-01-01T10:09:42Z] team-08 chose after 189 s: Break-even walls: the crowd's cost basis rebuilt from volume
+[2027-01-01T10:12:39Z] team-07 chose after 175 s: Ticket size: big hands persist, small hands reverse
+[2027-01-01T10:14:10Z] team-11 chose after 88 s: Flow the price refused to show: copy the absorber
+[2027-01-01T10:18:40Z] team-05 chose after 268 s: Empty-room moves are marks; full-room moves are prices
+[2027-01-01T10:23:57Z] team-04 chose after 316 s: Peers were paid, this coin wasn't: collect the gap
+[2027-01-01T10:29:18Z] team-12 chose after 318 s: One budget, forty names: fade where the dollars stop
+[2027-01-01T10:33:22Z] team-03 chose after 237 s: Clockwork dollars rent the price; decided dollars buy it
+[2027-01-01T10:40:36Z] team-06 chose after 432 s: How many coins changed hands, not how many dollars
+[2027-01-01T10:44:29Z] team-09 chose after 231 s: Swept stops: no fuel left, the excursion comes home
+[2027-01-01T10:53:58Z] team-02 chose after 567 s: A calendar, not a view, refills this coin's supply
+[2027-01-01T10:59:23Z] team-10 chose after 323 s: Pounce: participation that chases the move pays for the reversion
+[2027-01-01T10:59:23Z] team-08 r1: starts, Break-even walls: the crowd's cost basis rebuilt from volume
+[2027-01-01T10:59:23Z] team-01 r1: starts, Path shape: steady grinds persist, freak-hour spikes revert
+[2027-01-01T10:59:23Z] team-11 r1: starts, Flow the price refused to show: copy the absorber
+[2027-01-01T10:59:23Z] team-07 r1: starts, Ticket size: big hands persist, small hands reverse
+[2027-01-01T11:00:38Z] team-07 r1: the agent stopped after 75 s, code 1
+[2027-01-01T11:00:40Z] team-01 r1: the agent stopped after 77 s, code 1
+[2027-01-01T11:00:40Z] team-11 r1: the agent stopped after 77 s, code 1
+[2027-01-01T11:55:21Z] team-11 r1: valid True, 47 min, [], score -0.52, crash +0.20, rally +0.27, flat -0.09
+[2027-01-01T11:55:21Z] team-05 r1: starts, Empty-room moves are marks; full-room moves are prices
+[2027-01-01T11:57:34Z] team-07 r1: valid True, 52 min, [], score -0.94, crash +0.57, rally -0.24, flat -0.87
+[2027-01-01T11:57:34Z] team-04 r1: starts, Peers were paid, this coin wasn't: collect the gap
+[2027-01-01T11:58:19Z] team-04 r1: the agent stopped after 45 s, code 1
+[2027-01-01T12:01:14Z] team-01 r1: valid True, 56 min, [], score -1.27, crash +0.29, rally +1.86, flat -0.54
+[2027-01-01T12:01:14Z] team-12 r1: starts, One budget, forty names: fade where the dollars stop
+[2027-01-01T12:17:09Z] team-08 r1: valid True, 72 min, [], score -0.84, crash -0.33, rally +0.71, flat +0.48
+[2027-01-01T12:17:09Z] team-03 r1: starts, Clockwork dollars rent the price; decided dollars buy it
+[2027-01-01T13:12:24Z] team-12 r1: valid True, 59 min, [], score +0.38, crash +0.62, rally +0.71, flat +0.19
+[2027-01-01T13:12:24Z] team-06 r1: starts, How many coins changed hands, not how many dollars
+[2027-01-01T13:16:12Z] team-04 r1: valid True, 76 min, [], score +0.03, crash -0.11, rally +0.02, flat +0.67
+[2027-01-01T13:16:12Z] team-09 r1: starts, Swept stops: no fuel left, the excursion comes home
+[2027-01-01T13:22:51Z] team-05 r1: valid True, 81 min, [], score -1.71, crash -0.57, rally -1.22, flat -0.38
+[2027-01-01T13:22:51Z] team-02 r1: starts, A calendar, not a view, refills this coin's supply
+[2027-01-01T13:53:42Z] team-03 r1: valid True, 90 min, [], score -1.30, crash +0.00, rally +0.62, flat +0.55
+[2027-01-01T13:53:42Z] team-10 r1: starts, Pounce: participation that chases the move pays for the reversion
+[2027-01-01T14:26:21Z] team-09 r1: repair 1, line 44: coin name in the code: 'D'
+[2027-01-01T14:46:51Z] team-09 r1: valid True, 80 min, [], score -1.62, crash -0.35, rally -0.45, flat -0.18
+[2027-01-01T14:49:07Z] team-02 r1: valid True, 75 min, [], score -1.10, crash -0.42, rally -0.29, flat -0.96
+[2027-01-01T14:53:42Z] team-06 r1: valid True, 93 min, [], score -0.97, crash +0.29, rally +0.93, flat +0.33
+[2027-01-01T15:13:49Z] team-10 r1: valid True, 75 min, [], score -1.46, crash -0.69, rally -1.45, flat -0.34
+[2027-01-01T15:13:49Z] team-07 changed its idea: Churn: how much of the coin itself changes hands against its own habit
+[2027-01-01T15:13:49Z] team-11 changed its idea: The unfinished queue: dollars that got scarcer keep pushing
+[2027-01-01T15:13:49Z] team-04 changed its idea: The pool rents the loud names: own the coin that moves on its own account
+[2027-01-01T15:13:50Z] team-02 changed its idea: A calendar, not a view, refills this coin's supply
+[2027-01-01T15:13:50Z] team-03 r1: too close to team-05, correlation 0.55
+[2027-01-01T15:13:50Z] team-06 r1: too close to team-07, correlation 0.62
+[2027-01-01T15:13:50Z] round 1 is complete
+[2027-01-01T15:13:50Z] team-07 r2: starts, Churn: how much of the coin itself changes hands against its own habit
+[2027-01-01T15:13:50Z] team-01 r2: starts, Path shape: steady grinds persist, freak-hour spikes revert
+[2027-01-01T15:13:50Z] team-11 r2: starts, The unfinished queue: dollars that got scarcer keep pushing
+[2027-01-01T15:13:50Z] team-08 r2: starts, Break-even walls: the crowd's cost basis rebuilt from volume
+[2027-01-01T16:03:33Z] team-11 r2: valid True, 41 min, [], score -1.35, crash -0.00, rally +0.11, flat +0.11
+[2027-01-01T16:03:33Z] team-05 r2: starts, Empty-room moves are marks; full-room moves are prices
+[2027-01-01T16:25:21Z] team-07 r2: valid True, 56 min, [], score +0.45, crash +1.18, rally +0.73, flat -0.40
+[2027-01-01T16:25:21Z] team-04 r2: starts, The pool rents the loud names: own the coin that moves on its own account
+[2027-01-01T16:48:22Z] team-01 r2: valid True, 78 min, [], score -0.38, crash +0.04, rally +1.94, flat +0.37
+[2027-01-01T16:48:22Z] team-12 r2: starts, One budget, forty names: fade where the dollars stop
+[2027-01-01T17:12:40Z] team-08 r2: valid True, 93 min, [], score -0.48, crash -0.41, rally +0.20, flat -0.09
+[2027-01-01T17:12:40Z] team-03 r2: starts, Clockwork dollars rent the price; decided dollars buy it
+[2027-01-01T17:14:38Z] team-03 r2: the agent stopped after 118 s, code 1
+[2027-01-01T17:17:53Z] team-03 r2: the agent stopped after 104 s, code 1
+[2027-01-01T17:21:00Z] team-03 r2: the agent stopped after 96 s, code 1
+[2027-01-01T17:21:00Z] team-03 stopped: RoundInterruptedError: the agent keeps stopping
+[2027-01-01T17:21:00Z] team-06 r2: starts, How many coins changed hands, not how many dollars
+[2027-01-01T17:22:10Z] team-06 r2: the agent stopped after 71 s, code 1
+[2027-01-01T17:24:52Z] team-06 r2: the agent stopped after 72 s, code 1
+[2027-01-01T17:28:23Z] team-06 r2: the agent stopped after 120 s, code 1
+[2027-01-01T17:28:23Z] team-06 stopped: RoundInterruptedError: the agent keeps stopping
+[2027-01-01T17:28:23Z] team-09 r2: starts, Swept stops: no fuel left, the excursion comes home
+[2027-01-01T17:29:53Z] team-09 r2: the agent stopped after 90 s, code 1
+[2027-01-01T17:32:17Z] team-05 r2: valid True, 74 min, ['drawdown on futures'], score -0.84, crash +0.16, rally +0.17, flat -0.33
+[2027-01-01T17:32:17Z] team-02 r2: starts, A calendar, not a view, refills this coin's supply
+[2027-01-01T17:52:43Z] team-12 r2: valid True, 54 min, [], score +0.62, crash +0.70, rally +1.03, flat +0.58
+[2027-01-01T17:52:43Z] team-10 r2: starts, Pounce: participation that chases the move pays for the reversion
+[2027-01-01T17:58:15Z] team-04 r2: valid True, 78 min, [], score +0.03, crash -0.11, rally +0.02, flat +0.67
+[2027-01-01T18:53:36Z] team-09 r2: valid True, 68 min, [], score -0.11, crash +0.97, rally -1.38, flat +0.94
+[2027-01-01T18:56:04Z] team-02 r2: valid True, 77 min, [], score -1.28, crash -0.76, rally +0.00, flat -1.13
+[2027-01-01T19:00:20Z] team-10 r2: valid True, 57 min, [], score -0.64, crash -1.20, rally +0.68, flat -0.14
+round 2: 2 teams stopped early; run this again
+[2027-01-02T03:07:44Z] PREFLIGHT PASS (attempt 1): token-plan `auto` streamed a live content delta with model-id echo
+[2027-01-02T03:07:44Z] field: 12 teams, 3 rounds of 5400 s
+[2027-01-02T03:07:44Z] team-03 r1: too close to team-05, correlation 0.55
+[2027-01-02T03:07:44Z] team-06 r1: too close to team-07, correlation 0.62
+[2027-01-02T03:07:44Z] round 1 is complete
+[2027-01-02T03:07:44Z] team-03 r2: starts, Clockwork dollars rent the price; decided dollars buy it
+[2027-01-02T03:07:44Z] team-06 r2: starts, How many coins changed hands, not how many dollars
+[2027-01-02T03:38:08Z] team-03 r2: valid True, 27 min, [], score -1.72, crash +0.31, rally +1.30, flat +0.47
+[2027-01-02T03:55:32Z] team-06 r2: valid True, 44 min, [], score -1.11, crash -0.47, rally -0.11, flat +0.20
+[2027-01-02T03:55:32Z] team-03 r2: too close to team-05, correlation 0.53
+[2027-01-02T03:55:32Z] round 2 is complete
+[2027-01-02T03:55:32Z] team-01 r3: starts, Path shape: steady grinds persist, freak-hour spikes revert[2027-01-02T03:55:32Z] team-08 r3: starts, Break-even walls: the crowd's cost basis rebuilt from volume[2027-01-02T03:55:32Z] team-07 r3: starts, Churn: how much of the coin itself changes hands against its own habit
+
+
+[2027-01-02T03:55:32Z] team-11 r3: starts, The unfinished queue: dollars that got scarcer keep pushing
+[2027-01-02T04:29:55Z] team-08 r3: valid True, 31 min, [], score +0.27, crash -0.92, rally +1.00, flat +0.00
+[2027-01-02T04:29:55Z] team-05 r3: starts, Empty-room moves are marks; full-room moves are prices
+[2027-01-02T04:36:33Z] team-11 r3: valid True, 39 min, [], score +0.11, crash +0.21, rally +0.88, flat -0.00
+[2027-01-02T04:36:33Z] team-04 r3: starts, The pool rents the loud names: own the coin that moves on its own account
+[2027-01-02T04:51:22Z] team-07 r3: valid True, 52 min, [], score +0.57, crash +1.24, rally +0.88, flat -0.37
+[2027-01-02T04:51:22Z] team-12 r3: starts, One budget, forty names: fade where the dollars stop
+[2027-01-02T05:05:32Z] team-01 r3: valid True, 66 min, [], score +0.39, crash +0.76, rally +1.82, flat +0.71
+[2027-01-02T05:05:32Z] team-03 r3: starts, Clockwork dollars rent the price; decided dollars buy it
+[2027-01-02T05:14:00Z] team-04 r3: valid True, 32 min, [], score +0.03, crash -0.11, rally +0.02, flat +0.67
+[2027-01-02T05:14:00Z] team-06 r3: starts, How many coins changed hands, not how many dollars
+[2027-01-02T05:51:35Z] team-05 r3: valid True, 77 min, [], score -0.12, crash +1.22, rally +0.02, flat +0.11
+[2027-01-02T05:51:35Z] team-09 r3: starts, Swept stops: no fuel left, the excursion comes home
+[2027-01-02T06:07:13Z] team-03 r3: valid True, 59 min, [], score -1.71, crash -0.10, rally +0.72, flat -0.40
+[2027-01-02T06:07:13Z] team-02 r3: starts, A calendar, not a view, refills this coin's supply
+[2027-01-02T06:13:10Z] team-12 r3: valid True, 74 min, [], score +0.62, crash +0.70, rally +1.03, flat +0.58
+[2027-01-02T06:13:10Z] team-10 r3: starts, Pounce: participation that chases the move pays for the reversion
+[2027-01-02T06:41:24Z] team-06 r3: valid True, 81 min, [], score -1.11, crash -0.47, rally -0.11, flat +0.20
+[2027-01-02T06:57:22Z] team-09 r3: valid True, 55 min, [], score +0.52, crash +1.30, rally -0.79, flat +0.78
+[2027-01-02T07:20:40Z] team-02 r3: valid True, 70 min, [], score -2.09, crash +1.05, rally +1.54, flat -1.28
+[2027-01-02T07:23:06Z] team-10 r3: valid True, 65 min, [], score -0.22, crash -0.03, rally +1.46, flat +0.21
+[2027-01-02T07:23:06Z] round 3 is complete
+[2027-01-02T07:23:06Z] finished

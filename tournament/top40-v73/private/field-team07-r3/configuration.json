@@ -1,0 +1,7 @@
+{
+ "weeks_recent": 2,
+ "weeks_base": 52,
+ "per_side": 10,
+ "stop_multiple": 4.5,
+ "alive_weeks": 26
+}

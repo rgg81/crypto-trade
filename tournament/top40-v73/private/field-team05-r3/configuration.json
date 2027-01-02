@@ -1,0 +1,7 @@
+{
+  "drift_weeks": 6,
+  "per_side": 12,
+  "band": 24,
+  "target_volatility": 0.05,
+  "tilt": 0.6
+}

@@ -1,0 +1,7 @@
+{
+  "history_weeks": 6,
+  "recency_weeks": 2.0,
+  "target_vol": 0.045,
+  "band_gross": 0.035,
+  "fade": 0.75
+}
